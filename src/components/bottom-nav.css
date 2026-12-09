@@ -1,0 +1,23 @@
+/* Bottom navigation (Figma 1931:29505): floats 12px from the sides above the gesture area. */
+.bottom-nav {
+  position: absolute; z-index: 5; left: var(--padding-x-12); right: var(--padding-x-12); bottom: calc(var(--safe-bottom) + var(--padding-y-8));
+  display: flex; border-radius: var(--radius-full); overflow: hidden; backdrop-filter: blur(5px);
+}
+.bottom-nav__tabs, .bottom-nav__ai { background: linear-gradient(var(--color-blue-100), var(--color-slate-000)); border-radius: var(--radius-full); }
+[data-theme="dark"] .bottom-nav__tabs, [data-theme="dark"] .bottom-nav__ai { background: linear-gradient(var(--bottom-nav-item-indicator), var(--bottom-nav-bg)); }
+.bottom-nav__tabs { display: flex; flex: 1; min-width: 0; height: 68px; align-items: center; padding: 4px; }
+.bottom-nav__tab {
+  display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: var(--bottom-nav-item-gap);
+  height: 100%; padding: var(--bottom-nav-item-padding-y) 0; border-radius: var(--radius-full);
+  color: var(--bottom-nav-item-label-default); transition: transform 160ms var(--ease-out);
+}
+.bottom-nav__tab svg { width: 20px; height: 20px; color: var(--bottom-nav-item-icon-default); }
+.bottom-nav__tab[aria-current] { background: var(--bottom-nav-bg); color: var(--bottom-nav-item-label-active); }
+.bottom-nav__tab[aria-current] svg { color: var(--bottom-nav-item-icon-active); }
+.bottom-nav__tab:active, .bottom-nav__ai:active { transform: scale(0.97); }
+.bottom-nav__ai { display: grid; place-items: center; flex-shrink: 0; width: 70px; height: 68px; transition: transform 160ms var(--ease-out); }
+.bottom-nav__orb { position: relative; width: 40px; height: 40px; border-radius: var(--radius-full); overflow: hidden; }
+.bottom-nav__orb > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bottom-nav__orb > .bottom-nav__sparkle { inset: 37.5% 33.33% 20.83% 25%; width: auto; height: auto; } /* Figma vector insets */
+.bottom-nav__orb > .bottom-nav__sparkle--small { inset: 20.83% 25% 62.5% 58.33%; }
+@media (prefers-reduced-motion: reduce) { .bottom-nav__tab:active, .bottom-nav__ai:active { transform: none; } }

@@ -1,0 +1,42 @@
+.shell { position: relative; height: 100%; overflow: hidden; }
+.phone {
+  width: var(--frame-width); height: var(--frame-height);
+  border-radius: var(--frame-radius);
+  box-shadow: 0 0 0 10px #0b0d12, 0 30px 80px #00000080;
+  overflow: hidden; flex-shrink: 0;
+  /* Absolute centring: the unscaled 917px box is taller than short windows, and grid centring pinned it to the top. */
+  position: absolute; left: 50%; top: 50%;
+}
+.app-viewport {
+  position: relative; height: 100%; width: 100%; overflow: hidden;
+  background: var(--bg-page); color: var(--texts-primary);
+  /* Screens pad their own top/bottom with these so full-bleed backgrounds (splash, scanner) still work. */
+  --safe-top: 52px;
+  --safe-bottom: 24px;
+}
+
+/* Phone-sized viewport: no frame, real device insets. */
+.shell--bleed { display: block; height: 100dvh; }
+.shell--bleed .phone { position: static; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.shell--bleed .app-viewport {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.gesture-bar {
+  position: absolute; left: 50%; bottom: 8px; translate: -50% 0;
+  width: 108px; height: 4px; border-radius: var(--radius-full);
+  background: var(--texts-primary); z-index: 50; pointer-events: none;
+}
+
+/* Fake Android status bar (desktop frame only), Figma 412x52. */
+.status-bar {
+  position: absolute; inset: 0 0 auto; height: 52px; z-index: 50; pointer-events: none;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 var(--padding-x-24);
+  color: var(--status-bar-fg, var(--texts-primary));
+}
+.status-bar__camera {
+  position: absolute; left: 50%; top: 14px; translate: -50% 0;
+  width: 24px; height: 24px; border-radius: 50%; background: #0b0d12;
+}
+.status-bar__icons { display: flex; gap: var(--gap-4); align-items: center; }

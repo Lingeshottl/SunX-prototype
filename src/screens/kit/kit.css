@@ -1,0 +1,5 @@
+.kit { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); background: var(--bg-page); }
+.kit__body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap-32); padding: var(--padding-y-20) var(--padding-x-16) calc(var(--safe-bottom) + var(--padding-y-40)); }
+.kit__section { display: flex; flex-direction: column; gap: var(--gap-12); }
+.kit__row { display: flex; flex-direction: column; gap: var(--gap-12); align-items: flex-start; }
+.kit__inline { display: flex; flex-wrap: wrap; gap: var(--gap-8); align-items: center; }

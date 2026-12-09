@@ -1,0 +1,127 @@
+/* Home dashboard (Figma 1931:29614). Px values are the 412-wide frame's. */
+.home > .header, .home > .screen__body { position: relative; } /* above the sky */
+.home__body { display: flex; flex-direction: column; gap: var(--gap-16); padding: 650px 20px 0; } /* Figma: first card at y=746, under the empty "3D space" window */
+.home__body > * { flex-shrink: 0; } /* the body scrolls; nothing should squash to fit */
+/* Sky stays put; the page scrolls over it like a sheet. Transparent only over the sky window (423px sky − 96px header/status). */
+.home__body { background: linear-gradient(transparent 300px, var(--bg-page) 327px) local; }
+
+/* ---- Sky ---- */
+.home-sky { position: absolute; inset: 0 0 auto; height: 423px; overflow: hidden; } /* inline gradient = shader's own stops, shown if WebGPU is missing */
+.home-sky::after { content: ""; position: absolute; inset: auto 0 0; height: 96px; background: linear-gradient(transparent, var(--bg-page)); } /* dark theme: fade the light bottom stop into the page */
+.home-sky__clouds { position: absolute; inset: 0; }
+.home-sky__stars {
+  position: absolute; inset: 0 0 40%; opacity: var(--night); transition: opacity 2s ease;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent), radial-gradient(1px 1px at 27% 48%, #fff 50%, transparent),
+    radial-gradient(1.5px 1.5px at 41% 14%, #fff 50%, transparent), radial-gradient(1px 1px at 58% 36%, #fff 50%, transparent),
+    radial-gradient(2px 2px at 69% 18%, #fff 50%, transparent), radial-gradient(1px 1px at 83% 42%, #fff 50%, transparent),
+    radial-gradient(1.5px 1.5px at 92% 12%, #fff 50%, transparent), radial-gradient(1px 1px at 6% 60%, #fff 50%, transparent),
+    radial-gradient(1px 1px at 35% 70%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 76% 64%, #fff 50%, transparent);
+}
+/* Bodies are placed by their centre; the 60s glide spans one clock tick so they never jump. Dev scrubbing skips it. */
+.home-sky__sun, .home-sky__moon { position: absolute; left: 0; top: 0; }
+.home-sky[data-live] :is(.home-sky__sun, .home-sky__moon) { transition: translate 60s linear, opacity 2s ease; }
+/* Sun Glow 139×123 with Figma's 3D tilt (node 1931:29618) */
+.home-sky__sun { width: 139px; height: 123.2px; margin: -61.6px 0 0 -69.5px; perspective: 600px; }
+.home-sky__sun > img {
+  position: absolute; inset: -17.33% -15.36%; width: calc(100% + 30.72%); height: calc(100% + 34.66%); max-width: none;
+  transform-origin: 58.561% 34.748%; transform: translateZ(-14.812px) rotateY(16deg);
+}
+/* Moon (derived, no Figma frame): lit disc + soft cool halo */
+.home-sky__moon {
+  width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fdfdf8, #d9dce6 70%);
+  box-shadow: 0 0 40px 12px rgb(220 228 255 / 0.35);
+}
+@media (prefers-reduced-motion: reduce) { .home-sky[data-live] :is(.home-sky__sun, .home-sky__moon) { transition: opacity 2s ease; } }
+
+/* ---- Header on the sky ---- */
+.home .header--home { background: transparent; }
+.home .header__action[data-filled] { background: var(--header-actions-bg-35); }
+.home[data-night] .header--home { --header-title: #ffffff; --header-actions-icon: #ffffff; --header-actions-bg-35: rgb(255 255 255 / 0.15); }
+.app-viewport:has(.home[data-night]) { --status-bar-fg: #ffffff; }
+.lumi-icon { position: relative; width: 24px; height: 24px; }
+.lumi-icon > img { position: absolute; inset: 4.17%; width: 91.66%; height: 91.66%; }
+/* Figma core: radial gradient, transform verbatim (Home Icon 1363:61760) */
+.lumi-icon::before {
+  content: ""; position: absolute; inset: 27.78%; border-radius: 50%;
+  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 10.667 10.667' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-0.75152 0.82424 -0.82424 -0.75152 9.2121 1.2121)'><stop stop-color='rgba(146,33,239,1)' offset='0'/><stop stop-color='rgba(166,54,241,1)' offset='0.1582'/><stop stop-color='rgba(185,75,244,1)' offset='0.31641'/><stop stop-color='rgba(224,117,249,1)' offset='0.63282'/><stop stop-color='rgba(241,96,207,1)' offset='1'/></radialGradient></defs></svg>");
+}
+
+/* ---- Cards ---- */
+.home-card { display: flex; flex-direction: column; padding: 20px; border-radius: 14px; background: var(--bg-surface); color: var(--texts-primary); overflow: clip; }
+.home-card__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-card > svg, .home-flow > svg { flex-shrink: 0; color: var(--icon-primary); }
+.stat { display: flex; align-items: flex-end; gap: var(--gap-4); white-space: nowrap; }
+.stat > :nth-child(2) { padding-bottom: 2px; }
+.home__row { display: flex; gap: var(--gap-16); }
+.home__row > * { flex: 1; min-width: 0; }
+.home__col { display: flex; flex-direction: column; gap: var(--gap-16); }
+
+.home-gen { gap: 24px; }
+.home-gen .home-card__text { gap: 4px; }
+.home-gen__head { display: flex; justify-content: space-between; gap: 24px; }
+.sun-solar-icon { width: 24px; height: 24px; flex-shrink: 0; background: currentColor; mask: url('../../assets/sun-solar.svg') center / contain no-repeat; }
+
+.home-tile { gap: 38px; } /* Figma: 24px icon, value block at y=62 */
+
+.home-battery { flex: 0 0 180px; align-items: center; justify-content: space-between; gap: 15px; text-align: center; }
+.home-battery__ring { position: relative; width: 140px; height: 140px; }
+.home-battery__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.home-battery__center > svg { margin-bottom: 8px; }
+.home-flow { flex-direction: row; justify-content: space-between; gap: 24px; }
+.home__col .home-flow { flex: 1; }
+
+/* ---- Goal bar (Figma 1931:29675) ---- */
+.goal { display: flex; flex-direction: column; }
+.goal__track { position: relative; display: flex; gap: var(--gap-4); height: 33px; }
+.goal__fill {
+  flex: none; height: 100%; border-radius: 6px; transform-origin: left;
+  background-image: linear-gradient(270deg, rgb(1 71 233) 0%, rgb(18 87 225) 20.673%, rgb(28 75 244) 37.019%, rgb(75 114 245) 60.096%, rgb(228 242 255) 100%);
+}
+/* 3×33 ticks, radius 4, every 7px; masked so the colour stays a token. `space` keeps whole ticks only. */
+.goal__ticks {
+  flex: 1; background: var(--bg-muted);
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='33'><rect width='3' height='33' rx='1.5'/></svg>") 0 0 / 7px 33px space no-repeat;
+}
+.goal__flag { position: absolute; left: 80%; top: -12px; width: 11px; height: 45.375px; max-width: none; }
+.goal__note {
+  margin-top: -1px; padding: 8px 0; text-align: center; border-radius: 0 0 12px 12px;
+  background: url('../../assets/goal-strip.png') center / cover;
+}
+.goal__strong { color: var(--texts-primary); }
+
+/* ---- Battery ring (Figma 1931:29732) ---- */
+.ring { display: block; width: 140px; height: 140px; }
+.ring circle { fill: none; stroke-width: 10.5; }
+.ring__track { stroke: var(--bg-muted); }
+.ring__arc { stroke: url(#ring-grad); stroke-linecap: round; }
+
+/* One-off fill on arrival: state indication, not decoration. */
+@media (prefers-reduced-motion: no-preference) {
+  .goal__fill { transition: scale 600ms cubic-bezier(0.23, 1, 0.32, 1); @starting-style { scale: 0 1; } }
+  .ring__arc { transition: stroke-dasharray 600ms cubic-bezier(0.23, 1, 0.32, 1); @starting-style { stroke-dasharray: 0 100; } }
+}
+
+/* ---- Impact (Figma 1931:29763) ---- */
+.home-impact { position: relative; margin: 32px -20px 0; height: 516px; padding-bottom: 104px; box-sizing: content-box; overflow: hidden; } /* bottom pad clears the floating nav */
+.home-impact__sprout { position: absolute; left: calc(50% + 0.5px); top: 48px; width: 75px; height: 51px; translate: -50% 0; scale: -1 1; } /* Figma stretches the tall png into 75×51 (fill), flipped */
+/* Figma Ellipse 1 drop shadows: feGaussian stdDev ×2 = CSS blur, erode 31 = −31 spread. */
+.home-impact__hill {
+  position: absolute; left: calc(50% - 429.5px); top: 91px; width: 859px; height: 859px; border-radius: 50%;
+  background: var(--bg-surface);
+  box-shadow: 0 -1px 70.5px -31px rgb(12 200 81), 0 -7px 29.4px 0 rgb(134 244 49 / 0.25);
+}
+.home-impact__content { position: absolute; left: 50%; top: 150px; translate: -50% 0; width: 324px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; color: var(--texts-primary); }
+.home-impact__content > p { width: 320px; }
+.home-impact__stats { display: flex; gap: 12px; margin-top: 24px; } /* 16 + 24 = Figma's 40 */
+.impact {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 156px; height: 156px; border-radius: 50%; background: var(--bg-surface);
+}
+.impact__icon { display: grid; place-items: center; padding: 6px; }
+.impact .stat + span { margin-top: 2px; }
+.impact--trees { box-shadow: inset 5px 3px 23.9px -5px #6ddf88; }
+.impact--trees .impact__icon { color: #17a939; }
+.impact--co2 { box-shadow: inset -5px -7px 23.9px -5px #d3dfd6; }
+.impact--co2 .impact__icon { color: var(--texts-primary); }

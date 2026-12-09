@@ -1,0 +1,75 @@
+import { HashRouter, Route, Routes } from 'react-router'
+import { MotionConfig } from 'motion/react'
+import { PhoneFrame } from './app/PhoneFrame'
+import { DevFab } from './app/DevFab'
+import { PageJump } from './app/PageJump'
+import { ToastProvider } from './components/Overlay'
+import { SessionProvider } from './app/session'
+import { Splash } from './screens/onboarding/Splash'
+import { SignIn } from './screens/onboarding/SignIn'
+import { Verify } from './screens/onboarding/Verify'
+import { Register } from './screens/onboarding/Register'
+import { Home } from './screens/home/Home'
+import { Kit } from './screens/kit/Kit'
+import { Profile } from './screens/profile/Profile'
+import { Family } from './screens/family/Family'
+import { FamilyInvite } from './screens/family/FamilyInvite'
+import { Account } from './screens/account/Account'
+import { ContactUpdate } from './screens/account/ContactUpdate'
+import { DeleteAccount } from './screens/account/DeleteAccount'
+import { Notifications } from './screens/notifications/Notifications'
+import { NotificationSettings } from './screens/notifications/NotificationSettings'
+import { About, Blogs, Feedback, Policy } from './screens/about/About'
+import { Report } from './screens/report/Report'
+import { Faq, FaqAnswer } from './screens/faq/Faq'
+import { Scan } from './screens/addplant/Scan'
+import { WifiList, WifiOther, WifiPassword, WifiScan } from './screens/addplant/Wifi'
+
+export function App() {
+  return (
+    // reducedMotion="user": motion drops transform animations (keeps opacity) when the OS asks for less motion.
+    <MotionConfig reducedMotion="user">
+      <HashRouter>
+        <SessionProvider>
+          <PhoneFrame>
+            <ToastProvider>
+              <Routes>
+                <Route path="/" element={<Splash />} />
+                <Route path="/sign-in" element={<SignIn />} />
+                <Route path="/verify" element={<Verify mode="signin" />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/verify-email" element={<Verify mode="email" />} />
+                <Route path="/home" element={<Home />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/family" element={<Family />} />
+                <Route path="/family/invite" element={<FamilyInvite />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/account/mobile" element={<ContactUpdate key="phone" kind="phone" />} />
+                <Route path="/account/email" element={<ContactUpdate key="email" kind="email" />} />
+                <Route path="/account/verify" element={<Verify mode="update" />} />
+                <Route path="/account/delete" element={<DeleteAccount />} />
+                <Route path="/notifications" element={<Notifications />} />
+                <Route path="/notifications/settings" element={<NotificationSettings />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/about/blogs" element={<Blogs />} />
+                <Route path="/about/feedback" element={<Feedback />} />
+                <Route path="/about/:policy" element={<Policy />} />
+                <Route path="/report" element={<Report />} />
+                <Route path="/faq" element={<Faq />} />
+                <Route path="/faq/:id" element={<FaqAnswer />} />
+                <Route path="/add/wifi" element={<WifiList />} />
+                <Route path="/add/wifi/password" element={<WifiPassword />} />
+                <Route path="/add/wifi/other" element={<WifiOther />} />
+                <Route path="/add/wifi/scan" element={<WifiScan />} />
+                <Route path="/add/:device" element={<Scan />} />
+                <Route path="/kit" element={<Kit />} />
+              </Routes>
+            </ToastProvider>
+          </PhoneFrame>
+          <DevFab />
+          <PageJump />
+        </SessionProvider>
+      </HashRouter>
+    </MotionConfig>
+  )
+}

@@ -1,0 +1,55 @@
+/* Shared screen shell: header, scrolling body, footer action (Figma "Dashboard Content" px20 py16). */
+.screen {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); background: var(--bg-page);
+  animation: screen-in var(--motion-base) var(--ease-out);
+}
+@keyframes screen-in { from { opacity: 0; translate: 24px 0; } }
+@media (prefers-reduced-motion: reduce) { .screen { animation-name: screen-fade; } }
+@keyframes screen-fade { from { opacity: 0; } }
+.screen__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--padding-y-20) var(--padding-x-16); }
+.screen__footer { padding: var(--padding-y-16) var(--padding-x-16); }
+
+.onb__content { display: flex; flex-direction: column; gap: var(--gap-32); }
+.onb__intro { display: flex; flex-direction: column; gap: var(--gap-8); }
+.onb__form { display: flex; flex-direction: column; gap: var(--gap-20); }
+
+/* Splash */
+.splash { position: absolute; inset: 0; display: grid; place-items: center; padding-top: var(--padding-y-56); background: var(--color-blue-900); }
+.splash img { width: 213.077px; height: 56px; } /* Figma logo frame */
+.app-viewport:has(.splash) { --status-bar-fg: #ffffff; } /* splash ignores theme: fixed blue-900 + white logo art */
+
+/* Sign in. Flex so short phones and the open keyboard shrink the sky from the top, never hide the form.
+   On the 917px frame: scene box 644px, panel overlaps its faded bottom by 27px (Figma panel starts at 617). */
+.signin { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg-page); }
+.signin__scene { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.signin__scene .weather-scene { inset: auto 0 0; }
+/* Figma's fade isn't fully opaque; in dark the light house showed through as a hard edge. Same colour as the page, so light is unchanged. */
+.signin__scene::after { content: ""; position: absolute; inset: auto 0 0; height: 96px; background: linear-gradient(transparent, var(--bg-page)); pointer-events: none; }
+.signin__panel {
+  position: relative; margin-top: -27px; display: flex; flex-direction: column; align-items: center; gap: var(--gap-40);
+  padding: var(--padding-y-40) var(--padding-x-16) calc(var(--safe-bottom) + var(--padding-y-40));
+}
+.signin__form { display: flex; flex-direction: column; gap: var(--gap-16); width: 100%; }
+
+/* OTP */
+.otp-screen .screen__body { padding-top: var(--padding-y-48); }
+.otp-screen__msg { display: flex; flex-wrap: wrap; gap: var(--gap-4); color: var(--texts-secondary); }
+.otp-screen__error { color: var(--texts-danger); width: 100%; }
+.link { color: var(--link-text-default); }
+.link:disabled { color: var(--link-text-disabled); }
+
+/* Register: T&C row (checkbox nudged 2px to align with the first text line, per Figma) */
+.terms { display: flex; gap: var(--gap-8); align-items: flex-start; }
+.terms .checkbox { padding-top: var(--padding-y-2); }
+.terms__error { color: var(--texts-danger); margin-top: calc(-1 * var(--gap-12)); }
+.phone-prefix { width: 56px; flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--gap-4); } /* Figma "🇮🇳 +91" column */
+.flag { width: 18px; height: 12px; border-radius: 2px; box-shadow: 0 0 0 1px var(--border-default); }
+.sheet--picker { padding-top: var(--padding-y-4); border-radius: var(--date-picker-radius) var(--date-picker-radius) 0 0; }
+.sheet--picker .sheet__content { padding: 0; }
+
+/* Home header (Figma 1904:24051): wider padding, plant selector title */
+.header--home { padding: 0 var(--header-padding-x); }
+.home__plant { align-self: stretch; display: flex; align-items: center; gap: var(--header-plant-selector-gap); flex: 1; min-width: 0; color: var(--header-title); }
+.home__plant .header__title { flex: 0 1 auto; }
+.home__plant svg { width: var(--header-icon-button-chevron-size); height: var(--header-icon-button-chevron-size); flex-shrink: 0; }

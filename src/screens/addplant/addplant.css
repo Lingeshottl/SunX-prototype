@@ -1,0 +1,89 @@
+/* Add plant (Figma section 1904:24221) */
+
+/* Device picker sheet (1904:24621): two tiles, 96px product image placeholder (grey in Figma, no artwork). */
+.device-pick { display: flex; gap: var(--gap-12); }
+.device-pick__item {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--gap-16);
+  padding: var(--padding-y-16) var(--padding-x-16); border-radius: var(--radius-12); background: var(--bg-surface); color: var(--texts-primary);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.device-pick__item:active { transform: scale(0.97); }
+.device-pick__img { width: 96px; height: 96px; flex-shrink: 0; border-radius: var(--radius-20); background: var(--bg-muted); }
+
+/* Scan screen: header on the page, black viewfinder, controls bar (px48 py32) */
+.scan__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan__area { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--scan-bg); }
+.scan__hint { position: absolute; top: 18px; left: var(--padding-x-16); right: var(--padding-x-16); text-align: center; color: var(--texts-inverse); }
+.scan__frame { position: absolute; left: 50%; top: 50%; width: 221.7px; height: 221.7px; translate: -50% -50%; } /* Figma frame size */
+.scan__corners { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.scan__line {
+  position: absolute; left: 50%; top: 61px; width: 186px; height: 1px; translate: -50% 0; background: var(--scan-highlight);
+  animation: scan-sweep 2s var(--ease-in-out) infinite alternate;
+}
+.scan__line::after { /* Figma glow: 222×26 at blur 34.5 */
+  content: ""; position: absolute; left: 50%; top: 0; width: 222px; height: 26px; translate: -50% 0; background: var(--scan-highlight); filter: blur(34.5px);
+}
+@keyframes scan-sweep { from { transform: translateY(-48px); } to { transform: translateY(100px); } }
+@media (prefers-reduced-motion: reduce) {
+  .scan__line { animation: none; }
+  .device-pick__item:active, .scan__tool:active, .scan__capture:active:not(:disabled) { transform: none; }
+}
+.scan__status { position: absolute; left: var(--padding-x-16); right: var(--padding-x-16); bottom: 104px; text-align: center; color: var(--texts-inverse); }
+.scan__torch {
+  position: absolute; left: 50%; bottom: 20px; translate: -50% 0; display: grid; place-items: center;
+  width: var(--header-actions-size); height: var(--header-actions-size); border-radius: var(--header-actions-radius);
+  background: var(--header-actions-bg-35); color: var(--icon-inverse); transition: background-color var(--motion-fast) var(--ease-out);
+}
+.scan__torch svg { width: 20px; height: 20px; }
+.scan__torch { color: var(--color-slate-000); background: color-mix(in srgb, var(--color-slate-000) 20%, transparent); } /* the viewfinder is always black: white icon on a faint white disc in both themes */
+.scan__torch[aria-pressed="true"] { background: var(--color-slate-000); color: var(--scan-bg); }
+.scan__area[data-torch]::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, var(--header-actions-bg-35), transparent 60%); pointer-events: none; }
+
+.scan__controls { display: flex; align-items: center; justify-content: space-between; padding: var(--padding-y-32) var(--padding-x-48); }
+.scan__tool {
+  display: grid; place-items: center; width: var(--icon-button-size-40); height: var(--icon-button-size-40); border-radius: var(--icon-button-size-40-radius);
+  background: var(--button-ghost-bg-default); border: var(--button-border-width) solid var(--button-ghost-border-default); color: var(--button-ghost-icon-default);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.scan__tool--round { border-radius: var(--radius-full); }
+.scan__tool svg { width: var(--icon-button-size-40-icon-size); height: var(--icon-button-size-40-icon-size); }
+.scan__tool:active, .scan__capture:active:not(:disabled) { transform: scale(0.94); }
+/* Capture: 72px ring (3.6px) around a 56px filled button with the camera glyph */
+.scan__capture {
+  display: grid; place-items: center; width: 72px; height: 72px; border-radius: var(--radius-full);
+  border: 3.6px solid var(--bg-brand); transition: transform var(--motion-fast) var(--ease-out);
+}
+.scan__capture > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-full); background: var(--bg-brand); color: var(--icon-inverse); }
+.scan__capture svg { width: 24px; height: 24px; }
+.scan__capture:disabled { border-color: var(--bg-muted); }
+.scan__capture:disabled > span { background: var(--bg-muted); color: var(--icon-disabled); }
+
+
+/* "Is this your inverter?" (1904:24528) */
+.dialog__row { display: flex; gap: var(--gap-8); }
+.dialog__row > .btn { flex: 1 1 0; min-width: 0; }
+.device-card { text-align: left; display: flex; gap: var(--gap-24); align-items: center; margin-top: var(--gap-12); padding: var(--padding-y-16) var(--padding-x-16); border-radius: var(--radius-12); background: var(--bg-page); }
+.device-card .device-pick__img { width: 130px; height: 110px; border-radius: var(--radius-12); } /* Figma image box */
+.device-card__facts { display: flex; flex-direction: column; gap: var(--gap-16); min-width: 0; }
+.device-card dd { color: var(--texts-primary); overflow-wrap: anywhere; }
+
+/* Wi-Fi setup, password, add other network (1904:24222 / 24259 / 24296) */
+.wifi { display: flex; flex-direction: column; gap: var(--gap-40); }
+.wifi__intro { display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); text-align: center; color: var(--texts-primary); }
+.wifi__icon { width: 51px; height: 56px; margin-bottom: var(--gap-8); } /* Figma art size */
+.wifi__list { display: flex; flex-direction: column; }
+.wifi__row { display: flex; align-items: center; gap: var(--gap-16); width: 100%; min-height: 64px; padding: 0 var(--padding-x-12); text-align: left; color: var(--texts-primary); border-radius: var(--radius-12); }
+.wifi__row:active { background: var(--list-item-bg-selected); }
+.wifi__row svg { width: 24px; height: 24px; flex-shrink: 0; }
+.wifi__row:last-child { margin-top: var(--gap-12); }
+.wifi__loading { display: grid; place-items: center; min-height: 192px; } /* three rows tall */
+
+/* Home plant switcher: own plants (Owner) then plants shared with you (Guest, view-only). */
+.plant-pick { display: flex; flex-direction: column; gap: var(--gap-8); list-style: none; margin: 0; padding: 0; } /* each plant is its own card */
+.plant-pick > li { border-radius: var(--radius-16); overflow: hidden; background: var(--bg-surface); }
+.plant-pick__item { display: flex; align-items: center; gap: var(--menu-item-gap); width: 100%; padding: var(--padding-y-12) var(--padding-x-16); text-align: left; color: var(--texts-primary); }
+.plant-pick__item:active { background: var(--list-item-bg-selected); }
+.plant-pick__img { width: 48px; height: 48px; flex-shrink: 0; }
+.plant-pick__item .menu-item__text { flex: 1; min-width: 0; }
+.plant-pick__name { display: flex; align-items: center; gap: var(--gap-8); min-width: 0; }
+.plant-pick__name > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

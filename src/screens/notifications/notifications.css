@@ -1,0 +1,45 @@
+/* Notifications (Figma 1904:23417 list, 1904:23162 empty, 1904:23447 settings) */
+.notif { display: flex; flex-direction: column; gap: var(--gap-20); padding: var(--padding-y-6) 0; }
+.notif__group { display: flex; flex-direction: column; gap: var(--gap-4); }
+.notif__label { padding: var(--padding-y-4) var(--padding-x-16); color: var(--texts-primary); }
+.notif__card { list-style: none; margin: 0; padding: var(--padding-y-8) 0; /* rows run edge to edge so the whole width is tappable */ background: var(--bg-surface); }
+.notif__card > li { touch-action: pan-y; }
+.notif__row {
+  position: relative; display: flex; gap: var(--gap-12); width: 100%; text-align: left;
+  padding: var(--padding-y-12) var(--padding-x-20); background: var(--bg-surface);
+}
+.notif__row:active { background: var(--list-item-bg-selected); }
+.notif__row[data-unread]::before { content: ""; position: absolute; left: var(--padding-x-8); top: 25px; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-red-600); } /* Figma dot */
+.notif__icon { display: grid; place-items: center; flex-shrink: 0; align-self: flex-start; padding: 6px; border-radius: var(--radius-full); background: var(--badge-subtle-info-bg); color: var(--badge-subtle-info-text); }
+.notif__icon svg { width: 20px; height: 20px; } /* Figma leading icon */
+.notif__text { display: flex; flex-direction: column; gap: var(--gap-4); flex: 1; min-width: 0; color: var(--texts-primary); }
+.notif__body { display: flex; gap: var(--gap-12); align-items: flex-end; }
+.notif__body > :first-child { flex: 1; }
+.notif__time { padding: var(--padding-y-4) 0; white-space: nowrap; }
+
+.notif-empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-20); padding-top: 160px; } /* Figma: art 160px below header */
+.notif-empty img { width: 114px; height: 96px; object-fit: contain; }
+
+.notif-settings { display: flex; flex-direction: column; gap: var(--gap-20); }
+.notif__pad { padding: 0 var(--padding-x-16); }
+.notif__item { position: relative; }
+.notif__item .notif__text > :first-child { padding-right: 32px; } /* clear the ⋮ that sits over the row's top-right */
+.notif__more { position: absolute; top: 0; right: var(--padding-x-8); display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; color: var(--texts-secondary); } /* 44px touch target */
+.notif__dots { display: grid; place-items: center; width: 100%; height: 100%; color: inherit; }
+.notif__dots svg { width: 16px; height: 16px; }
+.notif__menu { left: auto; right: var(--padding-x-8); top: 34px; min-width: 132px; transform-origin: top right; box-shadow: 0 8px 24px #0f162429; } /* grows out of the ⋮ */
+.notif__danger, .notif__danger svg { color: var(--menu-item-text-danger); }
+.notif__item[data-picking] .notif__row { padding-right: 52px; }
+.notif__check[data-on] { background: var(--checkbox-bg-checked); border-color: var(--checkbox-border-checked); }
+.notif__check[data-on] svg { opacity: 1; scale: 1; }
+.notif__select {
+  display: flex; gap: var(--gap-12); padding: var(--padding-y-16) var(--padding-x-16) calc(var(--safe-bottom) + var(--padding-y-16));
+  margin-bottom: calc(-1 * var(--safe-bottom)); /* sit flush on the screen edge; the bar pads for the gesture area itself */
+  background: var(--bg-surface); border-radius: var(--radius-16) var(--radius-16) 0 0; box-shadow: 0 -8px 24px #0f16241f;
+}
+.notif__icon[data-type="warning"] { background: var(--badge-subtle-warning-bg); color: var(--badge-subtle-warning-text); }
+.notif__icon[data-type="critical"] { background: var(--badge-subtle-error-bg); color: var(--badge-subtle-error-text); }
+.notif__icon[data-type="tip"] { background: var(--badge-subtle-success-bg); color: var(--badge-subtle-success-text); }
+.notif__cta { padding: 0 var(--padding-x-20) var(--padding-y-12) 64px; } /* lines up with the text: 20 pad + 32 icon + 12 gap */
+.notif__select > .btn { flex: 1 1 0; min-width: 0; } /* two block buttons side by side */
+.notif__menu .select__option { justify-content: flex-start; gap: var(--gap-8); padding: var(--padding-y-8) var(--padding-x-12); border-radius: var(--radius-8); } /* compact menu */

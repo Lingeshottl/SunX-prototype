@@ -1,0 +1,58 @@
+/* Profile menu, Account details, Account & settings (Figma "Main content": px20 py20, gap 40) */
+.profile { display: flex; flex-direction: column; gap: var(--gap-40); }
+.profile__head { display: flex; align-items: center; gap: var(--gap-16); }
+.profile__head h1 { color: var(--texts-primary); min-width: 0; overflow-wrap: anywhere; }
+.profile__menu { display: flex; flex-direction: column; gap: var(--gap-20); }
+.profile__foot { text-align: center; }
+.account__avatar { align-self: center; }
+
+/* Option sheets (Language / Appearance): back header, 19 title, option list */
+.option-sheet .sheet__content { padding: 0; gap: 0; } /* Figma 1904:23669: header then 20px content padding, no extra gap */
+.option-sheet__body { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--padding-y-20) var(--padding-x-16); }
+.option-list { display: flex; flex-direction: column; overflow: hidden; background: var(--bg-surface); border-radius: var(--radius-16); }
+.option {
+  display: flex; align-items: center; gap: var(--gap-12); width: 100%; min-height: 53px; text-align: left; /* Figma row height */
+  padding: var(--padding-y-16) var(--padding-x-16); color: var(--texts-primary);
+}
+.option:not(:last-child) { border-bottom: var(--divider-thickness) solid var(--divider-default); }
+.option:active { background: var(--list-item-bg-selected); }
+.option > svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); color: var(--menu-item-icon); flex-shrink: 0; }
+.option__label { flex: 1; }
+.option__check { display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--checkbox-bg-checked); color: var(--checkbox-check); }
+.option__check svg { width: 16px; height: 16px; }
+
+/* Delete account */
+.delete__footer { display: flex; flex-direction: column; gap: var(--gap-24); }
+.delete__actions { display: flex; flex-direction: column; gap: var(--gap-8); }
+.delete .field__textarea { min-height: 240px; } /* Figma field height */
+img.avatar { object-fit: cover; }
+
+/* Photo crop step: whole photo with a movable, resizable square grid */
+.crop { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); background: var(--scan-bg); color: var(--color-slate-000); }
+.crop .header { background: transparent; color: var(--color-slate-000); }
+.crop .header__title, .crop .header__action { color: var(--color-slate-000); }
+.crop__stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.crop__stage > img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; pointer-events: none; }
+.crop__box {
+  position: absolute; left: 0; top: 0; cursor: move;
+  outline: 2px solid var(--color-slate-000);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--scan-bg) 60%, transparent); /* dims the photo outside the crop */
+  --_line: color-mix(in srgb, var(--color-slate-000) 70%, transparent);
+  --_l: linear-gradient(var(--_line), var(--_line));
+  background: var(--_l) 33.333% 0 / 1px 100% no-repeat, var(--_l) 66.667% 0 / 1px 100% no-repeat,
+    var(--_l) 0 33.333% / 100% 1px no-repeat, var(--_l) 0 66.667% / 100% 1px no-repeat;
+}
+.crop__handle { position: absolute; width: 44px; height: 44px; } /* 44px touch target around each corner */
+.crop__handle::after { content: ""; position: absolute; inset: 14px; border: 0 solid var(--color-slate-000); }
+.crop__handle[data-corner="tl"] { left: -22px; top: -22px; cursor: nwse-resize; }
+.crop__handle[data-corner="tr"] { right: -22px; top: -22px; cursor: nesw-resize; }
+.crop__handle[data-corner="bl"] { left: -22px; bottom: -22px; cursor: nesw-resize; }
+.crop__handle[data-corner="br"] { right: -22px; bottom: -22px; cursor: nwse-resize; }
+.crop__handle[data-corner="tl"]::after { border-top-width: 4px; border-left-width: 4px; inset: 20px 0 0 20px; width: 18px; height: 18px; }
+.crop__handle[data-corner="tr"]::after { border-top-width: 4px; border-right-width: 4px; inset: 20px 20px 0 auto; width: 18px; height: 18px; }
+.crop__handle[data-corner="bl"]::after { border-bottom-width: 4px; border-left-width: 4px; inset: auto 0 20px 20px; width: 18px; height: 18px; }
+.crop__handle[data-corner="br"]::after { border-bottom-width: 4px; border-right-width: 4px; inset: auto 20px 20px auto; width: 18px; height: 18px; }
+.crop__hint { padding: var(--padding-y-12) var(--padding-x-16) 0; text-align: center; color: color-mix(in srgb, var(--color-slate-000) 70%, transparent); }
+.crop__actions { display: flex; gap: var(--gap-12); }
+.crop__actions > .btn { flex: 1 1 0; min-width: 0; }
+.account__avatar { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }

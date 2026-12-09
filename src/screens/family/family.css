@@ -1,0 +1,37 @@
+/* Family sharing: "Dashboard Content" p20 gap40; rows have no dividers in Figma. */
+.family { display: flex; flex-direction: column; gap: var(--gap-40); }
+.family__left { font-weight: var(--font-weight-semibold); color: var(--texts-primary); }
+.family .menu-item { border-bottom: 0; }
+.family__invite { padding: var(--menu-item-padding-y) var(--menu-item-padding-x); }
+.family__expired { color: var(--texts-danger); }
+
+/* Member sheet: centred avatar + name, actions side by side */
+.member { display: flex; flex-direction: column; gap: var(--gap-20); margin-top: calc(-1 * var(--padding-y-20)); padding-bottom: var(--padding-y-16); } /* the close row already leaves space above the avatar */
+.member__who { display: flex; flex-direction: column; align-items: center; gap: var(--menu-item-gap); text-align: center; }
+.member__text { display: flex; flex-direction: column; gap: var(--menu-item-text-gap); max-width: 100%; overflow-wrap: anywhere; }
+.member__actions { display: flex; gap: var(--gap-8); }
+.member__actions > .btn { flex: 1 1 0; min-width: 0; } /* .btn is flex-shrink: 0; split the row evenly */
+
+/* Plant list + members sheet: people sit side by side and scroll sideways past the screen edge. */
+.family__plant { width: 48px; height: 48px; aspect-ratio: 1; flex-shrink: 0; } /* shortcut: checkerboard until the product image from the scanned serial is available */
+.plants { list-style: none; margin: 0; padding: 0; overflow: hidden; border-radius: var(--radius-16); background: var(--bg-surface); } /* overflow clips the open band to the corners */
+.plants__head { display: flex; align-items: center; gap: var(--menu-item-gap); width: 100%; padding: var(--padding-y-16); text-align: left; color: var(--texts-primary); }
+.plants__head .menu-item__text { flex: 1; min-width: 0; }
+.plants__head > svg { width: 20px; height: 20px; color: var(--texts-secondary); flex-shrink: 0; }
+.plants__panel { overflow: hidden; background: var(--color-slate-000); }
+[data-theme="dark"] .plants__panel { background: var(--color-slate-1500); }
+.people__row { display: flex; gap: var(--gap-16); list-style: none; margin: 0; padding: var(--padding-y-16); overflow-x: auto; scroll-snap-type: x proximity; }
+.people__row > li { scroll-snap-align: start; flex-shrink: 0; }
+.people__item { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); width: 88px; padding: var(--padding-y-8) 0; border-radius: var(--radius-12); text-align: center; color: var(--texts-primary); transition: transform 160ms var(--ease-out); }
+.people__item .avatar { margin-bottom: var(--gap-4); }
+button.people__item:active { transform: scale(0.97); }
+.people__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people__add { display: grid; place-items: center; background: var(--bg-surface); color: var(--texts-primary); border: var(--border-width-default) dashed var(--border-default); }
+.people__add svg { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: reduce) { button.people__item:active { transform: none; } }
+.member__text { align-items: center; }
+.member__info { display: flex; flex-direction: column; margin: 0; padding: var(--padding-y-4) var(--padding-x-16); border-radius: var(--radius-16); background: var(--bg-surface); }
+.member__info > div { display: flex; justify-content: space-between; gap: var(--gap-12); padding: var(--padding-y-12) 0; border-bottom: var(--border-width-default) solid var(--border-default); }
+.member__info > div:last-child { border-bottom: 0; }
+.member__info dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; color: var(--texts-primary); }
+.member__info dd:has(.badge) { display: flex; align-items: center; }

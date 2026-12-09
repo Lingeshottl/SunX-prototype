@@ -1,0 +1,46 @@
+@import '@fontsource/mona-sans/400.css';
+@import '@fontsource/mona-sans/500.css';
+@import '@fontsource/mona-sans/600.css';
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body {
+  font-family: var(--font-family-body), system-ui, sans-serif;
+  color: var(--texts-primary);
+  background: var(--shell-bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: var(--border-width-focus) solid var(--border-brand); outline-offset: 2px; }
+
+/* Figma text styles: <size>/<weight>. Display family for 19+ (matches Figma). */
+.t-10-regular  { font: var(--font-weight-regular) var(--font-size-10)/var(--line-height-10) var(--font-family-body); letter-spacing: var(--letter-spacing-10); }
+.t-10-medium   { font: var(--font-weight-medium) var(--font-size-10)/var(--line-height-10) var(--font-family-body); letter-spacing: var(--letter-spacing-10); }
+.t-10-semibold { font: var(--font-weight-semibold) var(--font-size-10)/var(--line-height-10) var(--font-family-body); letter-spacing: var(--letter-spacing-10); }
+.t-12-regular  { font: var(--font-weight-regular) var(--font-size-12)/var(--line-height-12) var(--font-family-body); letter-spacing: var(--letter-spacing-12); }
+.t-12-medium   { font: var(--font-weight-medium) var(--font-size-12)/var(--line-height-12) var(--font-family-body); letter-spacing: var(--letter-spacing-12); }
+.t-12-semibold { font: var(--font-weight-semibold) var(--font-size-12)/var(--line-height-12) var(--font-family-body); letter-spacing: var(--letter-spacing-12); }
+.t-14-regular  { font: var(--font-weight-regular) var(--font-size-14)/var(--line-height-14) var(--font-family-body); letter-spacing: var(--letter-spacing-14); }
+.t-14-medium   { font: var(--font-weight-medium) var(--font-size-14)/var(--line-height-14) var(--font-family-body); letter-spacing: var(--letter-spacing-14); }
+.t-14-semibold { font: var(--font-weight-semibold) var(--font-size-14)/var(--line-height-14) var(--font-family-body); letter-spacing: var(--letter-spacing-14); }
+.t-17-regular  { font: var(--font-weight-regular) var(--font-size-17)/var(--line-height-17) var(--font-family-body); letter-spacing: var(--letter-spacing-17); }
+.t-17-medium   { font: var(--font-weight-medium) var(--font-size-17)/var(--line-height-17) var(--font-family-body); letter-spacing: var(--letter-spacing-17); }
+.t-17-semibold { font: var(--font-weight-semibold) var(--font-size-17)/var(--line-height-17) var(--font-family-body); letter-spacing: var(--letter-spacing-17); }
+.t-19-medium   { font: var(--font-weight-medium) var(--font-size-19)/var(--line-height-19) var(--font-family-display); letter-spacing: var(--letter-spacing-19); }
+.t-19-semibold { font: var(--font-weight-semibold) var(--font-size-19)/var(--line-height-19) var(--font-family-display); letter-spacing: var(--letter-spacing-19); }
+.t-23-regular  { font: var(--font-weight-regular) var(--font-size-23)/var(--line-height-23) var(--font-family-display); letter-spacing: var(--letter-spacing-23); }
+.t-23-medium   { font: var(--font-weight-medium) var(--font-size-23)/var(--line-height-23) var(--font-family-display); letter-spacing: var(--letter-spacing-23); }
+.t-23-semibold { font: var(--font-weight-semibold) var(--font-size-23)/var(--line-height-23) var(--font-family-display); letter-spacing: var(--letter-spacing-23); }
+.t-27-semibold { font: var(--font-weight-semibold) var(--font-size-27)/var(--line-height-27) var(--font-family-display); letter-spacing: var(--letter-spacing-27); }
+.t-32-semibold { font: var(--font-weight-semibold) var(--font-size-32)/var(--line-height-32) var(--font-family-display); letter-spacing: var(--letter-spacing-32); }
+
+.text-secondary { color: var(--texts-secondary); }
+.text-brand { color: var(--texts-brand); }
+.text-danger { color: var(--texts-danger); }
+
+
+/* Mobile app: no visible scrollbars (scrolling still works by touch, wheel and keyboard). */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }

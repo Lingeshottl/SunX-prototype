@@ -1,0 +1,34 @@
+/* Support & FAQ (Figma 1904:23891 / 23967): full-bleed question lists on the page background. */
+.faq.screen__body { padding: 0; }
+.faq__filters { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--padding-y-16) var(--padding-x-16) var(--padding-y-8); }
+.faq__chips { display: flex; gap: var(--gap-8); overflow-x: auto; }
+.faq__empty { padding: var(--padding-y-20) var(--padding-x-16); }
+.faq__group { padding: var(--padding-y-16) var(--padding-x-16) var(--padding-y-12); color: var(--texts-primary); }
+.faq__list { background: var(--bg-surface); }
+.faq__q {
+  display: flex; align-items: center; gap: var(--gap-12); width: 100%; min-height: 52px; text-align: left;
+  padding: var(--padding-y-16) var(--padding-x-16); color: var(--texts-primary);
+}
+.faq__q:active { background: var(--list-item-bg-selected); }
+.faq__q .menu-item__chevron { margin-left: auto; }
+
+.faq__answer { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--padding-y-20) var(--padding-x-16); background: var(--bg-surface); }
+.faq__vote { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); padding: var(--padding-y-40) var(--padding-x-16); text-align: center; }
+.faq__votes { display: flex; gap: var(--gap-32); margin-top: var(--gap-20); }
+.faq__btn { display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); color: var(--texts-primary); }
+.faq__btn > span[data-tone] {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--bg-surface);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.faq__btn:active > span[data-tone] { transform: scale(0.94); }
+.faq__btn svg { width: 24px; height: 24px; }
+[data-tone="yes"] svg { color: var(--icon-success); }
+[data-tone="no"] svg { color: var(--icon-error); }
+.faq__thanks { width: 48px; height: 48px; margin-bottom: var(--gap-12); color: var(--icon-brand); }
+
+.faq__help {
+  display: flex; align-items: center; gap: var(--gap-8);
+  padding: var(--padding-y-16) var(--padding-x-16); background: var(--bg-surface); color: var(--texts-primary);
+}
+.faq__help p { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .faq__btn:active > span[data-tone] { transform: none; } }
