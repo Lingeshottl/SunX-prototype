@@ -24,7 +24,7 @@ const orb: Shader = {
   },
 }
 
-// shortcut: Energy and System screens are not built yet; their tabs show a toast until they exist.
+// shortcut: the System screen is not built yet; its tab shows a toast until it exists.
 const TABS = [
   { label: 'Home', icon: HomeIcon, path: '/home' },
   { label: 'Energy', icon: BoltIcon, path: '/energy' },
@@ -38,10 +38,11 @@ export function BottomNav() {
   const toast = useToast()
   const go = (path: string, label: string) => {
     haptic('tap')
-    if (path === '/home') nav(path, { replace: true })
+    if (path !== '/system') nav(path, { replace: true })
     else toast({ tone: 'info', message: `${label} is coming soon` })
   }
-  return (
+  return (<>
+    <div className="bottom-nav__veil" aria-hidden />
     <nav className="bottom-nav" aria-label="Main">
       <div className="bottom-nav__tabs">
         {TABS.map(({ label, icon: I, path }) => {
@@ -62,5 +63,5 @@ export function BottomNav() {
         </span>
       </button>
     </nav>
-  )
+  </>)
 }

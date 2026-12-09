@@ -1,9 +1,17 @@
 /* Bottom navigation (Figma 1931:29505): floats 12px from the sides above the gesture area. */
 .bottom-nav {
   position: absolute; z-index: 5; left: var(--padding-x-12); right: var(--padding-x-12); bottom: calc(var(--safe-bottom) + var(--padding-y-8));
-  display: flex; border-radius: var(--radius-full); overflow: hidden; backdrop-filter: blur(5px);
+  display: flex; border-radius: var(--radius-full); overflow: hidden;
 }
-.bottom-nav__tabs, .bottom-nav__ai { background: linear-gradient(var(--color-blue-100), var(--color-slate-000)); border-radius: var(--radius-full); }
+/* Figma 1701:16035: content scrolling under the menu blurs and fades out. Blur ramps in through the mask so there's no hard edge. */
+.bottom-nav__veil {
+  position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; pointer-events: none;
+  height: calc(var(--safe-bottom) + var(--padding-y-8) + 68px + 40px);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bg-page) 70%, transparent));
+  mask-image: linear-gradient(transparent, #000 55%);
+}
+.bottom-nav__tabs, .bottom-nav__ai { background: linear-gradient(var(--color-blue-100), var(--color-slate-000)); border-radius: var(--radius-full); backdrop-filter: blur(5px); } /* blur on each pill, not the bar: the gap between them stays clear */
 [data-theme="dark"] .bottom-nav__tabs, [data-theme="dark"] .bottom-nav__ai { background: linear-gradient(var(--bottom-nav-item-indicator), var(--bottom-nav-bg)); }
 .bottom-nav__tabs { display: flex; flex: 1; min-width: 0; height: 68px; align-items: center; padding: 4px; }
 .bottom-nav__tab {

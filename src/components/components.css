@@ -110,6 +110,8 @@
 [aria-selected="true"] > .select__option { background: var(--dropdown-menu-option-bg-selected); }
 
 /* ---------- OTP ---------- */
+.otp-field { display: flex; flex-direction: column; gap: var(--input-label-gap); width: 100%; } /* Figma OTP Input 875:644: supporting text 8px under the cells */
+.otp__note { color: var(--input-text-error); }
 .otp { position: relative; display: flex; gap: var(--otp-input-gap); width: 100%; }
 .otp__input { position: absolute; inset: 0; opacity: 0; width: 100%; caret-color: transparent; font-size: 16px; } /* 16px stops iOS zoom; invisible */
 .otp__cell {
@@ -120,7 +122,7 @@
 }
 .otp:focus-within .otp__cell[data-active] { border-color: var(--input-border-focus); box-shadow: inset 0 0 0 calc(var(--input-border-width-focus) - var(--input-border-width)) var(--input-border-focus); }
 .otp__cell[data-empty] { color: var(--input-text-placeholder); }
-.otp[data-error] .otp__cell { background: var(--input-bg-error); border-color: var(--input-border-error); box-shadow: none; }
+.otp[data-error] .otp__cell, .otp[data-error]:focus-within .otp__cell[data-active] { background: var(--input-bg-error); border-color: var(--input-border-error); box-shadow: none; }
 .otp[data-disabled] .otp__cell { background: var(--input-bg-disabled); border-color: var(--input-border-disabled); color: var(--input-text-disabled); }
 
 /* ---------- Checkbox ---------- */
@@ -136,8 +138,8 @@
 .checkbox--16 { --_s: var(--checkbox-size-16); --_r: var(--checkbox-size-16-radius); --_i: var(--checkbox-size-16-icon-size); }
 .checkbox--20 { --_s: var(--checkbox-size-20); --_r: var(--checkbox-size-20-radius); --_i: var(--checkbox-size-20-icon-size); }
 .checkbox__box svg { width: var(--_i); height: var(--_i); opacity: 0; scale: 0.6; transition: opacity var(--motion-fast) var(--ease-out), scale var(--motion-fast) var(--ease-out); }
-.checkbox__input:checked + .checkbox__box { background: var(--checkbox-bg-checked); border-color: var(--checkbox-border-checked); }
-.checkbox__input:checked + .checkbox__box svg { opacity: 1; scale: 1; }
+.checkbox__input:checked + .checkbox__box, .checkbox__box[data-checked] { background: var(--checkbox-bg-checked); border-color: var(--checkbox-border-checked); }
+.checkbox__input:checked + .checkbox__box svg, .checkbox__box[data-checked] svg { opacity: 1; scale: 1; } /* data-checked: the box drawn inside another control (energy series tabs) */
 .checkbox__input:focus-visible + .checkbox__box { outline: var(--border-width-focus) solid var(--border-brand); outline-offset: 2px; }
 .checkbox[data-error] .checkbox__box { border-color: var(--checkbox-border-error); }
 .checkbox[data-disabled] { cursor: default; }
@@ -201,12 +203,11 @@
 /* ---------- Header ---------- */
 .header {
   display: flex; align-items: center; gap: var(--header-gap); flex-shrink: 0;
-  height: var(--header-height); padding: 0 var(--header-padding-x-compact); /* sides with ghost (unfilled) actions: icon 10px from the edge */ background: var(--header-bg);
+  height: var(--header-height); padding: 0 var(--padding-x-16); /* 16px on both sides, matching the page padding */ background: var(--header-bg);
 }
 .header__title { color: var(--header-title); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header--sheet { padding-left: var(--header-padding-x); background: transparent; }
 .header__actions { display: flex; justify-content: flex-end; gap: var(--header-actions-gap); margin-left: auto; } /* flex-end: lets the ghost pull-out work when a centred title fixes this box at 36px */
-.header:has(.header__actions .header__action[data-filled]) { padding-right: var(--padding-x-16); } /* filled actions sit 16px in, matching the page padding */
 .header__action {
   display: grid; place-items: center; width: var(--header-actions-size); height: var(--header-actions-size);
   padding: 0; border-radius: var(--header-actions-radius); color: var(--header-icon); /* Figma's 10px padding leaves 16px for a 24px icon; padding it here pushed the icon 4px off-centre */
@@ -217,6 +218,8 @@
 .header__action:active { transform: scale(0.94); }
 .header[data-center] .header__title { text-align: center; }
 .header[data-center] .header__actions { min-width: var(--header-actions-size); }
+.header__spacer { width: var(--header-actions-size); flex-shrink: 0; } /* empty left slot so a centred title with no back button stays centred (Figma 1931:29457) */
+.header:has(> .header__spacer):has(.header__actions .header__action[data-filled]) { padding-left: var(--padding-x-16); } /* mirror the filled action's 16px inset */
 .header--sheet .header__action { color: var(--bottom-sheet-close-icon); }
 
 /* ---------- Menu ---------- */
@@ -373,7 +376,49 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 .field__action { display: grid; place-items: center; flex-shrink: 0; } /* icon size and colour come from .field__box svg */
 
 /* No-fill header buttons have no visible edge, so the icon is what reads as the edge: pull the edge buttons out by the
-   space around the icon so the icon itself sits at the header padding (10px). Filled buttons keep their 16px. */
+   space around the icon so the icon itself sits at the header padding (16px). Filled buttons keep their 16px. */
 .header { --_ghost-inset: calc((var(--header-actions-size) - var(--header-actions-icon-size)) / -2); }
 .header > .header__action:first-child:not([data-filled]) { margin-left: var(--_ghost-inset); }
 .header__actions > .header__action:last-child:not([data-filled]) { margin-right: var(--_ghost-inset); }
+
+/* Segmented control (Figma 1390:650): pill is one element moved with translate, so it slides instead of jumping. */
+.segmented {
+  position: relative; display: grid; grid-template-columns: repeat(var(--count), 1fr); align-items: center;
+  height: var(--segmented-control-height); padding: var(--segmented-control-padding); border-radius: var(--segmented-control-radius); background: var(--segmented-control-bg);
+}
+.segmented__pill {
+  position: absolute; top: var(--segmented-control-padding); left: var(--segmented-control-padding);
+  width: calc((100% - 2 * var(--segmented-control-padding)) / var(--count)); height: var(--segmented-control-segment-height);
+  border-radius: calc(var(--segmented-control-radius) - var(--segmented-control-padding)); background: var(--segmented-control-segment-bg-selected); box-shadow: 0 1px 2px #0f16240f;
+  translate: calc(var(--index) * 100%) 0; transition: translate 200ms var(--ease-out);
+}
+.segmented__item {
+  position: relative; height: var(--segmented-control-segment-height); padding: 0 var(--segmented-control-segment-padding-x);
+  font: var(--button-font-weight) var(--button-size-40-font-size)/var(--button-size-40-line-height) var(--button-font-family); /* same type as a 40px button */
+  color: var(--segmented-control-segment-text-default); white-space: nowrap; transition: color var(--motion-fast) ease, scale 160ms var(--ease-out);
+}
+.segmented__item[aria-checked="true"] { color: var(--segmented-control-segment-text-selected); }
+.segmented__item:active { scale: 0.97; }
+@media (prefers-reduced-motion: reduce) { .segmented__pill { transition: none; } }
+
+/* Split button, ghost (Figma 1869): one rounded block, 1px dividers between segments. */
+.split-btn { display: flex; height: var(--button-size-40-height); border-radius: var(--button-size-40-radius); overflow: hidden; background: var(--split-button-ghost-divider-default); gap: var(--split-button-divider-width); }
+.split-btn > * { display: grid; place-items: center; background: var(--button-ghost-bg-default); color: var(--button-ghost-text-default); }
+.split-btn__side { width: var(--icon-button-size-40, 40px); flex-shrink: 0; }
+.split-btn__side svg { width: var(--button-size-40-icon-size, 20px); height: var(--button-size-40-icon-size, 20px); color: var(--button-ghost-icon-default); }
+.split-btn__main { flex: 1; min-width: 0; padding: 0 var(--button-size-40-padding-x); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.split-btn > button:disabled { color: var(--button-ghost-text-disabled, var(--texts-disabled)); cursor: default; }
+.split-btn > button:disabled svg { opacity: 0.35; }
+.split-btn > button:active:not(:disabled) { background: var(--bg-surface-secondary); }
+
+/* Sun: bright white core, soft halo, 8 faint blurred rays (Home sky and sign-in). Set --sun to tint it. */
+.sun-glow {
+  position: absolute; inset: -40%; border-radius: 50%;
+  background: radial-gradient(circle, var(--sun) 0 9%, color-mix(in srgb, var(--sun) 90%, transparent) 12%,
+    color-mix(in srgb, var(--sun) 40%, transparent) 20%, color-mix(in srgb, var(--sun) 12%, transparent) 34%, transparent 55%);
+}
+.sun-glow::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; filter: blur(3px); /* soft, barely-there rays */
+  mask: radial-gradient(circle, #000 8%, transparent 62%); /* rays fade out from the core */
+  background: repeating-conic-gradient(from 4deg, color-mix(in srgb, var(--sun) 35%, transparent) 0 2deg, transparent 2deg 45deg); /* 8 rays */
+}

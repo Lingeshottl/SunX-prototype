@@ -1,0 +1,135 @@
+/* Energy (Figma 1931:29455): 20px sides, 16px between blocks, cards reuse .home-card. */
+.energy__body { display: flex; flex-direction: column; gap: var(--gap-24); padding: var(--padding-y-20) var(--padding-x-16) calc(var(--safe-bottom) + 104px); } /* Figma 1931:29460: 20 top, 24 between blocks; 16px sides (app-wide page padding); bottom clears the floating nav */
+.energy__body > * { flex-shrink: 0; }
+.energy__section { display: flex; flex-direction: column; gap: 16px; } /* Figma 1954:33465: 16 heading → card */
+.energy__section + * { margin-top: 8px; } /* 24 body gap + 8 = 32 between charts (Figma 1954:33465) */
+.energy__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Chart card */
+.energy__chart-card { gap: 12px; overflow: visible; }
+.energy__filters { display: flex; flex-direction: column; gap: 8px; } /* Figma: 8px between the period tabs and the date stepper */
+.energy__plot { animation: energy-plot-in var(--motion-fast) var(--ease-out); } /* re-keyed per period/date: a short cross-fade, nothing grows in */
+@keyframes energy-plot-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .energy__plot { animation: none; } }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.energy__chart-card { position: relative; }
+.energy__expand {
+  display: grid; place-items: center; width: 36px; height: 36px; margin: -6px -8px -6px 0; border-radius: 10px;
+  color: var(--icon-primary, var(--texts-primary)); transition: transform 160ms var(--ease-out);
+}
+.energy__expand svg { width: 18px; height: 18px; }
+.energy__expand:active { transform: scale(0.94); }
+
+/* Series tabs (Figma 1943:29954): a flush strip across the top of the chart card, 150×80 tabs, each a vertical gradient
+   from its series tint to the card surface. The tint shows only while the series is on; off, the card is plain. The strip scrolls. */
+.energy__chart-card { padding: 0 12px 24px; gap: 24px; } /* Figma 1867:12155 */
+.series-cards {
+  display: flex; margin: 0 -12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  border-radius: 14px 14px 0 0; overscroll-behavior-x: contain;
+  --fade-l: 1; --fade-r: 1; transition: --fade-l 150ms ease, --fade-r 150ms ease; /* side fades while there are tabs beyond that edge */
+  /* lighter than the chart's: the tabs are controls, so the cut-off one stays readable (~40% at the edge) */
+  mask-image: linear-gradient(to right, rgb(0 0 0 / calc(0.4 + 0.6 * var(--fade-l))), #000 40px,
+    #000 calc(100% - 56px), rgb(0 0 0 / calc(0.4 + 0.6 * var(--fade-r))));
+}
+.series-cards::-webkit-scrollbar { display: none; }
+.series-cards:not([data-at-start]) { --fade-l: 0; }
+.series-cards:not([data-at-end]) { --fade-r: 0; }
+.series-cards--compact { mask-image: none; }
+.series-card {
+  flex: 0 0 150px; min-height: 80px; scroll-snap-align: start;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; text-align: left; color: var(--texts-primary);
+  background: linear-gradient(var(--tint) 1.2%, color-mix(in srgb, var(--tint) 50%, var(--bg-surface)) 27%, color-mix(in srgb, var(--tint) 20%, var(--bg-surface)) 65%, var(--bg-surface) 99%); /* Figma stops: tint → 50% → 20% → surface */
+  transition: transform 160ms var(--ease-out);
+}
+.series-card:active { transform: scale(0.98); }
+.series-card[aria-pressed='false'] { background: none; } /* off: no tint, only the empty checkbox and the label remain */
+.series-card__head { width: 100%; min-width: 0; align-items: center; color: var(--checkbox-label-default, var(--texts-primary)); }
+.series-card__label { flex: 1; min-width: 0; }
+.series-card .checkbox__box[data-checked] { background: var(--series); border-color: var(--series); } /* the tab's own line colour */
+.series-card__value { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; } /* unit sits on the number's baseline */
+.series-cards--compact { flex-direction: column; margin: 0; border-radius: 12px; overflow: clip; }
+.series-cards--compact .series-card { flex: 0 0 auto; min-height: 44px; padding: 12px; justify-content: center; }
+
+/* Charts */
+.chart { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.chart .recharts-text { font-family: var(--font-family-body); } /* Mona Sans on axis ticks too */
+.chart .recharts-surface:focus:not(:focus-visible), .chart .recharts-wrapper:focus:not(:focus-visible) { outline: none; }
+.chart--lines { display: flex; touch-action: pan-x pan-y; }
+.chart__plot--lines { cursor: crosshair; }
+.chart__plot--lines stop { transition: stop-opacity 150ms ease; } /* eases with the scroller's edge fade */
+.chart__series { transition: opacity 150ms ease; @starting-style { opacity: 0; } } /* a series coming on fades in; widths/positions snap */
+.recharts-rectangle.chart__series { transition: none; @starting-style { opacity: 1; } } /* Recharts copies the class onto every bar, and a toggle remounts them all: only the series layer may fade, or every bar flashes */
+.chart__series.is-off { opacity: 0; transition-duration: 100ms; pointer-events: none; }
+.chart--bars { display: flex; touch-action: pan-x pan-y; }
+.chart__ylabels { position: absolute; inset: 0 auto 0 0; width: 30px; z-index: 2; pointer-events: none; } /* pinned while the plot scrolls */
+.chart__ylabels span { position: absolute; right: 0; white-space: nowrap; font-family: var(--font-family-body); font-size: 10px; line-height: 12px; color: var(--texts-secondary); } /* right edges aligned at 30px */
+.chart__scroll { flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.chart__scroll::-webkit-scrollbar { display: none; }
+/* Edge fades on the data only (gridlines and values are drawn outside the scroller). The left edge always fades out under
+   the y-values; the right edge fades while there's more to scroll to, so both ends say "scroll". */
+.chart__grid { position: absolute; inset: 0; pointer-events: none; }
+.chart__grid i { position: absolute; left: 0; right: 0; height: 1px; background: var(--border-default); }
+.chart__grid i[data-zero] { background: var(--texts-placeholder); }
+/* --fade-l / --fade-r: 0 = fully faded edge, 1 = solid. Registered so the edge eases when you reach/leave it instead of snapping. */
+@property --fade-l { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --fade-r { syntax: '<number>'; inherits: false; initial-value: 0; }
+.chart__scroll {
+  position: relative; padding: 0 var(--chart-plot-end) 0 var(--chart-plot-inset); --fade-l: 0; --fade-r: 0;
+  /* Each side fades only while there's more data beyond it: left clears under the y-values then eases into full; at the
+     first/last bar that side is solid (the plot inset already keeps the first bar clear of the values). */
+  mask-image: linear-gradient(to right, rgb(0 0 0 / var(--fade-l)) 0, rgb(0 0 0 / var(--fade-l)) 24px,
+    rgb(0 0 0 / calc(0.15 + 0.85 * var(--fade-l))) 56px, rgb(0 0 0 / calc(0.55 + 0.45 * var(--fade-l))) 96px, #000 132px,
+    #000 calc(100% - 104px), rgb(0 0 0 / calc(0.35 + 0.65 * var(--fade-r))) calc(100% - 48px), rgb(0 0 0 / var(--fade-r)));
+  transition: --fade-l 150ms ease, --fade-r 150ms ease;
+}
+.chart__scroll[data-at-start] { --fade-l: 1; }
+.chart__scroll[data-at-end] { --fade-r: 1; }
+.chart__plot { position: relative; }
+.chart__plot .recharts-wrapper { pointer-events: none; position: relative; z-index: 1; } /* taps go to the slot buttons underneath */
+.chart__slots { position: absolute; top: 0; left: 0; display: flex; }
+.chart__slot { height: 100%; min-height: 44px; border-radius: 6px; }
+.chart__slot[aria-pressed="true"] { background: var(--bg-surface-secondary); }
+.chart__slot:focus-visible { outline: 2px solid var(--link-text-default); outline-offset: -2px; }
+.share__list i { width: 4px; height: 4px; border-radius: 2px; flex-shrink: 0; }
+
+/* Full screen chart: grows out of the expand button; laid out landscape (rotated in a portrait host). */
+.chart-fs {
+  position: absolute; inset: 0; z-index: 30; overflow: hidden; background: var(--bg-page);
+  transition: opacity 250ms var(--ease-out), scale 250ms var(--ease-out);
+  @starting-style { opacity: 0; scale: 0.96; }
+}
+.chart-fs[data-closing] { opacity: 0; scale: 0.96; transition-duration: 200ms; }
+.chart-fs__frame { position: absolute; top: 0; left: 0; transform-origin: top left; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; box-sizing: border-box; }
+.chart-fs__top { display: flex; align-items: center; gap: 12px; }
+.chart-fs__controls { flex: 1; min-width: 0; display: grid; grid-template-columns: 3fr 2fr; gap: 8px; align-items: center; }
+.chart-fs__readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 20px; color: var(--texts-primary); }
+.chart-fs__readout > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.chart-fs__readout i { width: 8px; height: 8px; border-radius: 2px; }
+.chart-fs__readout b { font-weight: var(--font-weight-semibold); min-width: 7ch; }
+.chart-fs__at { margin-left: auto; }
+.chart-fs__body { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.chart-fs__toggles { width: 120px; flex-shrink: 0; overflow-y: auto; }
+.chart-fs__plot { flex: 1; min-width: 0; min-height: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .chart-fs, .chart-fs[data-closing] { scale: none; @starting-style { scale: none; } }
+}
+
+/* Breakdown: one stacked bar per question, 2px surface gaps between segments. */
+/* Energy summary (Figma 1952:33174): Generation | Home usage, side by side */
+.energy__shares { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 20px; }
+.share { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.share__top { display: flex; flex-direction: column; gap: 16px; }
+.share__head { display: flex; flex-direction: column; gap: 4px; margin: 0; font: inherit; }
+.share__num { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.share__bar { display: flex; gap: 1px; height: 16px; }
+.share__bar > span { min-width: 3px; border-radius: 4px; }
+.share__list { display: flex; flex-direction: column; gap: 20px; list-style: none; margin: 0; padding: 0; }
+.share__list li { display: flex; flex-direction: column; gap: 4px; }
+.share__label { display: flex; align-items: center; gap: 4px; }
+.share__val { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; white-space: nowrap; }
+
+.energy__savings { gap: 8px; align-items: flex-start; }
+.energy__savings .energy__head { align-self: stretch; }
+
+.energy__pick-error { color: var(--input-text-error); text-align: center; padding-top: 8px; }

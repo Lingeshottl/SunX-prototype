@@ -10,13 +10,8 @@
 .weather-scene__roof { position: absolute; left: -11px; top: 315px; width: 538px; height: 292px; object-fit: cover; object-position: bottom; transform: scaleX(-1); }
 .weather-scene__sun {
   position: absolute; left: calc(50% - 143.21px); top: calc(50% - 179px); translate: -50% -50%;
-  width: 203.34px; height: 180.23px; transform-style: preserve-3d;
-  transform-origin: 58.561% 34.748%; transform: translateZ(-18.592px) rotateY(16deg);
+  width: 203.34px; height: 180.23px; --sun: var(--color-slate-000); /* same drawn sun as Home, white */
 }
-.weather-scene__sun > img { position: absolute; display: block; max-width: none; }
-.weather-scene__halo { inset: -22.64% -20.06%; width: calc(100% + 40.12%); height: calc(100% + 45.28%); }
-.weather-scene__glow-outer { left: calc(50% + 0.31px); top: calc(50% + 0.14px); width: calc(43.736px * 2.6188); height: calc(43.736px * 2.6188); translate: -50% -50%; }
-.weather-scene__glow-inner { left: calc(50% + 0.33px); top: calc(50% + 0.16px); width: calc(35.959px * 4.1146); height: calc(35.959px * 4.1146); translate: -50% -50%; }
 .weather-scene__logo { position: absolute; left: calc(50% + 3.32px); top: 117px; translate: -50% 0; width: 182.64px; height: 48px; }
 /* Figma fade is a blurred #F5F7FC rect; used as a mask so it blends into --bg-page in both themes. */
 .weather-scene__fade {

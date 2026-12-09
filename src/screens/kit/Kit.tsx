@@ -76,7 +76,7 @@ export function Kit() {
             options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }, { value: 'custom', label: 'Custom' }]} />
         </Section>
         <Section title="OTP (123456 is correct; others shake)">
-          <OtpInput value={otp} onChange={checkOtp} error={otpErr > 0 && otp.length === 6} errorKey={otpErr} />
+          <OtpInput value={otp} onChange={checkOtp} error={otpErr > 0 && otp.length === 6 && 'Incorrect code. Check the code and try again.'} errorKey={otpErr} />
           <OtpInput value="12" onChange={() => {}} disabled label="Disabled code" />
         </Section>
         <Section title="Checkbox, toggle, chips">

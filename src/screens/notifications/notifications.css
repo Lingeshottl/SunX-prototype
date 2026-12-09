@@ -43,3 +43,6 @@
 .notif__cta { padding: 0 var(--padding-x-20) var(--padding-y-12) 64px; } /* lines up with the text: 20 pad + 32 icon + 12 gap */
 .notif__select > .btn { flex: 1 1 0; min-width: 0; } /* two block buttons side by side */
 .notif__menu .select__option { justify-content: flex-start; gap: var(--gap-8); padding: var(--padding-y-8) var(--padding-x-12); border-radius: var(--radius-8); } /* compact menu */
+.notif__plant { display: flex; align-items: center; justify-content: center; gap: var(--header-plant-selector-gap); max-width: 100%; margin: 0 auto; color: inherit; font: inherit; }
+.notif__plant-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* long plant names end in … */
+.notif__plant svg { width: var(--header-icon-button-chevron-size); height: var(--header-icon-button-chevron-size); flex-shrink: 0; }

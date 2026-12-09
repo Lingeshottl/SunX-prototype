@@ -2,9 +2,6 @@ import { ShaderFill, type Shader } from '@figma/expressive-components'
 import { setup, render, manifest } from '../../lib/custom-effects/CodeComponentId_d56ec91cd4391861fc67e6ba0236e8768d38a728_8340'
 import rooftop from '../../assets/rooftop-solar.png'
 import logo from '../../assets/luminous-logo.png'
-import sunHalo from '../../assets/sun-halo.svg'
-import glowOuter from '../../assets/sun-glow-outer.svg'
-import glowInner from '../../assets/sun-glow-inner.svg'
 import './weather-scene.css'
 
 // Figma "Clouds" shader params, verbatim (node 1904:21638). Module-scope so ShaderFill keeps one WebGPU setup.
@@ -41,9 +38,7 @@ export function WeatherScene() {
         <div className="weather-scene__tint" />
         <img className="weather-scene__roof" src={rooftop} alt="" />
         <div className="weather-scene__sun">
-          <img className="weather-scene__halo" src={sunHalo} alt="" />
-          <img className="weather-scene__glow-outer" src={glowOuter} alt="" />
-          <img className="weather-scene__glow-inner" src={glowInner} alt="" />
+          <span className="sun-glow" />
         </div>
       </div>
       <img className="weather-scene__logo" src={logo} alt="" />

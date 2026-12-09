@@ -25,11 +25,22 @@
 }
 
 /* Page jumper (top right, desktop preview only) */
-.page-jump { position: fixed; top: 20px; right: 20px; z-index: 1000; }
-.page-jump select {
-  height: 40px; padding: 0 var(--padding-x-12); border-radius: var(--radius-12);
-  background: var(--bg-surface); color: var(--texts-primary); border: var(--border-width-default) solid var(--border-default);
+/* Dev page list: a floating button (bottom left, mirrors the dev tools) opens a left sidebar over the preview. */
+.page-jump__btn { position: fixed; left: 20px; bottom: 20px; z-index: 1001; }
+.page-jump__panel {
+  position: fixed; inset: 0 auto 0 0; z-index: 1000; width: 220px; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--padding-y-20) var(--padding-x-12) 92px; /* bottom clears the button */
+  background: var(--bg-surface); border-right: var(--border-width-default) solid var(--border-default); box-shadow: 12px 0 32px #00000033;
+  transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out);
 }
+.page-jump__panel[data-open='false'] { transform: translateX(-100%); opacity: 0; pointer-events: none; transition-duration: 160ms; } /* exit faster than entry */
+.page-jump__group { display: flex; flex-direction: column; gap: 2px; }
+.page-jump__head { margin: 0 0 4px; padding: 0 var(--padding-x-12); text-transform: uppercase; letter-spacing: 0.04em; }
+.page-jump__item { text-align: left; padding: 8px var(--padding-x-12); border-radius: var(--radius-8, 8px); color: var(--texts-secondary); }
+.page-jump__item[aria-current] { background: var(--bg-surface-secondary); color: var(--texts-primary); }
+@media (hover: hover) and (pointer: fine) { .page-jump__item:hover { color: var(--texts-primary); background: var(--bg-surface-secondary); } }
+.page-jump__item:focus-visible { outline: 2px solid var(--link-text-default); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .page-jump__panel[data-open='false'] { transform: none; } }
 @media (max-width: 600px) { .page-jump { display: none; } } /* phone-sized: the app is full bleed */
 
 /* The closed panel still takes up room; only real controls may catch clicks, or it blocks the phone underneath. */

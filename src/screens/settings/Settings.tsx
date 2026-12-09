@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { BellIcon, MonitorIcon, MoonIcon, PaletteIcon, SmartphoneVibrationIcon, SunIcon, Translation2Icon, UserCircleIcon, VolumeLoudIcon } from '@solar-icons/react/linear'
+import { BellIcon, MonitorIcon, MoonIcon, PaletteIcon, SmartphoneVibrationIcon, SunIcon, TranslateIcon, UserCircleIcon, VolumeLoudIcon } from '@solar-icons/react/linear'
 import { MenuItem, MenuList } from '../../components/Display'
 import { Toggle } from '../../components/Controls'
 import { Button } from '../../components/Button'
@@ -37,7 +37,7 @@ export function SettingsMenu() {
         <MenuList title="Account & Settings">
           <MenuItem icon={UserCircleIcon} label="Account" onClick={() => nav('/account')} />
           <MenuItem icon={BellIcon} label="Notifications" onClick={() => nav('/notifications/settings')} />
-          <MenuItem icon={Translation2Icon} label="Language" value={LANGS.find((l) => l.id === s.prefs.language)!.label.split(' ')[0]}
+          <MenuItem icon={TranslateIcon} label="Language" value={LANGS.find((l) => l.id === s.prefs.language)!.label.split(' ')[0]}
             onClick={() => { setLang(s.prefs.language); setSheet('language') }} />
           <MenuItem icon={PaletteIcon} label="Appearance" value={THEME_VALUE[theme.pref]} onClick={() => setSheet('appearance')} />
           <MenuItem icon={SmartphoneVibrationIcon} label="Haptic Feedback"

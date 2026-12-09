@@ -35,7 +35,6 @@
 /* OTP */
 .otp-screen .screen__body { padding-top: var(--padding-y-48); }
 .otp-screen__msg { display: flex; flex-wrap: wrap; gap: var(--gap-4); color: var(--texts-secondary); }
-.otp-screen__error { color: var(--texts-danger); width: 100%; }
 .link { color: var(--link-text-default); }
 .link:disabled { color: var(--link-text-disabled); }
 
@@ -49,7 +48,7 @@
 .sheet--picker .sheet__content { padding: 0; }
 
 /* Home header (Figma 1904:24051): wider padding, plant selector title */
-.header--home { padding: 0 var(--header-padding-x); }
+.header--home { padding: 0 var(--padding-x-16); }
 .home__plant { align-self: stretch; display: flex; align-items: center; gap: var(--header-plant-selector-gap); flex: 1; min-width: 0; color: var(--header-title); }
 .home__plant .header__title { flex: 0 1 auto; }
 .home__plant svg { width: var(--header-icon-button-chevron-size); height: var(--header-icon-button-chevron-size); flex-shrink: 0; }

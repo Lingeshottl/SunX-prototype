@@ -10,6 +10,7 @@ import { SignIn } from './screens/onboarding/SignIn'
 import { Verify } from './screens/onboarding/Verify'
 import { Register } from './screens/onboarding/Register'
 import { Home } from './screens/home/Home'
+import { Energy } from './screens/energy/Energy'
 import { Kit } from './screens/kit/Kit'
 import { Profile } from './screens/profile/Profile'
 import { Family } from './screens/family/Family'
@@ -40,6 +41,7 @@ export function App() {
                 <Route path="/register" element={<Register />} />
                 <Route path="/verify-email" element={<Verify mode="email" />} />
                 <Route path="/home" element={<Home />} />
+                <Route path="/energy" element={<Energy />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/family" element={<Family />} />
                 <Route path="/family/invite" element={<FamilyInvite />} />

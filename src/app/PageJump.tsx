@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { CloseIcon, HamburgerMenuIcon } from '@solar-icons/react/linear'
+import { haptic } from '../lib/haptics'
 import { useSession, type User } from './session'
 import { DEMO_MODEL, DEMO_SERIAL } from '../lib/plant'
 import './dev-fab.css'
@@ -6,7 +9,7 @@ import './dev-fab.css'
 // Dev-only page jumper (outside the app's design). Seeds whatever state a page needs so it opens instead of redirecting.
 const PAGES: [group: string, pages: [path: string, label: string][]][] = [
   ['Onboarding', [['/', 'Splash'], ['/sign-in', 'Sign in'], ['/verify', 'Verify code'], ['/register', 'Register'], ['/verify-email', 'Verify email']]],
-  ['Home', [['/home', 'Home'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification settings']]],
+  ['Home', [['/home', 'Home'], ['/energy', 'Energy'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification settings']]],
   ['Profile', [['/profile', 'Profile'], ['/account', 'Account'], ['/account/mobile', 'Change mobile'],
     ['/account/email', 'Change email'], ['/account/verify', 'Verify change'], ['/account/delete', 'Delete account'], ['/family', 'Family sharing'], ['/family/invite', 'Invite member']]],
   ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & conditions'],
@@ -21,6 +24,16 @@ export function PageJump() {
   const nav = useNavigate()
   const { pathname } = useLocation()
   const s = useSession()
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => { // same dismissal as the dev tools: Escape or a tap anywhere else
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown) }
+  }, [open])
 
   const jump = (path: string) => {
     const user = s.user ?? s.users[0] ?? DEMO
@@ -31,22 +44,33 @@ export function PageJump() {
       patch.user = user
       if (!s.users.includes(user)) patch.users = [...s.users, user]
     }
-    if ((path.startsWith('/family') || path === '/home') && !user.plants?.length) patch.user = { ...user, plants: [
-      { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home' },
+    if ((path.startsWith('/family') || path === '/home' || path === '/energy') && !user.plants?.length) patch.user = { ...user, plants: [
+      { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home', battery: true, tariff: 'BESCOM Domestic' },
       { model: DEMO_MODEL, inverter: '34GHIJKL789012', datalogger: 'SXDL2026G7H8J9K0L1M2', ssid: 'Farm Wifi', name: 'Farm House' }], guestOf: [{ name: "Mom's Home", owner: 'Lakshmi Mehta' }] }
     if (path === '/family/invite') path += '?plant=0'
     if (path === '/account/verify') patch.change = { to: { kind: 'email', value: user.email }, steps: 1 }
     if (path.startsWith('/add/')) patch.setup = { startIdx: 0, model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007' }
     s.update(patch)
     nav(path)
+    setOpen(false)
   }
 
   return (
-    <label className="page-jump">
-      <select aria-label="Jump to page" className="t-14-medium" value={PAGES.some(([, p]) => p.some(([x]) => x === pathname)) ? pathname : ''} onChange={(e) => jump(e.target.value)}>
-        <option value="" disabled>Jump to…</option>
-        {PAGES.map(([g, pages]) => <optgroup key={g} label={g}>{pages.map(([p, l]) => <option key={p} value={p}>{l}</option>)}</optgroup>)}
-      </select>
-    </label>
+    <div className="page-jump" ref={root}>
+      <nav id="page-jump-list" className="page-jump__panel" aria-label="Jump to page" data-open={open} inert={!open}>
+        {PAGES.map(([g, pages]) => (
+          <section key={g} className="page-jump__group">
+            <h2 className="page-jump__head t-12-medium text-secondary">{g}</h2>
+            {pages.map(([p, l]) => (
+              <button key={p} type="button" className="page-jump__item t-14-medium" aria-current={p === pathname ? 'page' : undefined} onClick={() => jump(p)}>{l}</button>
+            ))}
+          </section>
+        ))}
+      </nav>
+      <button type="button" className="dev-fab__btn page-jump__btn" aria-label={open ? 'Close page list' : 'Open page list'} aria-expanded={open} aria-controls="page-jump-list"
+        onClick={() => { setOpen((o) => !o); haptic() }}>
+        {open ? <CloseIcon size={24} /> : <HamburgerMenuIcon size={24} />}
+      </button>
+    </div>
   )
 }

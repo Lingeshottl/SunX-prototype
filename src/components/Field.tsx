@@ -48,7 +48,7 @@ type OtpProps = {
   value: string
   onChange: (v: string) => void
   length?: number
-  error?: boolean
+  error?: boolean | string // a string also shows the Figma supporting text under the cells
   errorKey?: number // bump to replay the shake on each wrong attempt
   disabled?: boolean
   autoFocus?: boolean
@@ -58,20 +58,24 @@ type OtpProps = {
 // One real input under visual cells: keeps paste, SMS autofill (one-time-code) and backspace native.
 export function OtpInput({ value, onChange, length = 6, error, errorKey = 0, disabled, autoFocus, label = 'Verification code' }: OtpProps) {
   const active = Math.min(value.length, length - 1)
+  const noteId = useId()
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const reduce = useReducedMotion() // reduced motion: the red error state alone signals the miss
   // Shake without remounting, so the input keeps focus for the next attempt.
   useEffect(() => { if (errorKey && !reduce) animate(scope.current, { x: [0, -8, 8, -6, 6, -3, 0] }, { duration: 0.4, ease: 'easeOut' }) }, [errorKey, reduce, animate, scope])
   return (
-    <div ref={scope} className="otp" data-error={error || undefined} data-disabled={disabled || undefined}>
+    <div className="otp-field">
+    <div ref={scope} className="otp" data-error={!!error || undefined} data-disabled={disabled || undefined}>
       <input className="otp__input" aria-label={label} inputMode="numeric" autoComplete="one-time-code" maxLength={length}
-        value={value} disabled={disabled} autoFocus={autoFocus} aria-invalid={error || undefined}
+        value={value} disabled={disabled} autoFocus={autoFocus} aria-invalid={!!error || undefined} aria-describedby={typeof error === 'string' && error ? noteId : undefined}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, length))} />
       {Array.from({ length }, (_, i) => (
         <span key={i} className="otp__cell t-23-medium" data-active={i === active || undefined} data-empty={!value[i] || undefined} aria-hidden>
           {value[i] ?? (disabled ? '' : '0')}{/* Figma shows a grey 0 in empty cells */}
         </span>
       ))}
+    </div>
+    {typeof error === 'string' && error && <p id={noteId} className="otp__note t-12-regular" role="alert">{error}</p>}
     </div>
   )
 }

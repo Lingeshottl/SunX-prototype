@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { HamburgerMenuIcon, AddCircleIcon, CheckIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
+import { HamburgerMenuIcon, AddCircleIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
-import { Badge, HeaderAction } from '../../components/Display'
+import { HeaderAction } from '../../components/Display'
 import { Button } from '../../components/Button'
 import { BottomNav } from '../../components/BottomNav'
+import { PlantSheet, usePlants } from '../../components/PlantSheet'
 import { BottomSheet, useToast } from '../../components/Overlay'
-import { saveUser, useSession } from '../../app/session'
+import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
@@ -15,7 +16,6 @@ import goalFlag from '../../assets/goal-flag.svg'
 import sprout from '../../assets/sprout.png'
 import '../onboarding/onboarding.css'
 import '../addplant/addplant.css'
-import '../profile/profile.css' // .option__check, shared with the Language sheet
 import './home.css'
 
 // shortcut: demo figures from Figma 1931:29614; swap for plant data once there is a backend.
@@ -65,15 +65,10 @@ export function Home() {
   const { hour, live } = useDayHour()
   const [adding, setAdding] = useState(false)
   const [picking, setPicking] = useState(false)
+  const { list, current } = usePlants()
+  const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
   const user = s.user
   if (!user) return <Navigate to="/sign-in" replace />
-  const plants = user.plants ?? []
-  const list = [
-    ...plants.map((p, i) => ({ key: `own:${i}`, name: p.name ?? p.model, sub: `Inverter ${p.inverter}`, guest: false })),
-    ...(user.guestOf ?? []).map((g, i) => ({ key: `guest:${i}`, name: g.name, sub: `Shared by ${g.owner}`, guest: true })),
-  ]
-  const current = list.find((x) => x.key === user.current) ?? list[0]
-  const choose = (key: string) => { haptic('tap'); s.update(saveUser(s, { ...user, current: key })); setPicking(false) }
   const soon = (what: string) => toast({ tone: 'info', message: `${what} is coming soon` })
 
   const addInverter = () => {
@@ -84,7 +79,9 @@ export function Home() {
   }
 
   return (
-    <div className="screen home" data-night={skyAt(hour).night > 0.5 || undefined}>
+    <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
+      {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
+      <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
       <header className="header header--home">
         <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else setAdding(true) }}>
@@ -96,7 +93,7 @@ export function Home() {
         </div>
       </header>
 
-      <div className="screen__body home__body">
+      <div className="home__body">
         <section className="home-card home-gen">
           <div className="home-gen__head">
             <div className="home-card__text">
@@ -137,7 +134,7 @@ export function Home() {
               <ArrowRightUpIcon size={24} />
             </section>
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Purchased</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
+              <div className="home-card__text"><span className="t-14-regular text-secondary">Imported</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
               <ArrowLeftDownIcon size={24} />
             </section>
           </div>
@@ -164,27 +161,12 @@ export function Home() {
           </div>
         </section>
       </div>
+      </div>
 
       <BottomNav />
 
-      <BottomSheet open={picking} onClose={() => setPicking(false)} title="Your plants"
-        footer={<Button block variant="secondary" leadingIcon={AddCircleIcon} onClick={() => { setPicking(false); setAdding(true) }}>Add Plant</Button>}>
-        <ul className="plant-pick" role="radiogroup" aria-label="Your plants">
-          {list.map((x) => (
-            <li key={x.key}>
-              <button type="button" role="radio" aria-checked={x.key === current?.key} className="plant-pick__item" onClick={() => choose(x.key)}>
-                <span className="placeholder-img plant-pick__img" aria-hidden />
-                <span className="menu-item__text">
-                  <span className="plant-pick__name"><span className="t-14-semibold">{x.name}</span>
-                    <Badge tone={x.guest ? 'neutral' : 'info'} showIcon={false}>{x.guest ? 'Guest' : 'Owner'}</Badge></span>
-                  <span className="t-12-regular menu-item__subtext">{x.sub}</span>
-                </span>
-                {x.key === current?.key && <span className="option__check" aria-hidden><CheckIcon /></span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </BottomSheet>
+      <PlantSheet open={picking} onClose={() => setPicking(false)}
+        footer={<Button block variant="secondary" leadingIcon={AddCircleIcon} onClick={() => { setPicking(false); setAdding(true) }}>Add Plant</Button>} />
 
       <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add plant">
         <div className="device-pick">

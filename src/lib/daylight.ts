@@ -1,14 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 type RGB = [number, number, number]
-type Look = { sky: RGB; cloud: RGB; shadow: RGB; night: number }
+type Look = { sky: RGB; cloud: RGB; shadow: RGB; sun: RGB; glow: number; night: number }
 
 // Day is the Figma Home sky (node 1931:29616) verbatim; night, dawn and dusk are derived.
-const DAY: Look = { sky: [0.5379220843315125, 0.7343665361404419, 0.9588727355003357], cloud: [0.9529411792755127, 0.9647058844566345, 0.9882352948188782], shadow: [1, 1, 1], night: 0 }
-const NIGHT: Look = { sky: [0.04, 0.07, 0.18], cloud: [0.32, 0.37, 0.52], shadow: [0.18, 0.22, 0.34], night: 1 }
-const DAWN: Look = { sky: [0.98, 0.66, 0.5], cloud: [1, 0.88, 0.8], shadow: [0.93, 0.75, 0.7], night: 0.3 }
-const DUSK: Look = { sky: [0.95, 0.52, 0.42], cloud: [1, 0.84, 0.76], shadow: [0.85, 0.62, 0.62], night: 0.3 }
-const KEYS: [number, Look][] = [[0, NIGHT], [4.5, NIGHT], [6, DAWN], [8, DAY], [16.5, DAY], [18.5, DUSK], [20, NIGHT], [24, NIGHT]]
+const DAY: Look = { sky: [0.5379220843315125, 0.7343665361404419, 0.9588727355003357], cloud: [0.9529411792755127, 0.9647058844566345, 0.9882352948188782], shadow: [1, 1, 1], sun: [1, 1, 1], glow: 1, night: 0 }
+const NIGHT: Look = { sky: [0.04, 0.07, 0.18], cloud: [0.32, 0.37, 0.52], shadow: [0.18, 0.22, 0.34], sun: [1, 0.78, 0.6], glow: 0.45, night: 1 }
+const DAWN: Look = { sky: [0.98, 0.66, 0.5], cloud: [1, 0.88, 0.8], shadow: [0.93, 0.75, 0.7], sun: [1, 0.93, 0.84], glow: 0.7, night: 0.3 }
+const DUSK: Look = { sky: [0.95, 0.52, 0.42], cloud: [1, 0.84, 0.76], shadow: [0.85, 0.62, 0.62], sun: [1, 0.78, 0.6], glow: 0.45, night: 0.3 }
+const GOLDEN: Look = { ...DAY, sun: [1, 0.95, 0.88], glow: 0.75 } // late-afternoon sun warms before the sky does
+const KEYS: [number, Look][] = [[0, NIGHT], [4.5, NIGHT], [6, DAWN], [8, DAY], [16, DAY], [17, GOLDEN], [18.5, DUSK], [20, NIGHT], [24, NIGHT]]
 
 const SUNRISE = 6, SUNSET = 18.5
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -28,8 +29,8 @@ export function skyAt(hour: number) {
   const half = (SUNSET - SUNRISE) / 2, nightHalf = (24 - SUNSET + SUNRISE) / 2
   const nh = h < 12 ? h + 24 : h // night runs 18.5 → 30
   return {
-    sky: mixRGB(a.sky, b.sky, t), cloud: mixRGB(a.cloud, b.cloud, t), shadow: mixRGB(a.shadow, b.shadow, t),
-    night: mix(a.night, b.night, t),
+    sky: mixRGB(a.sky, b.sky, t), sunColor: mixRGB(a.sun, b.sun, t), cloud: mixRGB(a.cloud, b.cloud, t), shadow: mixRGB(a.shadow, b.shadow, t),
+    night: mix(a.night, b.night, t), sunGlow: mix(a.glow, b.glow, t),
     sun: h > SUNRISE && h < SUNSET ? body((h - SUNRISE - half) / half) : null,
     moon: nh > SUNSET && nh < 24 + SUNRISE ? body((nh - SUNSET - nightHalf) / nightHalf) : null,
   }

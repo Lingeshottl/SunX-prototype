@@ -68,6 +68,22 @@
 --color-yellow-700:#b05907;
 --color-yellow-800:#8a4000;
 --color-yellow-900:#573300;
+/* App-only chart primitives (NOT from Figma variables). Figma 1867:12155 draws the lines in the checkbox tones: blue #1d5fe0
+   (= --checkbox-bg-checked) and violet #9f1de0; rose and green are derived at the same OKLCH lightness (L 0.53 light, 0.62 dark).
+   Validated with the dataviz palette script, both modes, all checks pass. The same colour fills the tab's checked checkbox.
+   Tints: the tab gradients' top colour (blue, violet from Figma; rose, green derived at the same lightness). */
+--color-chart-blue-light:#1d5fe0;
+--color-chart-rose-light:#c00f66;
+--color-chart-violet-light:#9f1de0;
+--color-chart-green-light:#048048;
+--color-chart-blue-dark:#497bf7;
+--color-chart-rose-dark:#da4380;
+--color-chart-violet-dark:#a35ddd;
+--color-chart-green-dark:#059e5a;
+--color-chart-blue-tint:#cbdcfe;
+--color-chart-rose-tint:#fbcae5;
+--color-chart-violet-tint:#edcbfe;
+--color-chart-green-tint:#bae8c8;
 /* Typography */
 --font-family-body:"Mona Sans";
 --font-family-display:"Mona Sans";
@@ -1134,4 +1150,39 @@
   --frame-width: 412px;
   --frame-height: 917px;
   --frame-radius: 44px;
+}
+
+/* Segmented control + split button: light values from Figma variables (1931:29461); the Figma export
+   excluded these, so dark values are derived from the matching filter-chip / surface tokens. */
+:root {
+  --segmented-control-bg: #eff1f6; --segmented-control-border: #e2e6ee; --segmented-control-height: 40px; --segmented-control-padding: 2px;
+  --segmented-control-radius: 10px; --segmented-control-segment-height: 36px; --segmented-control-segment-gap: 6px; --segmented-control-segment-padding-x: 12px;
+  --segmented-control-segment-bg-selected: #ffffff; --segmented-control-segment-text-selected: #0f1624; --segmented-control-segment-text-default: #666d7b;
+  --split-button-divider-width: 1px; --split-button-ghost-divider-default: #e2e6ee;
+}
+[data-theme="dark"] {
+  --segmented-control-bg: #212d45; --segmented-control-border: #2c374e;
+  --segmented-control-segment-bg-selected: #424b5c; --segmented-control-segment-text-selected: #ffffff; --segmented-control-segment-text-default: #b2b6bd;
+  --split-button-ghost-divider-default: #2c374e;
+}
+
+/* Energy series colours (app-only): solar · home · grid · battery, from the chart primitives. Tints: light values as above;
+   dark has no Figma value, so it is the series colour at 24% over the dark surface. */
+:root {
+  --energy-solar: var(--color-chart-blue-light); --energy-home: var(--color-chart-rose-light); --energy-grid: var(--color-chart-violet-light); --energy-battery: var(--color-chart-green-light);
+  --energy-solar-tint: var(--color-chart-blue-tint); --energy-home-tint: var(--color-chart-rose-tint); --energy-grid-tint: var(--color-chart-violet-tint); --energy-battery-tint: var(--color-chart-green-tint);
+}
+[data-theme="dark"] {
+  --energy-solar: var(--color-chart-blue-dark); --energy-home: var(--color-chart-rose-dark); --energy-grid: var(--color-chart-violet-dark); --energy-battery: var(--color-chart-green-dark);
+  --energy-solar-tint: color-mix(in srgb, var(--energy-solar) 24%, var(--bg-surface)); --energy-home-tint: color-mix(in srgb, var(--energy-home) 24%, var(--bg-surface));
+  --energy-grid-tint: color-mix(in srgb, var(--energy-grid) 24%, var(--bg-surface)); --energy-battery-tint: color-mix(in srgb, var(--energy-battery) 24%, var(--bg-surface));
+}
+
+/* Energy bar charts (app-only): every day/month gets a fixed slot; only the bars inside it resize with how many series are on. */
+:root {
+  --chart-bar-w-1: 16px; --chart-bar-w-2: 12px; --chart-bar-w-3: 10px; --chart-bar-w-4: 8px; --chart-bar-gap: 2px;
+  --chart-slot-gutter: 14px; /* space between groups; a slot = its bars + gaps + gutter, so it widens with the series instead of squeezing them */
+  --chart-slot-wide: 20px;   /* full screen: Month fits without scrolling */
+  --chart-plot-inset: 40px;  /* data starts clear of the y-values; scrolled data passes under them, faded */
+  --chart-plot-end: 12px;
 }

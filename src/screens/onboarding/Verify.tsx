@@ -82,10 +82,9 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
         <div className="onb__content">
           <h1 className="t-23-semibold">Enter the 6-digit code sent to<br />{mode === 'update' && target.kind === 'phone' ? `+91 ${phoneField(target.value)}` : contactTitle(target)}
             {mode === 'update' && ` to verify your ${target.kind === 'phone' ? 'mobile number' : 'email'}`}</h1>
-          <OtpInput value={code} disabled={locked} autoFocus error={!!error} errorKey={shake}
+          <OtpInput value={code} disabled={locked} autoFocus error={error} errorKey={shake}
             onChange={(v) => { setCode(v); setError(undefined); if (v.length === 6) submit(v) }} />
           <div className="otp-screen__msg t-14-medium" aria-live="polite">
-            {error && <p className="otp-screen__error" role="alert">{error}</p>}
             <span>Didn't receive?</span>
             {locked ? <span>Request code in {mmss(lockLeft)}</span>
               : resendLeft > 0 ? <span>Request code in {mmss(resendLeft)}</span>

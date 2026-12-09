@@ -18,11 +18,11 @@ export function HeaderAction({ icon: I, label, onClick, filled }: Action & { fil
 // page: back + title (+ filled actions on the right). sheet: title left, close right (Figma sheet header).
 // center: title centred between back and a right slot that keeps its width even when empty (Figma settings pages).
 export function Header({ title, onBack, onClose, actions = [], variant = 'page', center }: {
-  title?: string; onBack?: () => void; onClose?: () => void; actions?: Action[]; variant?: 'page' | 'sheet'; center?: boolean
+  title?: ReactNode; onBack?: () => void; onClose?: () => void; actions?: Action[]; variant?: 'page' | 'sheet'; center?: boolean
 }) {
   return (
     <header className={`header header--${variant}`} data-center={center || undefined}>
-      {onBack && <HeaderAction icon={ArrowLeftIcon} label="Back" onClick={onBack} />}
+      {onBack ? <HeaderAction icon={ArrowLeftIcon} label="Back" onClick={onBack} /> : center && <span className="header__spacer" aria-hidden />}
       {title && <h1 className="header__title t-19-semibold">{title}</h1>}
       {(actions.length > 0 || onClose || center) && (
         <div className="header__actions">

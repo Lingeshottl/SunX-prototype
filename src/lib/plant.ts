@@ -9,7 +9,7 @@ export const DEMO_MODEL = 'Solarverter Pro Eco'
 export const WIFI_MIN = 8 // WPA2 minimum
 
 // Sharing is per plant and view-only; `family` holds this plant's invites. `name` is optional until plants can be renamed.
-export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; name?: string; family?: Invite[] }
+export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; name?: string; family?: Invite[]; battery?: boolean; tariff?: string }
 
 export const cleanSerial = (v: string) => v.replace(/\s+/g, '').toUpperCase()
 

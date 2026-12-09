@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { AltArrowDownIcon } from '@solar-icons/react/bold'
+import { PlantSheet, usePlants } from '../../components/PlantSheet'
 import { Navigate, useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { DangerCircleIcon, DangerTriangleIcon, InfoCircleIcon, LightbulbIcon } from '@solar-icons/react/bold'
@@ -24,6 +26,8 @@ export function Notifications() {
   const [all, setAll] = useState(false)
   const [menu, setMenu] = useState<number | null>(null) // notice whose ⋮ menu is open
   const [picked, setPicked] = useState<Set<number> | null>(null) // null = not in select mode
+  const [plantsOpen, setPlantsOpen] = useState(false)
+  const { current } = usePlants()
   if (!s.user) return <Navigate to="/sign-in" replace />
   // shortcut: one plant per account, so every notice belongs to it; filter by plant once plants can be switched.
   const shown = all ? s.notices : s.notices.slice(0, LATEST) // notices are kept newest first
@@ -48,7 +52,12 @@ export function Notifications() {
   return (
     <div className="screen">
       {/* Settings for notifications are account-level and live only in Account & Settings. */}
-      <Header center title="Notifications" onBack={() => nav(-1)} />
+      <Header center onBack={() => nav(-1)} title={current ? (
+        <button type="button" className="notif__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); setPlantsOpen(true) }}>
+          <span className="notif__plant-name">Notifications - {current.name}</span><AltArrowDownIcon />
+        </button>
+      ) : 'Notifications'} />
+      <PlantSheet open={plantsOpen} onClose={() => setPlantsOpen(false)} />
       {s.notices.length === 0 ? (
         <div className="notif-empty">
           <img src={bell} alt="" />
@@ -108,7 +117,7 @@ function Row({ n, picked, menuOpen, onRead, onRemove, onMenu, onSelect, onCta }:
         onClick={() => { if (picking) haptic('tap'); onRead() }} onKeyDown={(e) => { if (!picking && (e.key === 'Delete' || e.key === 'Backspace')) onRemove() }}>
         <span className="notif__icon" data-type={n.type}><Icon /></span>
         <span className="notif__text">
-          <span className="t-14-semibold">{n.title}</span>
+          <span className="t-17-medium">{n.title}</span>
           <span className="notif__body">
             <span className="t-14-regular text-secondary">{n.body}{n.action && <><br />{n.action}</>}</span>
             <span className="notif__time t-10-regular text-secondary">{ago(n.at)}</span>

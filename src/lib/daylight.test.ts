@@ -28,3 +28,17 @@ test('dusk sits between day and night', () => {
   expect(n).toBeGreaterThan(0)
   expect(n).toBeLessThan(1)
 })
+
+test('the sun is white at noon and warms through the evening', () => {
+  expect(skyAt(12).sunColor).toEqual([1, 1, 1])
+  expect(skyAt(15.5).sunColor).toEqual([1, 1, 1])
+  const [, g4] = skyAt(16.5).sunColor, [, g6] = skyAt(18).sunColor
+  expect(g4).toBeLessThan(1)
+  expect(g6).toBeLessThan(g4)
+})
+
+test('the sun glow dims from midday into the evening', () => {
+  expect(skyAt(12).sunGlow).toBe(1)
+  expect(skyAt(17.5).sunGlow).toBeLessThan(skyAt(16.5).sunGlow)
+  expect(skyAt(16.5).sunGlow).toBeLessThan(1)
+})
