@@ -359,7 +359,6 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 .wheel__item { height: 34px; display: flex; align-items: center; scroll-snap-align: center; color: var(--texts-secondary); white-space: nowrap; cursor: pointer; }
 .wheel__col[data-align="right"] .wheel__item { justify-content: flex-end; }
 .wheel__item[data-selected] { color: var(--texts-primary); }
-.wheel__fade { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 -54px 58px 0 var(--date-picker-wheel-fade), inset 0 54px 58px 0 var(--date-picker-wheel-fade); }
 
 @media (prefers-reduced-motion: reduce) {
   .btn, .chip, .header__action, .toggle__knob, .checkbox__box svg, .select__chevron { transition-duration: 0s; }

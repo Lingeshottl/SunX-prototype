@@ -182,6 +182,24 @@
   background: var(--bg-surface);
   box-shadow: 0 -1px 70.5px -31px rgb(12 200 81), 0 -7px 29.4px 0 rgb(134 244 49 / 0.25);
 }
+/* Elastic end of Home: the body follows the pull (damped in usePullUp) and springs back on release. */
+.home__body { transition: transform 450ms cubic-bezier(0.23, 1, 0.32, 1); }
+.home__body[data-live] { transition: none; }
+.home-pull {
+  position: absolute; left: 50%; bottom: 112px; translate: -50% 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px;
+  border: 0; background: none; color: var(--texts-secondary); white-space: nowrap; cursor: pointer;
+  transition: color 150ms ease;
+}
+/* The chevron rises with the pull; at the threshold the hint turns primary and the chevron doubles up. */
+.home-pull svg { transform: translateY(calc(var(--p, 0) * -8px)); }
+.home-pull[data-ready] { color: var(--texts-primary); }
+.home-pull[data-ready] svg { transform: translateY(-8px) scale(1.15); }
+@media (prefers-reduced-motion: no-preference) {
+  .home-pull svg { animation: home-pull-bob 1.6s cubic-bezier(0.77, 0, 0.175, 1) infinite; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .home-pull[data-ready] svg, .home__body[data-live] .home-pull svg { animation: none; }
+}
+@keyframes home-pull-bob { 50% { translate: 0 -4px; } }
 .home-impact__content { position: absolute; left: 50%; top: 150px; translate: -50% 0; width: 324px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; color: var(--texts-primary); }
 .home-impact__content > p { width: 320px; }
 .home-impact__stats { display: flex; gap: 12px; margin-top: 24px; } /* 16 + 24 = Figma's 40 */

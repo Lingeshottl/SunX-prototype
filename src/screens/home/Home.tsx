@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { HamburgerMenuIcon, AddCircleIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
+import { HamburgerMenuIcon, AddCircleIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon, AltArrowUpIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
 import { HeaderAction } from '../../components/Display'
 import { Button } from '../../components/Button'
@@ -11,6 +11,7 @@ import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
+import { usePullUp, PULL_ENTER } from './usePullUp'
 import lumiOutline from '../../assets/lumi-header-outline.svg'
 import goalFlag from '../../assets/goal-flag.svg'
 import sprout from '../../assets/sprout.png'
@@ -99,6 +100,8 @@ export function Home() {
   const [adding, setAdding] = useState(false)
   const [picking, setPicking] = useState(false)
   const { list, current } = usePlants()
+  const scroll = useRef<HTMLDivElement>(null)
+  const { pull, live: pulling } = usePullUp(scroll, () => nav('/garden'))
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
   const user = s.user
   if (!user) return <Navigate to="/sign-in" replace />
@@ -114,7 +117,7 @@ export function Home() {
   return (
     <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
       {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
-      <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
+      <div ref={scroll} className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
       <header className="header header--home">
         <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else setAdding(true) }}>
@@ -126,7 +129,7 @@ export function Home() {
         </div>
       </header>
 
-      <div className="home__body">
+      <div className="home__body" data-live={pulling || undefined} style={pull ? { transform: `translateY(${-pull}px)` } : undefined}>
         <section className="home-card home-gen">
           <div className="home-gen__head">
             <div className="home-card__text">
@@ -176,6 +179,12 @@ export function Home() {
         <section className="home-impact">
           <img className="home-impact__sprout" src={sprout} alt="" />
           <div className="home-impact__hill" aria-hidden />
+          {/* Past months live in the garden: keep scrolling past the end (or tap) to go there. */}
+          <button type="button" className="home-pull" data-ready={pull >= PULL_ENTER || undefined} style={{ '--p': Math.min(1, pull / PULL_ENTER) } as CSSProperties}
+            onClick={() => nav('/garden')}>
+            <AltArrowUpIcon size={20} aria-hidden />
+            <span className="t-12-medium">{pull >= PULL_ENTER ? 'Release to Enter Your Garden' : 'Keep Scrolling to Enter Your Garden'}</span>
+          </button>
           <div className="home-impact__content">
             <p className="t-19-medium">Your plant generated {DEMO.monthKwh} kWh of energy in {DEMO.month} which is equivalent to…</p>
             <div className="home-impact__stats">

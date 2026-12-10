@@ -1,0 +1,43 @@
+/* Comes up from below, the way the pull on Home points. */
+.garden { animation-name: garden-in; }
+@keyframes garden-in { from { opacity: 0; translate: 0 40px; } }
+@media (prefers-reduced-motion: reduce) { .garden { animation-name: screen-fade; } }
+
+/* Months as plain text on an arch just above the grass. The row scrolls sideways and useArch bends each month onto the
+   curve, growing the one at the top (the selected month). Positions follow the scroll directly, never eased: it's
+   direct manipulation. A small dot marks the top of the arch. */
+.garden__dial { position: absolute; left: 0; right: 0; bottom: calc(var(--grass-h) + 8px); z-index: 2; }
+.garden__dial::after { content: ''; position: absolute; left: 50%; top: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--texts-primary); }
+.garden__months {
+  display: flex; align-items: flex-start; gap: 4px; padding: 8px 50% 64px; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; overscroll-behavior-x: contain;
+  mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.garden__months::-webkit-scrollbar { display: none; }
+.garden__month {
+  flex: none; padding: 12px 10px; border: 0; background: none; white-space: nowrap; cursor: pointer;
+  color: var(--texts-secondary); transform-origin: 50% 100%; transition: color 150ms ease;
+}
+.garden__month[aria-checked="true"] { color: var(--texts-primary); } /* colour only: a bolder weight would widen it and shift the row */
+.garden__month:focus-visible { outline: 2px solid var(--texts-primary); outline-offset: -2px; border-radius: 8px; }
+
+.garden__body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 56px 20px 0; text-align: center; color: var(--texts-primary); }
+.garden__body > p { max-width: 320px; }
+.garden__body .home-impact__stats { margin-top: 8px; }
+
+/* The meadow along the bottom, the same height as the reference footer's (max(9rem, 19vw)). */
+.garden { --grass-h: 160px; }
+.garden__meadow { position: absolute; left: 0; right: 0; bottom: 0; height: var(--grass-h); overflow: clip; pointer-events: none; }
+.meadow { display: block; width: 100%; height: 100%; --shade: 0%; --flower-shade: 0%; }
+/* Night: the greens sink toward near-black and the flowers a little less, as in the reference. */
+[data-theme="dark"] .meadow { --shade: 38%; --flower-shade: 22%; }
+.meadow__blade, .meadow__flower { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Blades skew from their roots, each on its own phase: a breeze, not a metronome. */
+  .meadow__blade { animation: meadow-sway 6s ease-in-out infinite; }
+  .meadow__flower { animation: meadow-flower 6s ease-in-out infinite; }
+  .meadow__head { animation: meadow-nod 3.6s ease-in-out infinite; }
+}
+@keyframes meadow-sway { 0%, 100% { transform: skewX(calc(var(--amp) * 0.3)); } 50% { transform: skewX(calc(var(--amp) * -1)); } }
+@keyframes meadow-flower { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(4deg); } }
+@keyframes meadow-nod { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }

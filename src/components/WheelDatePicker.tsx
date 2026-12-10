@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { haptic } from '../lib/haptics'
 import { MONTHS, daysInMonth, setPart } from '../lib/date'
 
+const STEP = 0.42 // radians between rows on the drum
 const ITEM = 34 // Figma: 23px text rows (30.6 line-height + 4 gap), selection highlight 34px
 
 type ColumnProps = { label: string; items: string[]; index: number; onIndex: (i: number) => void; width: number; align?: 'left' | 'right' }
@@ -14,8 +15,20 @@ function Column({ label, items, index, onIndex, width, align = 'left' }: ColumnP
     const c = el.current!
     if (Math.round(c.scrollTop / ITEM) !== index) c.scrollTo({ top: index * ITEM })
     last.current = index
+    curve()
   }, [index])
+  // Bend rows onto a drum (iOS wheel): each row tilts and fades by its distance from the centre line.
+  const curve = () => {
+    const c = el.current!
+    for (const [i, row] of [...c.children].entries()) {
+      const d = Math.max(-3.5, Math.min(3.5, (i * ITEM - c.scrollTop) / ITEM))
+      const a = d * STEP // angle on a drum of radius ITEM / STEP, drawn in 2D: pulled toward the centre and squashed
+      ;(row as HTMLElement).style.transform = `translateY(${(ITEM / STEP) * Math.sin(a) - d * ITEM}px) scaleY(${Math.cos(a)})`
+      ;(row as HTMLElement).style.opacity = String(Math.max(0, 1 - Math.abs(d) * 0.25))
+    }
+  }
   const onScroll = () => {
+    curve()
     const i = Math.max(0, Math.min(items.length - 1, Math.round(el.current!.scrollTop / ITEM)))
     if (i !== last.current) { last.current = i; haptic('tap'); onIndex(i) }
   }
@@ -49,7 +62,6 @@ export function WheelDatePicker({ value, onChange, minYear = 1900, maxYear = new
         <Column label="Month" items={MONTHS} index={value.getMonth()} onIndex={(i) => change('month', i)} width={128} />
         <Column label="Year" items={years} index={value.getFullYear() - minYear} onIndex={(i) => change('year', minYear + i)} width={56} />
       </div>
-      <div className="wheel__fade" aria-hidden />
     </div>
   )
 }
