@@ -85,8 +85,8 @@ export function useSize<T extends HTMLElement>() {
     if (!el) return
     // Measure now, before the first paint: the observer only reports after paint, so a freshly mounted chart (every period
     // switch re-keys it) drew one empty frame and the card collapsed and sprang back.
-    const r = el.getBoundingClientRect()
-    setSize({ width: Math.round(r.width), height: Math.round(r.height) })
+    const r = el.getBoundingClientRect(), k = r.width / el.offsetWidth || 1 // undo the phone frame's fit-to-window scale
+    setSize({ width: Math.round(r.width / k), height: Math.round(r.height / k) })
     const ro = new ResizeObserver(([e]) => setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }))
     ro.observe(el)
     return () => ro.disconnect()
@@ -112,6 +112,13 @@ function YGrid({ ticks, unit, height, axisH = X_AXIS_H }: { ticks: number[]; uni
     </div>
   </>
 }
+/** False until the frame after mount. A new chart guesses its edges, then measures them; the fades may only ease once
+ *  that first correction has landed, or each period switch shows the left edge solid and then fading in. */
+function useSettled() {
+  const [settled, setSettled] = useState(false)
+  useEffect(() => { const f = requestAnimationFrame(() => setSettled(true)); return () => cancelAnimationFrame(f) }, [])
+  return settled
+}
 /** Is the scroller at its left / right end? Drives the edge fades that say there's more to see. */
 const edges = (el: HTMLElement) => ({ start: el.scrollLeft <= 1, end: el.scrollLeft >= el.scrollWidth - el.clientWidth - 1 })
 const tickText = (v: number, unit: string, big: boolean) => { // Figma: below zero reads "-25kW"; lifetime scales read in MWh so they fit the gutter
@@ -133,6 +140,7 @@ export function PowerLines({ points, keys, on, active, onActive, height = CHART_
   const down = useRef<{ id: number; x: number } | null>(null)
   const fadeId = 'fade' + useId().replace(/[^\w-]/g, '') // url(#…)-safe; per chart: the card and full screen can both be mounted
   const [edge, setEdge] = useState({ start: true, end: true })
+  const settled = useSettled()
   const avail = Math.max(0, width - cssPx('--chart-plot-inset') - cssPx('--chart-plot-end')) // the scroller's padding keeps data clear of the y-values
   const plotW = Math.round(wide ? avail : (avail * 24) / WINDOW_H)
   const data = points.map((p, i) => ({ i, ...p }))
@@ -156,7 +164,7 @@ export function PowerLines({ points, keys, on, active, onActive, height = CHART_
     <div ref={ref} className="chart chart--lines" style={{ minHeight: height }} role="figure" aria-label={`Power through the day in kilowatts: ${keys.filter((k) => on.has(k)).map((k) => SERIES[k].label).join(', ')}`}>
       {width > 0 && <>
         <YGrid ticks={ticks} unit="kW" height={height} />
-        <div ref={scroller} className="chart__scroll" data-scrolls={plotW > avail + 1 || undefined} data-at-start={edge.start || undefined} data-at-end={edge.end || undefined}
+        <div ref={scroller} className="chart__scroll" data-settled={settled || undefined} data-scrolls={plotW > avail + 1 || undefined} data-at-start={edge.start || undefined} data-at-end={edge.end || undefined}
           onScroll={(e) => setEdge(edges(e.currentTarget))}>
           <div className="chart__plot chart__plot--lines" style={{ width: plotW, height }}
             onPointerDown={(e) => {
@@ -209,6 +217,7 @@ export function EnergyBars({ buckets, keys, on, active, onActive, height = CHART
   const hatchId = 'hatch' + useId().replace(/[^\w-]/g, '')
   const scroller = useRef<HTMLDivElement>(null)
   const [edge, setEdge] = useState({ start: true, end: true })
+  const settled = useSettled()
   const shown = keys.filter((k) => on.has(k))
   const n = buckets.length
   const avail = Math.max(0, width - cssPx('--chart-plot-inset') - cssPx('--chart-plot-end'))
@@ -243,7 +252,7 @@ export function EnergyBars({ buckets, keys, on, active, onActive, height = CHART
     <div ref={ref} className="chart chart--bars" style={{ minHeight: height }} role="figure" aria-label={`Energy in kilowatt-hours per ${n > 12 ? 'day' : 'period'}: ${shown.map((k) => SERIES[k].label).join(', ')}`}>
       {width > 0 && <>
         <YGrid ticks={ticks} unit="kWh" height={height} axisH={axisH} />
-        <div ref={scroller} className="chart__scroll" data-scrolls={plotW > avail + 1 || undefined} data-at-start={edge.start || undefined} data-at-end={edge.end || undefined}
+        <div ref={scroller} className="chart__scroll" data-settled={settled || undefined} data-scrolls={plotW > avail + 1 || undefined} data-at-start={edge.start || undefined} data-at-end={edge.end || undefined}
           onScroll={(e) => setEdge(edges(e.currentTarget))}>
           <div className="chart__plot" style={{ width: plotW, height }}>
             <div className="chart__slots" style={{ bottom: axisH }}>
@@ -293,7 +302,7 @@ export function StackedShare({ title, parts }: { title: string; parts: { label: 
       <h3 className="share__head"><span className="t-17-regular text-secondary">{title}</span>
         <span className="share__num"><span className="t-27-semibold">{num(sum)}</span><span className="t-12-regular text-secondary">{unit}</span></span></h3>
       <div className="share__bar" role="img" aria-label={parts.map((p) => `${p.label} ${pct(p.value)}`).join(', ')}>
-        {parts.filter((p) => p.value > 0.005).map((p) => <span key={p.label} style={{ flexGrow: p.value, background: p.color }} />)}
+        {parts.filter((p) => p.value > 0.005).map((p) => <span key={p.label} style={{ flexGrow: p.value / total, background: p.color }} />)}
       </div>
       </div>
       <ul className="share__list">

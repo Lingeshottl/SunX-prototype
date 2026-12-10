@@ -14,10 +14,10 @@ import '../onboarding/onboarding.css'
 import './addplant.css'
 
 const COPY: Record<Device, { title: string; hint: string; manual: string; where: string }> = {
-  inverter: { title: 'Scan inverter', hint: 'Scan the QR code on the inverter (or) enter the serial number manually by selecting input button near capture button',
-    manual: 'Add inverter manually', where: 'Find the 14-character serial number on the label on the right side of the inverter.' },
-  datalogger: { title: 'Scan datalogger', hint: 'Scan the QR code on the datalogger (or) enter the serial number manually by selecting input button near capture button.',
-    manual: 'Add datalogger manually', where: 'Find the 20-character serial number on the label on the back or right side of the datalogger.' },
+  inverter: { title: 'Scan Inverter', hint: 'Scan the QR code on the inverter (or) enter the serial number manually by selecting input button near capture button',
+    manual: 'Add Inverter Manually', where: 'Find the 14-character serial number on the label on the right side of the inverter.' },
+  datalogger: { title: 'Scan Datalogger', hint: 'Scan the QR code on the datalogger (or) enter the serial number manually by selecting input button near capture button.',
+    manual: 'Add Datalogger Manually', where: 'Find the 20-character serial number on the label on the back or right side of the datalogger.' },
 }
 const SCAN_MS = 900 // simulated decode time after capture
 
@@ -134,7 +134,7 @@ function ScanScreen({ device }: { device: Device }) {
           <span className="device-pick__img" aria-hidden />
           <dl className="device-card__facts">
             <div><dt className="t-12-regular text-secondary">Model</dt><dd className="t-14-medium">{DEMO_MODEL}</dd></div>
-            <div><dt className="t-12-regular text-secondary">Serial number</dt><dd className="t-14-medium">{found}</dd></div>
+            <div><dt className="t-12-regular text-secondary">Serial Number</dt><dd className="t-14-medium">{found}</dd></div>
           </dl>
         </div>
       </Dialog>

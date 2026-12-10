@@ -47,10 +47,10 @@ export function SettingsMenu() {
             trailing={<Toggle hideLabel label="App Sound" checked={s.prefs.sound} onChange={(v) => setPref({ sound: v })} />} />
         </MenuList>
 
-      <OptionSheet open={sheet === 'language'} onClose={() => setSheet(null)} title="Select language"
+      <OptionSheet open={sheet === 'language'} onClose={() => setSheet(null)} title="Select Language"
         options={LANGS} value={lang} onPick={setLang} footer={<Button block onClick={saveLang}>Save</Button>} />
       {/* No Save in Figma: appearance applies on tap and the sheet stays open so the change can be seen. */}
-      <OptionSheet open={sheet === 'appearance'} onClose={() => setSheet(null)} title="Select appearance"
+      <OptionSheet open={sheet === 'appearance'} onClose={() => setSheet(null)} title="Select Appearance"
         options={THEMES} value={theme.pref} onPick={(p) => theme.setPref(p)} />
     </>
   )

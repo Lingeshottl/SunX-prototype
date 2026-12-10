@@ -54,18 +54,18 @@ export function DevFab() {
         <p className="t-12-semibold text-secondary">Screens</p>
         <div className="dev-fab__seg">
           <a className="dev-fab__opt t-12-medium" href="#/" onClick={() => setOpen(false)}>App</a>
-          <a className="dev-fab__opt t-12-medium" href="#/kit" onClick={() => setOpen(false)}>Component kit</a>
+          <a className="dev-fab__opt t-12-medium" href="#/kit" onClick={() => setOpen(false)}>Component Kit</a>
         </div>
         {/* No backend: these reach states the app can't produce on its own (unverified email, invites accepted or expired). */}
         {session.user && (session.user.emailVerified || pending.length > 0) && <>
-          <p className="t-12-semibold text-secondary">Demo state</p>
+          <p className="t-12-semibold text-secondary">Demo State</p>
           <div className="dev-fab__seg">
-            {session.user.emailVerified && <button className="dev-fab__opt t-12-medium" onClick={() => demo({ emailVerified: false })}>Unverify email</button>}
+            {session.user.emailVerified && <button className="dev-fab__opt t-12-medium" onClick={() => demo({ emailVerified: false })}>Unverify Email</button>}
             <button className="dev-fab__opt t-12-medium" onClick={() => { const at = Math.min(...session.notices.map((n) => n.at), Date.now());
-              session.update({ notices: [...session.notices, ...Array.from({ length: 25 }, (_, i) => ({ id: at - i - 1, type: 'info' as const, title: `Daily generation report ${i + 1}`, body: 'Your plant generated 18.4 kWh yesterday.', at: at - (i + 1) * 86_400_000, read: true }))] }); setOpen(false) }}>Add 25 notices</button>
+              session.update({ notices: [...session.notices, ...Array.from({ length: 25 }, (_, i) => ({ id: at - i - 1, type: 'info' as const, title: `Daily generation report ${i + 1}`, body: 'Your plant generated 18.4 kWh yesterday.', at: at - (i + 1) * 86_400_000, read: true }))] }); setOpen(false) }}>Add 25 Notices</button>
             {pending.length > 0 && <>
-              <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => ({ ...m, accepted: true })) })) })}>Accept invites</button>
-              <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => (m.accepted ? m : { ...m, sentAt: Date.now() - INVITE_DAYS * 86_400_000 })) })) })}>Expire invites</button>
+              <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => ({ ...m, accepted: true })) })) })}>Accept Invites</button>
+              <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => (m.accepted ? m : { ...m, sentAt: Date.now() - INVITE_DAYS * 86_400_000 })) })) })}>Expire Invites</button>
             </>}
           </div>
         </>}

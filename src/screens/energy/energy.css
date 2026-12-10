@@ -83,6 +83,7 @@
     #000 calc(100% - 104px), rgb(0 0 0 / calc(0.35 + 0.65 * var(--fade-r))) calc(100% - 48px), rgb(0 0 0 / var(--fade-r)));
   transition: --fade-l 150ms ease, --fade-r 150ms ease;
 }
+.chart__scroll:not([data-settled]) { transition: none; } /* a freshly mounted chart takes its measured edges at once */
 .chart__scroll[data-at-start] { --fade-l: 1; }
 .chart__scroll[data-at-end] { --fade-r: 1; }
 .chart__plot { position: relative; }
@@ -123,13 +124,37 @@
 .share__head { display: flex; flex-direction: column; gap: 4px; margin: 0; font: inherit; }
 .share__num { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .share__bar { display: flex; gap: 1px; height: 16px; }
-.share__bar > span { min-width: 3px; border-radius: 4px; }
+.share__bar > span { min-width: 3px; border-radius: 4px; transition: flex-grow 200ms var(--ease-out); } /* the split shifts on period change instead of jumping; a transition, so a quick second switch retargets */
+@media (prefers-reduced-motion: reduce) { .share__bar > span { transition: none; } }
 .share__list { display: flex; flex-direction: column; gap: 20px; list-style: none; margin: 0; padding: 0; }
 .share__list li { display: flex; flex-direction: column; gap: 4px; }
 .share__label { display: flex; align-items: center; gap: 4px; }
 .share__val { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; white-space: nowrap; }
 
 .energy__savings { gap: 8px; align-items: flex-start; }
-.energy__savings .energy__head { align-self: stretch; }
 
 .energy__pick-error { color: var(--input-text-error); text-align: center; padding-top: 8px; }
+
+/* Appliance breakdown (Figma 1964:34385): the list sits on the right; a right-half ring hangs off the card's left edge,
+   sized from the list (see fitRing). Each appliance has its own colour on its slice, list icon and connector; a slice is full
+   colour at the rim and dissolves into the card toward the hole. */
+.devices { position: relative; align-items: flex-end; }
+.devices__ring { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.devices__slice { stroke: var(--bg-surface); stroke-width: 2; stroke-linejoin: round; cursor: pointer; pointer-events: auto; transition: opacity 150ms ease; }
+.devices__slice[data-dim] { opacity: 0.35; } /* another appliance is picked */
+.devices__link-dot { fill: currentColor; stroke: var(--bg-surface); stroke-width: 1.5; }
+.devices__link { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: devices-link 240ms var(--ease-out); }
+@keyframes devices-link { from { stroke-dashoffset: 1; } } /* draws from the slice to its row */
+.devices__total { position: absolute; left: 20px; translate: 0 -50%; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.devices__total > :first-child { white-space: nowrap; }
+.devices__total > :last-child { overflow-wrap: anywhere; } /* a long appliance name wraps inside the hole */
+.devices__list { position: relative; display: flex; flex-direction: column; width: clamp(136px, calc(100% - 220px), 200px); margin: 0; padding: 0; list-style: none; }
+.devices__item { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-height: 44px; padding: 10px; border-radius: 10px; text-align: left; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
+.devices__item:active { transform: scale(0.97); }
+.devices__item[data-active] { background: var(--bg-surface-secondary); } /* while held or hovered */
+.devices__item:focus-visible { outline: 2px solid var(--link-text-default); outline-offset: -2px; }
+.devices__item-name { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.devices__item-name svg { flex-shrink: 0; color: var(--device); }
+.devices__item-val { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
+.devices__note { display: flex; align-items: center; gap: 6px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .devices__slice { transition: none; } .devices__link { animation: none; } }

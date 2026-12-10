@@ -60,7 +60,7 @@ export function Account() {
             {u.emailVerified
               ? <MenuItem icon={LetterIcon} label="Email Address" value={u.email} onClick={() => nav('/account/email')} />
               : <MenuItem icon={LetterIcon} label="Email Address" subtext={u.email} onClick={() => setSheet('verify')}
-                  badge={<Badge tone="warning" icon={DangerCircleIcon}>Verification pending</Badge>} />}
+                  badge={<Badge tone="warning" icon={DangerCircleIcon}>Verification Pending</Badge>} />}
           </MenuList>
           <MenuList><MenuItem icon={TrashBinMinimalisticIcon} label="Delete Account" tone="danger" onClick={() => nav('/account/delete')} /></MenuList>
         </div>
@@ -69,14 +69,14 @@ export function Account() {
       <BottomSheet open={sheet === 'name'} onClose={() => setSheet(null)} title="Name"
         footer={<Button block disabled={!nameChanged} onClick={saveName}>Save</Button>}>
         <form className="onb__form" onSubmit={(e) => { e.preventDefault(); if (nameChanged) saveName() }} noValidate>
-          <Input label="First name" autoComplete="given-name" value={first} error={nameErr.first} onChange={(e) => { setFirst(e.target.value); setNameErr((x) => ({ ...x, first: undefined })) }} />
-          <Input label="Last name" autoComplete="family-name" value={last} error={nameErr.last} onChange={(e) => { setLast(e.target.value); setNameErr((x) => ({ ...x, last: undefined })) }} />
+          <Input label="First Name" autoComplete="given-name" value={first} error={nameErr.first} onChange={(e) => { setFirst(e.target.value); setNameErr((x) => ({ ...x, first: undefined })) }} />
+          <Input label="Last Name" autoComplete="family-name" value={last} error={nameErr.last} onChange={(e) => { setLast(e.target.value); setNameErr((x) => ({ ...x, last: undefined })) }} />
         </form>
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'dob'} onClose={() => setSheet(null)} title="Date of birth"
+      <BottomSheet open={sheet === 'dob'} onClose={() => setSheet(null)} title="Date of Birth"
         footer={<Button block disabled={future || dob?.getTime() === u.dob?.getTime()} onClick={saveDob}>Save</Button>}>
-        <Input label="Date of birth" placeholder="Select a date" readOnly value={dob ? formatDate(dob) : ''} error={future ? "Date of birth can't be in the future" : undefined} trailing={<CalendarIcon />} aria-haspopup="dialog"
+        <Input label="Date of Birth" placeholder="Select a date" readOnly value={dob ? formatDate(dob) : ''} error={future ? "Date of birth can't be in the future" : undefined} trailing={<CalendarIcon />} aria-haspopup="dialog"
           onClick={() => { setWheel(dob ?? new Date()); setSheet('picker') }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setWheel(dob ?? new Date()); setSheet('picker') } }} />
       </BottomSheet>
@@ -86,7 +86,7 @@ export function Account() {
         <WheelDatePicker value={wheel} onChange={setWheel} />
       </BottomSheet>
 
-      <Dialog open={sheet === 'verify'} onClose={() => setSheet(null)} title="Email not verified"
+      <Dialog open={sheet === 'verify'} onClose={() => setSheet(null)} title="Email Not Verified"
         actions={<><Button block size={40} onClick={verifyEmail}>Yes, Send Email</Button>
           <Button block size={40} variant="tertiary" onClick={() => setSheet(null)}>No, Cancel</Button></>}>
         Your email address has not been verified yet. Would you like to verify it now?

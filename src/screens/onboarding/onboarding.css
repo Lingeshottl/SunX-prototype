@@ -23,7 +23,9 @@
    On the 917px frame: scene box 644px, panel overlaps its faded bottom by 27px (Figma panel starts at 617). */
 .signin { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg-page); }
 .signin__scene { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.signin__scene .weather-scene { inset: auto 0 0; }
+.signin__scene .weather-scene { inset: auto 0 0; bottom: min(0px, calc(100% - 371px - var(--safe-top) - 16px)); }
+/* Bottom-anchored, a short screen cut the roof off at the top. The roof starts 371px above the scene's bottom (37px + its 334px height), so
+   when the space is shorter than that plus the status bar, the scene slides down: the house's base goes under the fade instead. */
 /* Figma's fade isn't fully opaque; in dark the light house showed through as a hard edge. Same colour as the page, so light is unchanged. */
 .signin__scene::after { content: ""; position: absolute; inset: auto 0 0; height: 96px; background: linear-gradient(transparent, var(--bg-page)); pointer-events: none; }
 .signin__panel {

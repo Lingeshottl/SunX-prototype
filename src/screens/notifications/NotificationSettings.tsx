@@ -19,7 +19,7 @@ export function NotificationSettings() {
 
   return (
     <div className="screen">
-      <Header center title="Notification settings" onBack={() => nav(-1)} />
+      <Header center title="Notification Settings" onBack={() => nav(-1)} />
       <div className="screen__body notif-settings">
         <MenuList>
           <MenuItem label="Push Notifications" trailing={<Toggle hideLabel label="Push Notifications" checked={s.notify.push} onChange={(v) => set('push', v)} />} />

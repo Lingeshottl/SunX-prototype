@@ -12,12 +12,12 @@ import '../onboarding/onboarding.css'
 import './report.css'
 
 const DURATIONS = [
-  { value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' },
-  { value: '90', label: 'Last 90 days' }, { value: 'custom', label: 'Custom' },
+  { value: '7', label: 'Last 7 Days' }, { value: '30', label: 'Last 30 Days' },
+  { value: '90', label: 'Last 90 Days' }, { value: 'custom', label: 'Custom' },
 ]
 // shortcut: plants have no names yet, so these are demo plants; list the user's own plants once plants are named.
 const PLANTS = [{ value: 'arjun', label: 'Arjun Home' }, { value: 'farm', label: 'Farm House' }]
-const FORMATS = [{ value: 'pdf', label: 'PDF' }]
+const FORMATS = [{ value: 'pdf', label: 'PDF' }, { value: 'csv', label: 'CSV' }, { value: 'xls', label: 'XLS' }]
 
 // Report (Figma 1904:23805 / 23852): generating needs a verified email, since the report is emailed.
 export function Report() {
@@ -55,9 +55,9 @@ export function Report() {
     <div className="screen">
       <Header center title="Report" onBack={() => nav(-1)} />
       <div className="screen__body report">
-        <Select label="Select plant" value={plants} onChange={setPlants} options={PLANTS} />
-        <Select label="Select duration" value={duration} onChange={setDuration} options={DURATIONS} />
-        {custom && <div className="report__dates">{dateField('start', 'Start date')}{dateField('end', 'End date')}</div>}
+        <Select label="Select Plant" value={plants} onChange={setPlants} options={PLANTS} />
+        <Select label="Select Duration" value={duration} onChange={setDuration} options={DURATIONS} />
+        {custom && <div className="report__dates">{dateField('start', 'Start Date')}{dateField('end', 'End Date')}</div>}
         <Select label="Format" value={format} onChange={setFormat} options={FORMATS} />
         <div className="report__action">
           <Button block disabled={!ready} onClick={generate}>Generate Report</Button>
@@ -70,7 +70,7 @@ export function Report() {
         <WheelDatePicker value={wheel} onChange={setWheel} />
       </BottomSheet>
 
-      <Dialog open={gate} onClose={() => setGate(false)} title="Email not verified"
+      <Dialog open={gate} onClose={() => setGate(false)} title="Email Not Verified"
         actions={<><Button block size={40} onClick={verifyEmail}>Yes, Send Email</Button>
           <Button block size={40} variant="tertiary" onClick={() => setGate(false)}>No, Cancel</Button></>}>
         Your email address has not been verified yet. Would you like to verify it now?

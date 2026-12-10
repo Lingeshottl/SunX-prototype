@@ -145,17 +145,16 @@ export function Home() {
           <div className="home-impact__hill" aria-hidden />
           <div className="home-impact__content">
             <p className="t-19-medium">Your plant generated {DEMO.monthKwh} kWh of energy in {DEMO.month} which is equivalent to…</p>
-            <Button variant="tertiary" size={28} trailingIcon={ArrowRightUpIcon} onClick={() => nav('/report')}>View previous months report</Button>
             <div className="home-impact__stats">
               <div className="impact impact--trees">
                 <span className="impact__icon"><TreeIcon size={24} /></span>
                 <Stat value={String(DEMO.trees)} size="t-23-semibold" />
-                <span className="t-14-regular text-secondary">Trees planted</span>
+                <span className="t-14-regular text-secondary">Trees Planted</span>
               </div>
               <div className="impact impact--co2">
                 <span className="impact__icon"><WindIcon size={24} /></span>
                 <Stat value={String(DEMO.co2)} unit="kg" size="t-23-semibold" />
-                <span className="t-14-regular text-secondary">CO2 reduced</span>
+                <span className="t-14-regular text-secondary">CO2 Reduced</span>
               </div>
             </div>
           </div>
@@ -168,14 +167,14 @@ export function Home() {
       <PlantSheet open={picking} onClose={() => setPicking(false)}
         footer={<Button block variant="secondary" leadingIcon={AddCircleIcon} onClick={() => { setPicking(false); setAdding(true) }}>Add Plant</Button>} />
 
-      <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add plant">
+      <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add Plant">
         <div className="device-pick">
           <button type="button" className="device-pick__item" onClick={() => { haptic('tap'); addInverter() }}>
             <span className="device-pick__img" aria-hidden /><span className="t-17-medium">Inverter</span>
           </button>
           {/* shortcut: Helios battery has no setup designs; a toast stands in until they exist. */}
           <button type="button" className="device-pick__item" onClick={() => toast({ tone: 'info', message: 'Helios battery setup is coming soon' })}>
-            <span className="device-pick__img" aria-hidden /><span className="t-17-medium">Helios battery</span>
+            <span className="device-pick__img" aria-hidden /><span className="t-17-medium">Helios Battery</span>
           </button>
         </div>
       </BottomSheet>

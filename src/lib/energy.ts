@@ -165,3 +165,24 @@ export function niceTicks(values: number[]): number[] {
   return out
 }
 export const niceDomain = (values: number[]): [number, number] => { const t = niceTicks(values); return [t[0], t[t.length - 1]] }
+
+// shortcut: a fixed demo split of home usage by appliance (labelled "AI estimate" in the UI); replace with smart-plug or
+// disaggregation data once a source exists.
+export const DEVICES = [
+  { id: 'ac', label: 'Air Conditioners', share: 0.37 },
+  { id: 'geyser', label: 'Geyser', share: 0.14 },
+  { id: 'lights', label: 'Lights & Fans', share: 0.13 },
+  { id: 'fridge', label: 'Refrigerator', share: 0.11 },
+  { id: 'pump', label: 'Water Pump', share: 0.08 },
+  { id: 'other', label: 'Everything Else', share: 0.17 },
+] as const
+export type DeviceId = (typeof DEVICES)[number]['id']
+
+/** ₹ paid for grid electricity in the window (imports at the buy rate). null with no tariff. */
+export function gridCost(t: Totals, tariff?: string) {
+  const r = tariff ? RATES[tariff] : undefined
+  return r ? t.imported * r.buy : null
+}
+
+/** Splits an amount across appliances by their demo share. */
+export const deviceSplit = (total: number) => DEVICES.map((d) => ({ ...d, value: total * d.share }))

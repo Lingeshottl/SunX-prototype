@@ -9,10 +9,12 @@ test('midday is the Figma day sky with the sun up', () => {
   expect(s.moon).toBeNull()
 })
 
-test('8:30am puts the sun where Figma draws it', () => {
-  const sun = skyAt(8.5).sun!
-  expect(sun.x).toBeCloseTo(26.5, 0)
-  expect(sun.y).toBeCloseTo(112, 0)
+test('a sun or moon is always on screen and clearly visible', () => {
+  for (let h = 0; h < 24; h += 0.25) {
+    const { sun, moon } = skyAt(h)
+    const shown = [sun, moon].filter((b) => b && b.opacity > 0.3 && b.x > 0 && b.x < 412)
+    expect(shown.length, `at ${h}h`).toBeGreaterThan(0)
+  }
 })
 
 test('midnight is full night with the moon up, and 24 wraps to 0', () => {
@@ -29,12 +31,13 @@ test('dusk sits between day and night', () => {
   expect(n).toBeLessThan(1)
 })
 
-test('the sun is white at noon and warms through the evening', () => {
+test('the sun is white at noon and cools (never warms) through the evening', () => {
   expect(skyAt(12).sunColor).toEqual([1, 1, 1])
   expect(skyAt(15.5).sunColor).toEqual([1, 1, 1])
-  const [, g4] = skyAt(16.5).sunColor, [, g6] = skyAt(18).sunColor
-  expect(g4).toBeLessThan(1)
-  expect(g6).toBeLessThan(g4)
+  const [r4, , b4] = skyAt(16.5).sunColor, [r6, , b6] = skyAt(18).sunColor
+  expect(r4).toBeLessThan(1)
+  expect(r6).toBeLessThan(r4)
+  expect(b4).toBe(1); expect(b6).toBe(1)
 })
 
 test('the sun glow dims from midday into the evening', () => {

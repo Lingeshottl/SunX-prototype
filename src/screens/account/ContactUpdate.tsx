@@ -39,7 +39,7 @@ export function ContactUpdate({ kind }: { kind: 'phone' | 'email' }) {
       <form className="screen__body" id="contact-form" onSubmit={submit} noValidate>
         <div className="onb__content">
           <div className="onb__intro">
-            <h1 className="t-23-semibold">{phone ? 'Enter your mobile number' : 'Enter your email'}</h1>
+            <h1 className="t-23-semibold">{phone ? 'Enter Your Mobile Number' : 'Enter Your Email'}</h1>
             <p className="t-17-regular text-secondary">{phone ? 'Enter your mobile number to verify and update your account' : 'Enter your new email address to verify and update your account'}</p>
           </div>
           {phone

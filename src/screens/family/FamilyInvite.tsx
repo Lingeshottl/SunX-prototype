@@ -42,7 +42,7 @@ export function FamilyInvite() {
       <Header onBack={() => nav(-1)} />
       <form className="screen__body onb__content" id="invite-form" onSubmit={submit} noValidate>
         <div className="onb__intro">
-          <h1 className="t-23-semibold">Invite a family member</h1>
+          <h1 className="t-23-semibold">Invite a Family Member</h1>
           <p className="t-14-regular text-secondary">They'll get view-only access to {plant.name ?? plant.model}.</p>
         </div>
         <Input label="Email" size={56} placeholder="yourname@email.com" type="email" inputMode="email" autoComplete="off" autoFocus

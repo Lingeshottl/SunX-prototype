@@ -43,7 +43,7 @@ export function Family() {
       <Header onBack={() => nav(-1)} />
       <div className="screen__body family">
         <div className="onb__intro">
-          <h1 className="t-23-semibold">Family sharing</h1>
+          <h1 className="t-23-semibold">Family Sharing</h1>
           <p className="t-14-regular text-secondary">Let your family see how much energy each plant makes and how much you're saving together. They can view, but not change anything.</p>
         </div>
         {plants.length ? (
@@ -102,7 +102,7 @@ export function Family() {
           <dl className="member__info">
             <div><dt className="t-14-regular text-secondary">Email</dt><dd className="t-14-medium">{member.email}</dd></div>
             <div><dt className="t-14-regular text-secondary">Plant</dt><dd className="t-14-medium">{plant?.name ?? plant?.model}</dd></div>
-            <div><dt className="t-14-regular text-secondary">Invited on</dt><dd className="t-14-medium">{formatDate(new Date(member.sentAt))}</dd></div>
+            <div><dt className="t-14-regular text-secondary">Invited On</dt><dd className="t-14-medium">{formatDate(new Date(member.sentAt))}</dd></div>
             <div><dt className="t-14-regular text-secondary">Status</dt><dd><StatusBadge m={member} /></dd></div>
           </dl>
           <div className="member__actions">

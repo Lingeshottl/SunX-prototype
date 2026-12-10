@@ -24,7 +24,7 @@ export function usePlants() {
 export function PlantSheet({ open, onClose, footer }: { open: boolean; onClose: () => void; footer?: ReactNode }) {
   const { list, current, choose } = usePlants()
   return (
-    <BottomSheet open={open} onClose={onClose} title="Your plants" footer={footer}>
+    <BottomSheet open={open} onClose={onClose} title="Your Plants" footer={footer}>
       <ul className="plant-pick" role="radiogroup" aria-label="Your plants">
         {list.map((x) => (
           <li key={x.key}>

@@ -33,7 +33,7 @@ export function Profile() {
             <MenuItem icon={DocumentTextIcon} label="Generate Report" onClick={() => nav('/report')} />
           </MenuList>
           <SettingsMenu />
-          <MenuList title="Help centre">
+          <MenuList title="Help Centre">
             <MenuItem icon={StarsIcon} label="Ask LumiAI" onClick={() => soon('LumiAI')} />
             <MenuItem icon={QuestionCircleIcon} label="Support & FAQ" onClick={() => nav('/faq')} />
           </MenuList>

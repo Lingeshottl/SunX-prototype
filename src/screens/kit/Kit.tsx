@@ -45,7 +45,7 @@ export function Kit() {
 
   return (
     <div className="kit">
-      <Header title="Component kit" onBack={() => nav('/')} actions={[{ icon: BellIcon, label: 'Notifications', onClick: () => toast({ tone: 'info', message: 'Header action' }) }]} />
+      <Header title="Component Kit" onBack={() => nav('/')} actions={[{ icon: BellIcon, label: 'Notifications', onClick: () => toast({ tone: 'info', message: 'Header action' }) }]} />
       <div className="kit__body">
         <Section title="Buttons · 48">
           {VARIANTS.map((v) => <Button key={v} variant={v} block>{v}</Button>)}
@@ -53,7 +53,7 @@ export function Kit() {
           <Button block disabled>Disabled</Button>
           <Button block loading>Loading</Button>
         </Section>
-        <Section title="Buttons · 40 / 32 / 28, icon buttons">
+        <Section title="Buttons · 40 / 32 / 28, Icon Buttons">
           <div className="kit__inline">
             <Button size={40}>Size 40</Button><Button size={32} variant="secondary">Size 32</Button><Button size={28} variant="tertiary">Size 28</Button>
           </div>
@@ -73,29 +73,29 @@ export function Kit() {
           <Input label="Search" placeholder="Search FAQs" leadingIcon={MagnifierIcon} />
           <Textarea label="Feedback" placeholder="Tell us what you think" helper="Optional" />
           <Select label="Duration" value={duration} onChange={setDuration} placeholder="Select duration"
-            options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }, { value: 'custom', label: 'Custom' }]} />
+            options={[{ value: '7', label: 'Last 7 Days' }, { value: '30', label: 'Last 30 Days' }, { value: '90', label: 'Last 90 Days' }, { value: 'custom', label: 'Custom' }]} />
         </Section>
         <Section title="OTP (123456 is correct; others shake)">
           <OtpInput value={otp} onChange={checkOtp} error={otpErr > 0 && otp.length === 6 && 'Incorrect code. Check the code and try again.'} errorKey={otpErr} />
           <OtpInput value="12" onChange={() => {}} disabled label="Disabled code" />
         </Section>
-        <Section title="Checkbox, toggle, chips">
+        <Section title="Checkbox, Toggle, Chips">
           <Checkbox checked={agree} onChange={setAgree}>I agree to the Terms &amp; Conditions</Checkbox>
           <Checkbox checked={false} onChange={() => {}} error size={16}>Error state</Checkbox>
           <Checkbox checked onChange={() => {}} disabled>Disabled checked</Checkbox>
-          <Toggle label="Push notifications" checked={push} onChange={setPush} />
+          <Toggle label="Push Notifications" checked={push} onChange={setPush} />
           <Toggle label="Disabled" checked={false} onChange={() => {}} disabled />
           <div className="kit__inline">
             {['Installation', 'Cleaning', 'Billing'].map((c) => <Chip key={c} selected={chip === c} onClick={() => setChip(c)}>{c}</Chip>)}
             <Chip selected={false} onClick={() => {}} disabled>Disabled</Chip>
           </div>
         </Section>
-        <Section title="Avatar, badges">
+        <Section title="Avatar, Badges">
           <div className="kit__inline">
             <Avatar name="Arjun Mehta" size={88} /><Avatar name="Arjun Mehta" /><Avatar name="John Smith" size={40} /><Avatar name="J S" size={32} />
           </div>
           <div className="kit__inline">
-            <Badge tone="warning" icon={DangerCircleIcon}>Verification pending</Badge>
+            <Badge tone="warning" icon={DangerCircleIcon}>Verification Pending</Badge>
             {(['neutral', 'info', 'success', 'error'] as const).map((t) => <Badge key={t} tone={t}>{t}</Badge>)}
             {(['info', 'success', 'warning', 'error'] as const).map((t) => <Badge key={t} tone={t} fill="filled" showIcon={false}>{t}</Badge>)}
           </div>
@@ -103,14 +103,14 @@ export function Kit() {
         <Section title="Menu">
           <MenuList title="Account">
             <MenuItem icon={UserIcon} label="Name" value="Arjun Mehta" onClick={() => setSheet(true)} />
-            <MenuItem icon={CalendarIcon} label="Date of birth" value={formatDate(dob)} onClick={() => setPicker(true)} />
-            <MenuItem icon={LetterIcon} label="Email address" subtext="arjun.mehta@gmail.com" badge={<Badge tone="warning" icon={DangerCircleIcon}>Verification pending</Badge>} onClick={() => setDialog(true)} />
-            <MenuItem icon={BellIcon} label="Push notifications" trailing={<Toggle label="Push notifications" hideLabel checked={push} onChange={setPush} />} />
+            <MenuItem icon={CalendarIcon} label="Date of Birth" value={formatDate(dob)} onClick={() => setPicker(true)} />
+            <MenuItem icon={LetterIcon} label="Email Address" subtext="arjun.mehta@gmail.com" badge={<Badge tone="warning" icon={DangerCircleIcon}>Verification Pending</Badge>} onClick={() => setDialog(true)} />
+            <MenuItem icon={BellIcon} label="Push Notifications" trailing={<Toggle label="Push Notifications" hideLabel checked={push} onChange={setPush} />} />
           </MenuList>
           <MenuList>
-            <MenuItem icon={UsersGroupRoundedIcon} label="Family sharing" tone="brand" onClick={() => {}} />
-            <MenuItem icon={TrashBin2Icon} label="Delete account" tone="danger" onClick={() => {}} />
-            <MenuItem icon={Logout2Icon} label="Sign out" tone="danger" onClick={() => {}} />
+            <MenuItem icon={UsersGroupRoundedIcon} label="Family Sharing" tone="brand" onClick={() => {}} />
+            <MenuItem icon={TrashBin2Icon} label="Delete Account" tone="danger" onClick={() => {}} />
+            <MenuItem icon={Logout2Icon} label="Sign Out" tone="danger" onClick={() => {}} />
           </MenuList>
         </Section>
         <Section title="Banners">
@@ -119,31 +119,31 @@ export function Kit() {
           <Banner tone="success" title="Success banner" />
           <Banner tone="warning" title="Warning banner" />
         </Section>
-        <Section title="Overlays and toasts">
-          <Button variant="secondary" block onClick={() => setSheet(true)}>Open bottom sheet</Button>
-          <Button variant="secondary" block onClick={() => setPicker(true)}>Open date picker</Button>
-          <Button variant="secondary" block onClick={() => setDialog(true)}>Open dialog</Button>
+        <Section title="Overlays and Toasts">
+          <Button variant="secondary" block onClick={() => setSheet(true)}>Open Bottom Sheet</Button>
+          <Button variant="secondary" block onClick={() => setPicker(true)}>Open Date Picker</Button>
+          <Button variant="secondary" block onClick={() => setDialog(true)}>Open Dialog</Button>
           <div className="kit__inline">
-            <Button size={32} variant="secondary" onClick={() => toast({ tone: 'success', message: 'Name updated' })}>Success toast</Button>
-            <Button size={32} variant="secondary" onClick={() => toast({ tone: 'info', message: 'Report will be emailed', description: 'Usually within 5 minutes' })}>Info toast</Button>
-            <Button size={32} variant="secondary" onClick={() => toast({ tone: 'error', message: 'Something went wrong' })}>Error toast</Button>
+            <Button size={32} variant="secondary" onClick={() => toast({ tone: 'success', message: 'Name updated' })}>Success Toast</Button>
+            <Button size={32} variant="secondary" onClick={() => toast({ tone: 'info', message: 'Report will be emailed', description: 'Usually within 5 minutes' })}>Info Toast</Button>
+            <Button size={32} variant="secondary" onClick={() => toast({ tone: 'error', message: 'Something went wrong' })}>Error Toast</Button>
           </div>
         </Section>
       </div>
 
-      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="Update name"
+      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="Update Name"
         footer={<Button block disabled>Save</Button>}>
-        <Input label="First name" defaultValue="Arjun" />
-        <Input label="Last name" defaultValue="Mehta" />
+        <Input label="First Name" defaultValue="Arjun" />
+        <Input label="Last Name" defaultValue="Mehta" />
       </BottomSheet>
-      <BottomSheet open={picker} onClose={() => setPicker(false)} title="Date of birth"
+      <BottomSheet open={picker} onClose={() => setPicker(false)} title="Date of Birth"
         footer={<Button block onClick={() => setPicker(false)}>Done</Button>}>
         <WheelDatePicker value={dob} onChange={setDob} />
       </BottomSheet>
-      <Dialog open={dialog} onClose={() => setDialog(false)} title="Email not verified"
+      <Dialog open={dialog} onClose={() => setDialog(false)} title="Email Not Verified"
         actions={<>
-          <Button size={40} onClick={() => { setDialog(false); toast({ tone: 'success', message: 'Verification email sent' }) }}>Yes, send email</Button>
-          <Button size={40} variant="tertiary" onClick={() => setDialog(false)}>No, cancel</Button>
+          <Button size={40} onClick={() => { setDialog(false); toast({ tone: 'success', message: 'Verification email sent' }) }}>Yes, Send Email</Button>
+          <Button size={40} variant="tertiary" onClick={() => setDialog(false)}>No, Cancel</Button>
         </>}>
         Your email address has not been verified yet. Would you like to verify it now?
       </Dialog>

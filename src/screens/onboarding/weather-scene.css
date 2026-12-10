@@ -7,7 +7,7 @@
 .weather-scene__sky { position: absolute; inset: 0; }
 .weather-scene__space { position: absolute; inset: 0; overflow: clip; }
 .weather-scene__tint { position: absolute; left: -55px; top: 143px; width: 467px; height: 297px; background: #8cadf5; mix-blend-mode: saturation; }
-.weather-scene__roof { position: absolute; left: -11px; top: 315px; width: 538px; height: 292px; object-fit: cover; object-position: bottom; transform: scaleX(-1); }
+.weather-scene__roof { position: absolute; left: -11px; bottom: 37px; width: 538px; height: auto; transform: scaleX(-1); } /* the photo's own ratio (1024×636): a fixed 292px box cut ~42px off the ridge; bottom edge unchanged at 607px */
 .weather-scene__sun {
   position: absolute; left: calc(50% - 143.21px); top: calc(50% - 179px); translate: -50% -50%;
   width: 203.34px; height: 180.23px; --sun: var(--color-slate-000); /* same drawn sun as Home, white */

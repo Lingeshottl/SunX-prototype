@@ -1178,6 +1178,13 @@
   --energy-grid-tint: color-mix(in srgb, var(--energy-grid) 24%, var(--bg-surface)); --energy-battery-tint: color-mix(in srgb, var(--energy-battery) 24%, var(--bg-surface));
 }
 
+/* Appliance colours (app-only), one per appliance in a fixed order: AC blue, geyser orange, lights teal, fridge amber,
+   pump violet, everything else rose. All one brightness and one chroma (OKLCH L 0.72 / C 0.14 light, 0.695 / 0.14 dark),
+   so none reads muddy, neon or pastel; warm and cool alternate so neighbouring slices differ. Pass the dataviz validator
+   (CVD and normal vision) in both modes. On white they're about 2.5:1, so every slice is always named in the list. */
+:root { --device-1: #59aaf8; --device-2: #eb8656; --device-3: #08beaf; --device-4: #cd9c1f; --device-5: #9c96f8; --device-6: #ec7c99; }
+[data-theme="dark"] { --device-1: #51a2f0; --device-2: #e37e4e; --device-3: #04b5a7; --device-4: #c4950d; --device-5: #958ff0; --device-6: #e37491; }
+
 /* Energy bar charts (app-only): every day/month gets a fixed slot; only the bars inside it resize with how many series are on. */
 :root {
   --chart-bar-w-1: 16px; --chart-bar-w-2: 12px; --chart-bar-w-3: 10px; --chart-bar-w-4: 8px; --chart-bar-gap: 2px;

@@ -8,15 +8,15 @@ import './dev-fab.css'
 
 // Dev-only page jumper (outside the app's design). Seeds whatever state a page needs so it opens instead of redirecting.
 const PAGES: [group: string, pages: [path: string, label: string][]][] = [
-  ['Onboarding', [['/', 'Splash'], ['/sign-in', 'Sign in'], ['/verify', 'Verify code'], ['/register', 'Register'], ['/verify-email', 'Verify email']]],
-  ['Home', [['/home', 'Home'], ['/energy', 'Energy'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification settings']]],
-  ['Profile', [['/profile', 'Profile'], ['/account', 'Account'], ['/account/mobile', 'Change mobile'],
-    ['/account/email', 'Change email'], ['/account/verify', 'Verify change'], ['/account/delete', 'Delete account'], ['/family', 'Family sharing'], ['/family/invite', 'Invite member']]],
-  ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & conditions'],
-    ['/about/privacy', 'Privacy policy'], ['/about/cookies', 'Cookie policy'], ['/report', 'Report'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ answer']]],
-  ['Add plant', [['/add/inverter', 'Scan inverter'], ['/add/datalogger', 'Scan datalogger'], ['/add/wifi', 'Wi-Fi setup'],
-    ['/add/wifi/password', 'Wi-Fi password'], ['/add/wifi/other', 'Add other network'], ['/add/wifi/scan', 'Scan Wi-Fi']]],
-  ['Dev', [['/kit', 'Component kit']]],
+  ['Onboarding', [['/', 'Splash'], ['/sign-in', 'Sign In'], ['/verify', 'Verify Code'], ['/register', 'Register'], ['/verify-email', 'Verify Email']]],
+  ['Home', [['/home', 'Home'], ['/energy', 'Energy'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification Settings']]],
+  ['Profile', [['/profile', 'Profile'], ['/account', 'Account'], ['/account/mobile', 'Change Mobile'],
+    ['/account/email', 'Change Email'], ['/account/verify', 'Verify Change'], ['/account/delete', 'Delete Account'], ['/family', 'Family Sharing'], ['/family/invite', 'Invite Member']]],
+  ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & Conditions'],
+    ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ Answer']]],
+  ['Add Plant', [['/add/inverter', 'Scan Inverter'], ['/add/datalogger', 'Scan Datalogger'], ['/add/wifi', 'Wi-Fi Setup'],
+    ['/add/wifi/password', 'Wi-Fi Password'], ['/add/wifi/other', 'Add Other Network'], ['/add/wifi/scan', 'Scan Wi-Fi']]],
+  ['Dev', [['/kit', 'Component Kit']]],
 ]
 const DEMO: User = { firstName: 'Arjun', lastName: 'Mehta', email: 'arjun.mehta@gmail.com', phone: '9845021736', dob: null, emailVerified: true }
 
