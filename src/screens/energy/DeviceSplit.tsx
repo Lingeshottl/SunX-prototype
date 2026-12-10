@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { BathIcon, FridgeIcon, InfoCircleIcon, LightbulbIcon, PlugIcon, SnowflakeIcon, WaterdropsIcon } from '@solar-icons/react/linear'
 import { SegmentedControl } from '../../components/Controls'
 import { haptic } from '../../lib/haptics'
@@ -16,8 +16,6 @@ const short = (v: number) => (v < 1000 ? rupees(v) : `₹${SHORT.format(v).repla
 const pct = (s: number) => `${Math.round(s * 100)}%`
 const GAP = 20, HOLE = 120 // connector room before the list; px of hole the total needs (20px inset + text)
 const RATIO = 0.65 // hole ÷ outer radius: 0.7 left a big empty disc, 0.6 felt heavy
-// A light fade from rim to hole, never washing out: the inner edge keeps over half its colour so it doesn't glow white.
-const FADE: [number, number][] = [[0, 0.55], [0.5, 0.78], [1, 1]]
 type Geo = Ring & { w: number; h: number; rows: { x: number; y: number }[] }
 
 /** Appliance breakdown (Figma 1964:34385): a right-half ring on the card's left edge, the appliance list on the right.
@@ -29,7 +27,6 @@ export function DeviceSplit({ cost, saved }: { cost: number; saved: number }) {
   const [cardRef, size] = useSize<HTMLDivElement>()
   const list = useRef<HTMLUListElement>(null)
   const [geo, setGeo] = useState<Geo | null>(null)
-  const gradId = 'ring' + useId().replace(/[^\w-]/g, '')
   const total = mode === 'cost' ? cost : saved
   const parts = deviceSplit(total)
   const picked = parts.find((p) => p.id === pick)
@@ -75,12 +72,7 @@ export function DeviceSplit({ cost, saved }: { cost: number; saved: number }) {
     <div ref={cardRef} className="home-card devices">
       {geo && (
         <svg className="devices__ring" width={geo.w} height={geo.h} viewBox={`0 0 ${geo.w} ${geo.h}`} aria-hidden>
-          <defs>{slices.map((s, i) => ( // each slice: its colour at the rim, dissolving into the card toward the hole
-            <radialGradient key={s.id} id={`${gradId}-${i}`} gradientUnits="userSpaceOnUse" cx={geo.cx} cy={geo.cy} r={geo.R}>
-              {FADE.map(([t, a]) => <stop key={t} offset={geo.r / geo.R + (1 - geo.r / geo.R) * t} style={{ stopColor: color(i), stopOpacity: a }} />)}
-            </radialGradient>))}
-          </defs>
-          {slices.map((s, i) => <path key={s.id} d={slicePath(s.f0, s.f1, geo)} fill={`url(#${gradId}-${i})`} className="devices__slice"
+          {slices.map((s, i) => <path key={s.id} d={slicePath(s.f0, s.f1, geo)} fill={color(i)} className="devices__slice"
             data-dim={(pick !== null && pick !== s.id) || undefined} {...hold(s.id)} />)}
           {link && <g key={`${pick}-${geo.w}`} style={{ color: color(slices.findIndex((x) => x.id === pick)) }}>
             <path d={link.d} pathLength={1} className="devices__link" />
@@ -103,7 +95,7 @@ export function DeviceSplit({ cost, saved }: { cost: number; saved: number }) {
               <button type="button" className="devices__item" data-active={pick === p.id || undefined} {...hold(p.id)}
                 onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) show(p.id) }} onBlur={clear}
                 onContextMenu={(e) => e.preventDefault()}> {/* a long press shows detail, not the system menu */}
-                <span className="devices__item-name t-12-regular text-secondary"><I size={16} aria-hidden />{p.label}</span>
+                <span className="devices__item-name t-14-regular text-secondary"><I size={16} aria-hidden />{p.label}</span>
                 <span className="devices__item-val"><b className="t-17-semibold">{rupees(p.value)}</b><span className="t-12-regular text-secondary">{pct(p.share)}</span></span>
               </button>
             </li>

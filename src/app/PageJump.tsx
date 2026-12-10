@@ -9,7 +9,7 @@ import './dev-fab.css'
 // Dev-only page jumper (outside the app's design). Seeds whatever state a page needs so it opens instead of redirecting.
 const PAGES: [group: string, pages: [path: string, label: string][]][] = [
   ['Onboarding', [['/', 'Splash'], ['/sign-in', 'Sign In'], ['/verify', 'Verify Code'], ['/register', 'Register'], ['/verify-email', 'Verify Email']]],
-  ['Home', [['/home', 'Home'], ['/energy', 'Energy'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification Settings']]],
+  ['Home', [['/home', 'Home'], ['/home?goal=reached', 'Goal Reached'], ['/energy', 'Energy'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification Settings']]],
   ['Profile', [['/profile', 'Profile'], ['/account', 'Account'], ['/account/mobile', 'Change Mobile'],
     ['/account/email', 'Change Email'], ['/account/verify', 'Verify Change'], ['/account/delete', 'Delete Account'], ['/family', 'Family Sharing'], ['/family/invite', 'Invite Member']]],
   ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & Conditions'],
@@ -22,7 +22,7 @@ const DEMO: User = { firstName: 'Arjun', lastName: 'Mehta', email: 'arjun.mehta@
 
 export function PageJump() {
   const nav = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const s = useSession()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -44,7 +44,7 @@ export function PageJump() {
       patch.user = user
       if (!s.users.includes(user)) patch.users = [...s.users, user]
     }
-    if ((path.startsWith('/family') || path === '/home' || path === '/energy') && !user.plants?.length) patch.user = { ...user, plants: [
+    if ((path.startsWith('/family') || path.startsWith('/home') || path === '/energy') && !user.plants?.length) patch.user = { ...user, plants: [
       { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home', battery: true, tariff: 'BESCOM Domestic' },
       { model: DEMO_MODEL, inverter: '34GHIJKL789012', datalogger: 'SXDL2026G7H8J9K0L1M2', ssid: 'Farm Wifi', name: 'Farm House' }], guestOf: [{ name: "Mom's Home", owner: 'Lakshmi Mehta' }] }
     if (path === '/family/invite') path += '?plant=0'
@@ -62,7 +62,7 @@ export function PageJump() {
           <section key={g} className="page-jump__group">
             <h2 className="page-jump__head t-12-medium text-secondary">{g}</h2>
             {pages.map(([p, l]) => (
-              <button key={p} type="button" className="page-jump__item t-14-medium" aria-current={p === pathname ? 'page' : undefined} onClick={() => jump(p)}>{l}</button>
+              <button key={p} type="button" className="page-jump__item t-14-medium" aria-current={p === pathname + search ? 'page' : undefined} onClick={() => jump(p)}>{l}</button>
             ))}
           </section>
         ))}

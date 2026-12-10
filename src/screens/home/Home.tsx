@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { useState, type CSSProperties } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { HamburgerMenuIcon, AddCircleIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
 import { HeaderAction } from '../../components/Display'
@@ -29,16 +29,41 @@ function Stat({ value, unit, size = 't-27-semibold', unitSize = 't-14-regular' }
   return <span className="stat"><span className={size}>{value}</span>{unit && <span className={`${unitSize} text-secondary`}>{unit}</span>}</span>
 }
 
+// Particles streaming along the fill (after the flow lines in umitceliks' funnel), spread over the bar's height at the
+// start and converging on the middle of its leading edge: start offset px, size px, seconds, delay. Fixed, not random,
+// so renders match; negative delays mean the flow is already running when Home opens.
+const FLOW = Array.from({ length: 24 }, (_, i) => {
+  const t = 0.9 + ((i * 5) % 8) * 0.1
+  return [((i * 7) % 13 - 6) * 2, [1.5, 2, 2.5][i % 3], t, -((i * 0.37) % t)] as const
+})
+
+// Gold stars thrown once up from the bottom of the Generated card, fanning out and falling back out of it:
+// sideways travel px, peak height px (negative is up), size px, delay ms, spin deg.
+const STARS = [
+  [-170, -150, 7, 0, -260], [-140, -210, 6, 50, 200], [-110, -120, 8, 20, -180], [-85, -230, 5, 90, 240], [-60, -170, 7, 30, -220],
+  [-35, -200, 6, 110, 160], [-150, -95, 5, 70, 200], [-20, -130, 8, 140, -140], [-120, -185, 5, 120, 260],
+  [170, -160, 7, 10, 260], [140, -215, 6, 60, -200], [110, -125, 8, 30, 180], [85, -235, 5, 100, -240], [60, -175, 7, 40, 220],
+  [35, -205, 6, 130, -160], [150, -100, 5, 80, -200], [20, -135, 8, 150, 140], [120, -190, 5, 0, -260],
+] as const
+
 function GoalBar({ generated, goal }: { generated: number; goal: number }) {
+  const reached = generated >= goal
   return (
     <div className="goal">
       {/* The flag (goal) sits at 80% of the track, as in Figma, leaving room past the goal. */}
       <div className="goal__track" role="img" aria-label={`${generated} of ${goal} kW goal`}>
-        <div className="goal__fill" style={{ width: `calc(${Math.min(1, generated / goal) * 80}% - 4px)` }} />
+        <div className="goal__fill" style={{ width: `calc(${Math.min(1, generated / goal) * 80}% - 4px)` }}>
+          {FLOW.map(([y, size, t, d], i) => <i key={i} className="goal__p" style={{ '--y': `${y}px`, '--s': `${size}px`, '--t': `${t}s`, '--d': `${d}s` } as CSSProperties} />)}
+        </div>
         <div className="goal__ticks" />
         <img className="goal__flag" src={goalFlag} alt="" />
       </div>
-      <p className="goal__note t-12-medium text-secondary"><span className="goal__strong">{(goal - generated).toFixed(2)} kW</span> remaining to reach the goal</p>
+      {reached
+        ? <p className="goal__note t-12-medium text-secondary">
+            {STARS.map(([x, y, size, d, r], i) => <i key={i} className="goal__star" aria-hidden style={{ '--x': `${x}px`, '--y': `${y}px`, '--s': `${size}px`, '--d': `${d}ms`, '--r': `${r}deg` } as CSSProperties} />)}
+            <span className="goal__strong">Goal reached</span> · {(generated - goal).toFixed(2)} kW over
+          </p>
+        : <p className="goal__note t-12-medium text-secondary"><span className="goal__strong">{(goal - generated).toFixed(2)} kW</span> remaining to reach the goal</p>}
     </div>
   )
 }
@@ -51,9 +76,15 @@ function BatteryRing({ pct }: { pct: number }) {
         <linearGradient id="ring-grad" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="14" y2="105">
           <stop stopColor="#25D967" /><stop offset="1" stopColor="#17A939" />
         </linearGradient>
+        {/* The pump's light stays on the charged arc, never on the track. */}
+        <mask id="ring-mask"><circle className="ring__mask" cx="70" cy="70" r="64.75" pathLength={100} strokeDasharray={`${pct} 100`} transform="rotate(-90 70 70)" /></mask>
+        <filter id="ring-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" /></filter>
       </defs>
       <circle className="ring__track" cx="70" cy="70" r="64.75" />
       <circle className="ring__arc" cx="70" cy="70" r="64.75" pathLength={100} strokeDasharray={`${pct} 100`} transform="rotate(-90 70 70)" />
+      <g mask="url(#ring-mask)">
+        <circle className="ring__pump" cx="70" cy="70" r="64.75" pathLength={100} filter="url(#ring-soft)" transform="rotate(-90 70 70)" style={{ '--end': `${-pct}px` } as CSSProperties} />
+      </g>
     </svg>
   )
 }
@@ -63,6 +94,8 @@ export function Home() {
   const toast = useToast()
   const s = useSession()
   const { hour, live } = useDayHour()
+  // Dev sidebar's "Goal Reached" state (#/home?goal=reached): demo generation just past the goal.
+  const generated = useSearchParams()[0].get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
   const [adding, setAdding] = useState(false)
   const [picking, setPicking] = useState(false)
   const { list, current } = usePlants()
@@ -97,12 +130,12 @@ export function Home() {
         <section className="home-card home-gen">
           <div className="home-gen__head">
             <div className="home-card__text">
-              <Stat value={DEMO.generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
+              <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
               <span className="t-17-regular text-secondary">Generated</span>
             </div>
             <SunSolarIcon />
           </div>
-          <GoalBar generated={DEMO.generated} goal={DEMO.goal} />
+          <GoalBar generated={generated} goal={DEMO.goal} />
         </section>
 
         <div className="home__row">

@@ -136,8 +136,7 @@
 .energy__pick-error { color: var(--input-text-error); text-align: center; padding-top: 8px; }
 
 /* Appliance breakdown (Figma 1964:34385): the list sits on the right; a right-half ring hangs off the card's left edge,
-   sized from the list (see fitRing). Each appliance has its own colour on its slice, list icon and connector; a slice is full
-   colour at the rim and dissolves into the card toward the hole. */
+   sized from the list (see fitRing). Each appliance has its own colour on its slice, list icon and connector; slices are solid. */
 .devices { position: relative; align-items: flex-end; }
 .devices__ring { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .devices__slice { stroke: var(--bg-surface); stroke-width: 2; stroke-linejoin: round; cursor: pointer; pointer-events: auto; transition: opacity 150ms ease; }
@@ -148,7 +147,7 @@
 .devices__total { position: absolute; left: 20px; translate: 0 -50%; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 .devices__total > :first-child { white-space: nowrap; }
 .devices__total > :last-child { overflow-wrap: anywhere; } /* a long appliance name wraps inside the hole */
-.devices__list { position: relative; display: flex; flex-direction: column; width: clamp(136px, calc(100% - 220px), 200px); margin: 0; padding: 0; list-style: none; }
+.devices__list { position: relative; display: flex; flex-direction: column; width: clamp(148px, calc(100% - 220px), 200px); /* min fits "Air Conditioners" at 14px */ margin: 0; padding: 0; list-style: none; }
 .devices__item { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-height: 44px; padding: 10px; border-radius: 10px; text-align: left; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
 .devices__item:active { transform: scale(0.97); }
 .devices__item[data-active] { background: var(--bg-surface-secondary); } /* while held or hovered */
