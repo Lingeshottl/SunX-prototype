@@ -41,7 +41,6 @@
 @media (hover: hover) and (pointer: fine) { .page-jump__item:hover { color: var(--texts-primary); background: var(--bg-surface-secondary); } }
 .page-jump__item:focus-visible { outline: 2px solid var(--link-text-default); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .page-jump__panel[data-open='false'] { transform: none; } }
-@media (max-width: 600px) { .page-jump { display: none; } } /* phone-sized: the app is full bleed */
 
 /* The closed panel still takes up room; only real controls may catch clicks, or it blocks the phone underneath. */
 .dev-fab { pointer-events: none; }
