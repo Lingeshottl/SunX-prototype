@@ -43,10 +43,10 @@ export function DeviceInfo() {
 /** Settings a device has, or null when it has none (then no tabs). */
 function settings(d: Device): ReactNode | null {
   switch (d.kind) {
-    case 'battery': return <MenuItem label="Reserve level" subtext="Kept for power cuts" value={d.reservePct === null ? 'Not available' : `${d.reservePct}%`} />
+    case 'battery': return <MenuItem label="Reserve Level" subtext="Kept for power cuts" value={d.reservePct === null ? 'Not available' : `${d.reservePct}%`} />
     case 'logger': return <>
-      <MenuItem label="Connection type" value={d.type} />
-      {d.type === 'Wi-Fi' && <MenuItem label="Wi-Fi network" value={na(d.ssid)} />}
+      <MenuItem label="Connection Type" value={d.type} />
+      {d.type === 'Wi-Fi' && <MenuItem label="Wi-Fi Network" value={na(d.ssid)} />}
     </>
     default: return null
   }
@@ -54,32 +54,32 @@ function settings(d: Device): ReactNode | null {
 
 /** Model, serial, capacity, firmware, install. */
 function Details({ d }: { d: Device }) {
-  const firmware = <MenuItem label="Firmware version" subtext="The software inside the device" value={na('firmware' in d ? d.firmware : null)} />
+  const firmware = <MenuItem label="Firmware Version" subtext="The software inside the device" value={na('firmware' in d ? d.firmware : null)} />
   switch (d.kind) {
     case 'inverter': return <>
       <MenuItem label="Model" value={d.model} />
-      <MenuItem label="Serial number" value={d.serial} />
+      <MenuItem label="Serial Number" value={d.serial} />
       <MenuItem label="Capacity" subtext="Most power it can handle at once" value={na(d.capacityKva, 'kVA')} />
       {firmware}
-      <MenuItem label="Installed on" value={day(d.installedOn)} />
-      <MenuItem label="Installed by" subtext={d.installer.phone} value={d.installer.name} onClick={() => { location.href = `tel:${d.installer.phone.replace(/\s/g, '')}` }} />
+      <MenuItem label="Installed On" value={day(d.installedOn)} />
+      <MenuItem label="Installed By" subtext={d.installer.phone} value={d.installer.name} onClick={() => { location.href = `tel:${d.installer.phone.replace(/\s/g, '')}` }} />
     </>
     case 'panels': return <>
-      <MenuItem label="Panel model" value={d.model} />
-      <MenuItem label="Number of panels" value={na(d.count, '', 0)} />
-      <MenuItem label="Total capacity" subtext="Most power in full sun" value={na(d.capacityKwp, 'kWp')} />
-      <MenuItem label="Installed on" value={day(d.installedOn)} />
+      <MenuItem label="Panel Model" value={d.model} />
+      <MenuItem label="Number of Panels" value={na(d.count, '', 0)} />
+      <MenuItem label="Total Capacity" subtext="Most power in full sun" value={na(d.capacityKwp, 'kWp')} />
+      <MenuItem label="Installed On" value={day(d.installedOn)} />
     </>
     case 'battery': return <>
       <MenuItem label="Model" value={d.model} />
       <MenuItem label="Capacity" subtext="How much energy it can store" value={na(d.capacityKwh, 'kWh')} />
-      {d.healthPct !== null && <MenuItem label="Battery health" subtext="Capacity it still holds vs. new" value={`${d.healthPct}%`} />}
+      {d.healthPct !== null && <MenuItem label="Battery Health" subtext="Capacity it still holds vs. new" value={`${d.healthPct}%`} />}
       {d.tempC !== null && <MenuItem label="Temperature" value={`${d.tempC} °C`} />}
-      <MenuItem label="Installed on" value={day(d.installedOn)} />
+      <MenuItem label="Installed On" value={day(d.installedOn)} />
     </>
     case 'logger': return <>
       <MenuItem label="Model" value={d.model} />
-      <MenuItem label="Serial number" value={d.serial} />
+      <MenuItem label="Serial Number" value={d.serial} />
       {firmware}
     </>
   }

@@ -77,12 +77,12 @@ export function Kit() {
         </Section>
         <Section title="OTP (123456 is correct; others shake)">
           <OtpInput value={otp} onChange={checkOtp} error={otpErr > 0 && otp.length === 6 && 'Incorrect code. Check the code and try again.'} errorKey={otpErr} />
-          <OtpInput value="12" onChange={() => {}} disabled label="Disabled code" />
+          <OtpInput value="12" onChange={() => {}} disabled label="Disabled Code" />
         </Section>
         <Section title="Checkbox, Toggle, Chips">
           <Checkbox checked={agree} onChange={setAgree}>I agree to the Terms &amp; Conditions</Checkbox>
-          <Checkbox checked={false} onChange={() => {}} error size={16}>Error state</Checkbox>
-          <Checkbox checked onChange={() => {}} disabled>Disabled checked</Checkbox>
+          <Checkbox checked={false} onChange={() => {}} error size={16}>Error State</Checkbox>
+          <Checkbox checked onChange={() => {}} disabled>Disabled Checked</Checkbox>
           <Toggle label="Push Notifications" checked={push} onChange={setPush} />
           <Toggle label="Disabled" checked={false} onChange={() => {}} disabled />
           <div className="kit__inline">
@@ -114,10 +114,10 @@ export function Kit() {
           </MenuList>
         </Section>
         <Section title="Banners">
-          <Banner tone="error" title="Verification locked">Too many attempts. Try again in 14:59.</Banner>
-          <Banner tone="info" title="Info banner" action={{ label: 'Learn more', onClick: () => {} }}>Supporting text.</Banner>
-          <Banner tone="success" title="Success banner" />
-          <Banner tone="warning" title="Warning banner" />
+          <Banner tone="error" title="Verification Locked">Too many attempts. Try again in 14:59.</Banner>
+          <Banner tone="info" title="Info Banner" action={{ label: 'Learn More', onClick: () => {} }}>Supporting text.</Banner>
+          <Banner tone="success" title="Success Banner" />
+          <Banner tone="warning" title="Warning Banner" />
         </Section>
         <Section title="Overlays and Toasts">
           <Button variant="secondary" block onClick={() => setSheet(true)}>Open Bottom Sheet</Button>

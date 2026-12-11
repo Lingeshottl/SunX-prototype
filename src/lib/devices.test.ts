@@ -26,7 +26,7 @@ test('issue devices move to the top', () => {
   const ok = demoDevices(plant, 'normal', NOW).list
   expect(sortDevices(ok).map((d) => d.kind)).toEqual(['inverter', 'panels', 'battery', 'logger'])
   expect(sortDevices(demoDevices(plant, 'fault', NOW).list)[0]!.status).toBe('Fault')
-  const mixed = sortDevices([ok[0]!, ok[1]!, { ...ok[3]!, status: 'Weak signal' } as typeof ok[3]])
+  const mixed = sortDevices([ok[0]!, ok[1]!, { ...ok[3]!, status: 'Weak Signal' } as typeof ok[3]])
   expect(mixed.map((d) => d.kind)).toEqual(['logger', 'inverter', 'panels'])
 })
 
@@ -44,7 +44,7 @@ test('power cuts: whether the battery covered each, and the total it covered', (
   const at = (h: number, m: number) => new Date(2026, 11, 10, h, m)
   const full = { start: at(9, 0), end: at(10, 0), coveredMin: 60 }, part = { start: at(9, 0), end: at(9, 40), coveredMin: 25 }
   const none = { start: at(9, 0), end: at(9, 20), coveredMin: 0 }, unknown = { start: at(9, 0), end: at(9, 30), coveredMin: null }
-  expect([full, part, none, unknown].map((c) => covered(c, NOW))).toEqual(['Covered', 'Partly covered', 'Not covered', null])
+  expect([full, part, none, unknown].map((c) => covered(c, NOW))).toEqual(['Covered', 'Partly Covered', 'Not Covered', null])
   expect(coverage([full, part, none, unknown], NOW)).toEqual({ covered: 85, total: 150 })
   expect(covered({ start: at(10, 30), end: null, coveredMin: 30 }, NOW)).toBe('Covered') // ongoing, battery still running
   expect([hm(145), hm(40), hm(120)]).toEqual(['2h 25m', '40m', '2h'])

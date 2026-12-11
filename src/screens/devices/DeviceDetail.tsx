@@ -11,7 +11,7 @@ import '../home/home.css'
 import './devices.css'
 
 const C = { solar: 'var(--energy-solar)', home: 'var(--energy-home)', grid: 'var(--energy-grid)', battery: 'var(--energy-battery)', data: 'var(--icon-brand)' }
-const OFFLINE = new Set(['Offline', 'Not connected'])
+const OFFLINE = new Set(['Offline', 'Not Connected'])
 
 function legsFor(d: Device): Leg[] {
   switch (d.kind) {
@@ -101,7 +101,7 @@ function DustTrend({ trend }: { trend: number[] }) {
   const pts = trend.map((v, i) => `${(i / (trend.length - 1)) * w},${h - (v / max) * h}`).join(' ')
   return (
     <div className="dev-trend">
-      <span className="t-14-medium">Dust trend</span>
+      <span className="t-14-medium">Dust Trend</span>
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Output lost to dust went from ${trend[0]}% to ${trend.at(-1)}% over the last ${trend.length} days`}>
         <polyline points={`0,${h} ${pts} ${w},${h}`} fill="var(--energy-solar-tint)" stroke="none" />
         <polyline points={pts} fill="none" stroke="var(--energy-solar)" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
@@ -122,7 +122,7 @@ function PanelsBody({ d }: { d: Panels }) {
       {d.health ? <>
         <MenuItem label="Health" subtext={`Based on the last ${d.health.days} days`} value={`${d.health.score}%`} />
         {d.health.belowPct !== null && d.health.belowPct >= 10 && (
-          <div className="dev-pad"><Banner tone="warning" title="Cleaning may help">Your panels produced {d.health.belowPct}% less than expected for today's sunlight.</Banner></div>
+          <div className="dev-pad"><Banner tone="warning" title="Cleaning May Help">Your panels produced {d.health.belowPct}% less than expected for today's sunlight.</Banner></div>
         )}
         <DustTrend trend={d.health.trend} />
       </> : <MenuItem label="Health" value="Not available" />}
@@ -133,9 +133,9 @@ function PanelsBody({ d }: { d: Panels }) {
 function LoggerBody({ d }: { d: Logger }) {
   return <>
     <Section title="Connection" failed={!!d.failed}>
-      <MenuItem label="Connection type" value={d.type} />
-      <MenuItem label="Signal strength" value={na(d.signal)} />
-      {d.type === 'Wi-Fi' && <MenuItem label="Wi-Fi network" value={na(d.ssid)} />}
+      <MenuItem label="Connection Type" value={d.type} />
+      <MenuItem label="Signal Strength" value={na(d.signal)} />
+      {d.type === 'Wi-Fi' && <MenuItem label="Wi-Fi Network" value={na(d.ssid)} />}
     </Section>
   </>
 }

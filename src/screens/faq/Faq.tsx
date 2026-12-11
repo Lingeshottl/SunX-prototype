@@ -41,7 +41,7 @@ export function Faq() {
             {CATEGORIES.map((c) => <Chip key={c} selected={category === c} onClick={() => setCategory(category === c ? null : c)}>{c}</Chip>)}
           </div>
         </div>
-        {results.length === 0 && <p className="faq__empty t-14-regular text-secondary">No articles match "{query.trim()}"</p>}
+        {results.length === 0 && <p className="faq__empty t-14-regular text-secondary">No Articles Match "{query.trim()}"</p>}
         {CATEGORIES.map((c) => {
           const items = results.filter((f) => f.category === c)
           return items.length > 0 && (

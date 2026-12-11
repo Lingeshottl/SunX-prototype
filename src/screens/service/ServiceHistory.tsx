@@ -33,7 +33,7 @@ export function ServiceHistory() {
         </div>
 
         {visits.length === 0
-          ? <p className="svc__empty t-14-regular text-secondary">{plants.length ? 'No visits match these filters.' : 'Add a plant to see its service visits.'}</p>
+          ? <p className="svc__empty t-14-regular text-secondary">{plants.length ? 'No Visits Match These Filters' : 'Add a Plant to See Its Service Visits'}</p>
           : <ul className="notif__card">
             {visits.map((v) => (
               <li key={v.id} className="notif__row svc__row">

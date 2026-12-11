@@ -77,7 +77,7 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
   return (
     <div className="screen otp-screen">
       <Header onBack={() => nav(-1)} />
-      {locked && <Banner tone="error" fill="filled" title="Verification locked">Too many wrong codes. Try again in {mmss(lockLeft)}.</Banner>}
+      {locked && <Banner tone="error" fill="filled" title="Verification Locked">Too many wrong codes. Try again in {mmss(lockLeft)}.</Banner>}
       <form className="screen__body" id="otp-form" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
         <div className="onb__content">
           <h1 className="t-23-semibold">Enter the 6-digit code sent to<br />{mode === 'update' && target.kind === 'phone' ? `+91 ${phoneField(target.value)}` : contactTitle(target)}

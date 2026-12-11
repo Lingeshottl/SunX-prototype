@@ -73,7 +73,7 @@ function GoalBar({ generated, goal }: { generated: number; goal: number }) {
       {reached
         ? <p className="goal__note t-12-medium text-secondary">
             {STARS.map(([x, y, size, d, r], i) => <i key={i} className="goal__star" aria-hidden style={{ '--x': `${x}px`, '--y': `${y}px`, '--s': `${size}px`, '--d': `${d}ms`, '--r': `${r}deg` } as CSSProperties} />)}
-            <span className="goal__strong">Goal reached</span> · {(generated - goal).toFixed(2)} kW over
+            <span className="goal__strong">Goal Reached</span> · {(generated - goal).toFixed(2)} kW over
           </p>
         : <p className="goal__note t-12-medium text-secondary"><span className="goal__strong">{(goal - generated).toFixed(2)} kW</span> remaining to reach the goal</p>}
     </div>
@@ -148,7 +148,7 @@ export function Home() {
           <div className="home-gen__head">
             <div className="home-card__text">
               <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
-              <span className="t-17-regular text-secondary">Solar made</span>
+              <span className="t-17-regular text-secondary">Solar Made</span>
             </div>
             <SunSolarIcon />
           </div>
@@ -158,11 +158,11 @@ export function Home() {
         <div className="home__row">
           <section className="home-card home-tile">
             <Home2Icon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.used.toFixed(2)} unit="kW" /><span className="t-14-regular text-secondary">Home used</span></div>
+            <div className="home-card__text"><Stat value={DEMO.used.toFixed(2)} unit="kW" /><span className="t-14-regular text-secondary">Home Used</span></div>
           </section>
           <section className="home-card home-tile">
             <PiggyBankIcon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.saved.toFixed(2)} unit="INR" /><span className="t-14-regular text-secondary">You saved</span></div>
+            <div className="home-card__text"><Stat value={DEMO.saved.toFixed(2)} unit="INR" /><span className="t-14-regular text-secondary">You Saved</span></div>
           </section>
         </div>
 
@@ -180,11 +180,11 @@ export function Home() {
           </section>
           <div className="home__col">
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Given to grid</span><Stat value={DEMO.exported.toFixed(2)} unit="kW" /></div>
+              <div className="home-card__text"><span className="t-14-regular text-secondary">Given to Grid</span><Stat value={DEMO.exported.toFixed(2)} unit="kW" /></div>
               <ArrowRightUpIcon size={24} />
             </section>
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Taken from grid</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
+              <div className="home-card__text"><span className="t-14-regular text-secondary">Taken from Grid</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
               <ArrowLeftDownIcon size={24} />
             </section>
           </div>

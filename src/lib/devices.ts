@@ -9,9 +9,9 @@ export type Tone = 'success' | 'info' | 'warning' | 'error' | 'neutral'
 // Every status a device can show: its pill tone and whether it needs the user's attention (moves the card to the top).
 export const STATUS: Record<string, { tone: Tone; issue?: boolean }> = {
   Working: { tone: 'success' }, Standby: { tone: 'neutral' }, Fault: { tone: 'error', issue: true },
-  Generating: { tone: 'success' }, 'Low sunlight': { tone: 'info' }, 'Not generating (night)': { tone: 'neutral' }, 'Check needed': { tone: 'warning', issue: true },
+  Generating: { tone: 'success' }, 'Low Sunlight': { tone: 'info' }, 'Not Generating (Night)': { tone: 'neutral' }, 'Check Needed': { tone: 'warning', issue: true },
   Charging: { tone: 'success' }, Discharging: { tone: 'info' }, Idle: { tone: 'neutral' }, Low: { tone: 'warning', issue: true },
-  Connected: { tone: 'success' }, 'Weak signal': { tone: 'warning', issue: true }, 'Not connected': { tone: 'error', issue: true },
+  Connected: { tone: 'success' }, 'Weak Signal': { tone: 'warning', issue: true }, 'Not Connected': { tone: 'error', issue: true },
   Offline: { tone: 'neutral', issue: true },
 }
 
@@ -42,14 +42,14 @@ export function backup(capacityKwh: number | null, pct: number | null, loadKw: n
 // Battery controls (controls variation). Applied at once; kept on the plant for the session.
 export type BatteryMode = 'solar' | 'grid' | 'backup'
 export const MODES: { value: BatteryMode; label: string; desc: string }[] = [
-  { value: 'solar', label: 'Solar first', desc: 'Most savings. Your battery runs your evenings.' },
-  { value: 'grid', label: 'Grid first', desc: 'The battery is saved for power cuts only.' },
-  { value: 'backup', label: 'Full backup', desc: 'Kept at 95%. For days with likely power cuts.' },
+  { value: 'solar', label: 'Solar First', desc: 'Most savings. Your battery runs your evenings.' },
+  { value: 'grid', label: 'Grid First', desc: 'The battery is saved for power cuts only.' },
+  { value: 'backup', label: 'Full Backup', desc: 'Kept at 95%. For days with likely power cuts.' },
 ]
 export const FULL_BACKUP_PCT = 95
 export const LOADS = [
-  { id: 'fridge', label: 'Refrigerator', kw: 0.15 }, { id: 'lights', label: 'Lights & fans', kw: 0.35 }, { id: 'wifi', label: 'Wi-Fi, TV & chargers', kw: 0.12 },
-  { id: 'pump', label: 'Water pump', kw: 0.75 }, { id: 'ac', label: 'AC', kw: 1.5 },
+  { id: 'fridge', label: 'Refrigerator', kw: 0.15 }, { id: 'lights', label: 'Lights & Fans', kw: 0.35 }, { id: 'wifi', label: 'Wi-Fi, TV & Chargers', kw: 0.12 },
+  { id: 'pump', label: 'Water Pump', kw: 0.75 }, { id: 'ac', label: 'AC', kw: 1.5 },
 ] as const
 export type LoadId = typeof LOADS[number]['id']
 export type BatterySettings = { mode: BatteryMode; reservePct: number; loads: LoadId[] }
@@ -85,8 +85,8 @@ export type Device = Inverter | Panels | Battery | Logger
 export type Cut = { start: Date; end: Date | null; coveredMin: number | null }
 export const cutMin = (c: Cut, now: Date) => Math.round(((c.end ?? now).getTime() - c.start.getTime()) / 60_000)
 /** Did the battery carry the home through this cut? */
-export const covered = (c: Cut, now: Date): 'Covered' | 'Partly covered' | 'Not covered' | null =>
-  c.coveredMin === null ? null : c.coveredMin >= cutMin(c, now) ? 'Covered' : c.coveredMin > 0 ? 'Partly covered' : 'Not covered'
+export const covered = (c: Cut, now: Date): 'Covered' | 'Partly Covered' | 'Not Covered' | null =>
+  c.coveredMin === null ? null : c.coveredMin >= cutMin(c, now) ? 'Covered' : c.coveredMin > 0 ? 'Partly Covered' : 'Not Covered'
 /** Minutes the battery covered, out of all power-cut minutes. Unreported cuts count toward the total only. */
 export const coverage = (cuts: Cut[], now: Date) => ({
   covered: cuts.reduce((s, c) => s + Math.min(c.coveredMin ?? 0, cutMin(c, now)), 0),
@@ -118,7 +118,7 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
     grid: night ? 'Power cut' : 'Grid on', todayKwh: 14.2 }
 
   const panels: Panels = { kind: 'panels', name: name('panels'), model: 'Mono PERC 540 Wp', count: 10, capacityKwp: 5.4, installedOn,
-    status: offline ? 'Offline' : night ? 'Not generating (night)' : 'Generating', reason: offline ? `Not sending data ${since}` : undefined,
+    status: offline ? 'Offline' : night ? 'Not Generating (Night)' : 'Generating', reason: offline ? `Not sending data ${since}` : undefined,
     powerKw: night || fault ? 0 : 3.2, todayKwh: 14.2,
     groups: [
       { name: 'Group A', panels: 5, kw: night ? 0 : 1.7, v: night ? 0 : 205, a: night ? 0 : 8.3 },
@@ -135,7 +135,7 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
       { start: at(now, 14, 0, 9), end: at(now, 14, 20, 9), coveredMin: 0 }] }
 
   const logger: Logger = { kind: 'logger', name: name('logger'), model: 'Wi-Fi Data Logger', serial: plant?.datalogger ?? 'SXDL2026A1B2C3D4E5F6', firmware: '2.4.1',
-    status: offline ? 'Not connected' : 'Connected', reason: offline ? `Not sending data ${since}` : undefined,
+    status: offline ? 'Not Connected' : 'Connected', reason: offline ? `Not sending data ${since}` : undefined,
     lastData: updated, type: 'Wi-Fi', signal: offline ? null : 'Strong', ssid: plant?.ssid ?? null, failed: failed ? 'connection' : undefined }
 
   const list: Device[] = [inverter, panels, ...(plant?.battery ? [battery] : []), logger]

@@ -129,8 +129,8 @@ export function PowerCutHistory() {
             const when = c.end ? `${day(c.start)}, ${clock(c.start)} – ${clock(c.end)}` : day(c.start)
             return <MenuItem key={c.start.getTime()} label={c.end ? hm(cutMin(c, data.now)) : `Ongoing since ${clock(c.start)}`}
               subtext={when}
-              badge={<Badge tone={cov === 'Covered' ? 'success' : cov === 'Partly covered' ? 'warning' : cov ? 'error' : 'neutral'} showIcon={false}>{cov === 'Partly covered' ? `${hm(c.coveredMin!)} covered` : cov ?? 'Not available'}</Badge>} />
-          }) : <MenuItem label="No recent power cuts" />}
+              badge={<Badge tone={cov === 'Covered' ? 'success' : cov === 'Partly Covered' ? 'warning' : cov ? 'error' : 'neutral'} showIcon={false}>{cov === 'Partly Covered' ? `${hm(c.coveredMin!)} Covered` : cov ?? 'Not available'}</Badge>} />
+          }) : <MenuItem label="No Recent Power Cuts" />}
         </Section>
       </div>
     </div>

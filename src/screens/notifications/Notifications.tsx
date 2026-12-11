@@ -61,7 +61,7 @@ export function Notifications() {
       {s.notices.length === 0 ? (
         <div className="notif-empty">
           <img src={bell} alt="" />
-          <p className="t-19-medium text-secondary">No notifications yet</p>
+          <p className="t-19-medium text-secondary">No Notifications Yet</p>
         </div>
       ) : (
         <div className="screen__body notif">

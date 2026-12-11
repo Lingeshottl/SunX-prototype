@@ -62,7 +62,7 @@ export function DevFab() {
           <div className="dev-fab__seg">
             {session.user.emailVerified && <button className="dev-fab__opt t-12-medium" onClick={() => demo({ emailVerified: false })}>Unverify Email</button>}
             <button className="dev-fab__opt t-12-medium" onClick={() => { const at = Math.min(...session.notices.map((n) => n.at), Date.now());
-              session.update({ notices: [...session.notices, ...Array.from({ length: 25 }, (_, i) => ({ id: at - i - 1, type: 'info' as const, title: `Daily generation report ${i + 1}`, body: 'Your plant generated 18.4 kWh yesterday.', at: at - (i + 1) * 86_400_000, read: true }))] }); setOpen(false) }}>Add 25 Notices</button>
+              session.update({ notices: [...session.notices, ...Array.from({ length: 25 }, (_, i) => ({ id: at - i - 1, type: 'info' as const, title: `Daily Generation Report ${i + 1}`, body: 'Your plant generated 18.4 kWh yesterday.', at: at - (i + 1) * 86_400_000, read: true }))] }); setOpen(false) }}>Add 25 Notices</button>
             {pending.length > 0 && <>
               <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => ({ ...m, accepted: true })) })) })}>Accept Invites</button>
               <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => (m.accepted ? m : { ...m, sentAt: Date.now() - INVITE_DAYS * 86_400_000 })) })) })}>Expire Invites</button>
