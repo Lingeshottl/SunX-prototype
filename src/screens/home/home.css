@@ -69,7 +69,7 @@
 .stat { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--gap-4); white-space: nowrap; } /* on a narrow phone the unit drops under the value instead of overflowing */
 .stat > :nth-child(2) { padding-bottom: 2px; }
 .home__row { display: flex; gap: var(--gap-8); }
-.home__row > * { flex: 1; min-width: 0; }
+.home__row > * { flex: 1 1 50%; min-width: 0; } /* a 50% basis, not 0: with 0 a padded card gets its padding on top of its half */
 .home__col { display: flex; flex-direction: column; gap: var(--gap-8); min-width: 136px; } /* room for "19.22 kW"; the battery card gives way first */
 
 .home-gen { gap: 24px; }
@@ -79,13 +79,24 @@
 
 .home-tile { gap: 38px; } /* Figma: 24px icon, value block at y=62 */
 
-.home-battery { flex: 0 1 180px; /* Figma width; shrinks on narrow phones */ align-items: center; justify-content: space-between; gap: 15px; text-align: center; }
+.home-battery { /* equal halves, like the row above (Figma's 180px at 412px wide) */ align-items: center; justify-content: space-between; gap: 15px; text-align: center; }
 .home-battery__ring { position: relative; width: 100%; max-width: 140px; aspect-ratio: 1; }
 .home-battery__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .home-battery__center > svg { margin-bottom: 8px; }
 .home-flow { position: relative; }
 .home-flow > svg { position: absolute; top: 20px; right: 20px; } /* in the corner, so the value gets the card's full width */
 .home__col .home-flow { flex: 1; }
+.home-flow .home-card__text > span:first-child { padding-right: 28px; } /* label wraps before it reaches the corner icon */
+/* Narrow phones (row under ~330px, e.g. 320–360px screens): tighter padding and a smaller ring centre so nothing collides. */
+.home__row { container-type: inline-size; }
+@container (max-width: 330px) {
+  .home__row .home-card { padding: 14px; }
+  .home-flow > svg { top: 14px; right: 14px; }
+  .home-battery { gap: 10px; }
+  .home-battery__center > svg { width: 20px !important; height: 20px !important; margin-bottom: 2px; }
+  .home-battery__center .t-23-semibold { font-size: 19px; line-height: 24px; }
+  .home-battery__center .t-14-regular { font-size: 12px; line-height: 16px; }
+}
 
 /* ---- Goal bar (Figma 1931:29675) ---- */
 .goal { display: flex; flex-direction: column; }

@@ -13,7 +13,7 @@ import { haptic } from '../../lib/haptics'
 import { rangeErrors } from '../../lib/date'
 import { breakdown, energyFor, gridCost, periodRange, savings, startOfDay, step, type Period, type Series } from '../../lib/energy'
 import { rateOf } from '../../lib/tariff'
-import { EnergyBars, ORDER, PowerLines, SERIES, SeriesCards, StackedShare, bucketReadout, cardText, clock, readingFlows, totalsReadout, type Readout } from './charts'
+import { EnergyBars, ORDER, PowerLines, SERIES, SeriesCards, StackedShare, bucketReadout, clock, readingFlows, totalsReadout, type Readout } from './charts'
 import { ChartFullscreen } from './ChartFullscreen'
 import { DeviceSplit } from './DeviceSplit'
 import '../onboarding/onboarding.css'
@@ -79,7 +79,6 @@ export function Energy() {
     const k = sc.width / scr.offsetWidth || 1 // undo the phone frame's fit-to-window scale
     setFs({ x: (b.left + b.width / 2 - sc.left) / k, y: (b.top + b.height / 2 - sc.top) / k }) // grow out of the expand button
   }
-  const readoutLine = keys.filter((k) => shown.has(k)).map((k) => { const c = cardText(k, readout); return <span key={k}><i style={{ background: SERIES[k].color }} />{SERIES[k].label} <b>{c.value}</b></span> })
 
   return (
     <div className="screen energy">
@@ -143,7 +142,6 @@ export function Energy() {
 
       {fs && <ChartFullscreen origin={fs} onClosed={() => { setFs(null); expandBtn.current?.focus() }}
         controls={<div className="chart-fs__controls">{controls}</div>}
-        readout={<>{readoutLine}<span className="text-secondary chart-fs__at">{readout.kind === 'total' ? range.label : readout.at}</span></>}
         toggles={<SeriesCards compact keys={keys} on={shown} onToggle={toggle} readout={readout} />}
         chart={(h) => <div key={range.label} className="energy__plot">{chartFor(h, true)}</div>} />}
     </div>

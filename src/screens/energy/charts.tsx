@@ -65,10 +65,10 @@ export function SeriesCards({ keys, on, onToggle, readout, compact }: { keys: Se
               <span className="checkbox__box" data-checked={pressed || undefined} aria-hidden><CheckIcon /></span>
               <span className="series-card__label t-12-regular">{s.label}</span>
             </span>
-            {!compact && <span className="series-card__value">
+            <span className="series-card__value">
               <span className="t-17-semibold">{t.value.slice(0, t.value.lastIndexOf(' '))}</span>
               <span className="series-card__unit t-10-regular text-secondary">{t.value.slice(t.value.lastIndexOf(' ') + 1)}</span>
-            </span>}
+            </span>
           </button>
         )
       })}

@@ -39,7 +39,7 @@
 .series-card {
   flex: 0 0 150px; min-height: 80px; scroll-snap-align: start;
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; text-align: left; color: var(--texts-primary);
-  background: linear-gradient(var(--tint) 1.2%, color-mix(in srgb, var(--tint) 50%, var(--bg-surface)) 27%, color-mix(in srgb, var(--tint) 20%, var(--bg-surface)) 65%, var(--bg-surface) 99%); /* Figma stops: tint → 50% → 20% → surface */
+  background: linear-gradient(var(--tint-dir, 180deg), var(--tint) 1.2%, color-mix(in srgb, var(--tint) 50%, var(--bg-surface)) 27%, color-mix(in srgb, var(--tint) 20%, var(--bg-surface)) 65%, var(--bg-surface) 99%); /* Figma stops: tint → 50% → 20% → surface */
   transition: transform 160ms var(--ease-out);
 }
 .series-card:active { transform: scale(0.98); }
@@ -49,7 +49,7 @@
 .series-card .checkbox__box[data-checked] { background: var(--series); border-color: var(--series); } /* the tab's own line colour */
 .series-card__value { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; } /* unit sits on the number's baseline */
 .series-cards--compact { flex-direction: column; margin: 0; border-radius: 12px; overflow: clip; }
-.series-cards--compact .series-card { flex: 0 0 auto; min-height: 44px; padding: 12px; justify-content: center; }
+.series-cards--compact .series-card { flex: 0 0 auto; min-height: 44px; padding: 12px; justify-content: center; gap: 4px; }
 
 /* Charts */
 .chart { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -96,7 +96,7 @@
 
 /* Full screen chart: grows out of the expand button; laid out landscape (rotated in a portrait host). */
 .chart-fs {
-  position: absolute; inset: 0; z-index: 30; overflow: hidden; background: var(--bg-page);
+  position: absolute; inset: 0; z-index: 30; overflow: hidden; background: var(--bg-surface); /* same surface as the portrait chart card */
   transition: opacity 250ms var(--ease-out), scale 250ms var(--ease-out);
   @starting-style { opacity: 0; scale: 0.96; }
 }
@@ -104,13 +104,12 @@
 .chart-fs__frame { position: absolute; top: 0; left: 0; transform-origin: top left; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; box-sizing: border-box; }
 .chart-fs__top { display: flex; align-items: center; gap: 12px; }
 .chart-fs__controls { flex: 1; min-width: 0; display: grid; grid-template-columns: 3fr 2fr; gap: 8px; align-items: center; }
-.chart-fs__readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 20px; color: var(--texts-primary); }
-.chart-fs__readout > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.chart-fs__readout i { width: 8px; height: 8px; border-radius: 2px; }
-.chart-fs__readout b { font-weight: var(--font-weight-semibold); min-width: 7ch; }
-.chart-fs__at { margin-left: auto; }
 .chart-fs__body { flex: 1; min-height: 0; display: flex; gap: 12px; }
-.chart-fs__toggles { width: 120px; flex-shrink: 0; overflow-y: auto; }
+.chart-fs__frame { padding-top: calc(12px + var(--safe-top)); padding-bottom: calc(12px + var(--safe-bottom)); } /* clear the status bar and gesture bar */
+.chart-fs__frame[data-rotated] { --tint-dir: 90deg; padding: 12px calc(16px + var(--safe-bottom)) 12px calc(16px + var(--safe-top)); } /* frame turned 90° clockwise: local left→right reads top→bottom on screen, so the status bar sits on the local left */
+.chart-fs__toggles { width: 148px; flex-shrink: 0; display: flex; overflow-y: auto; }
+.chart-fs__toggles .series-cards { flex: 1; }
+.chart-fs__toggles .series-card { flex: 1 1 0; } /* one joined strip; the cards share the column's height */
 .chart-fs__plot { flex: 1; min-width: 0; min-height: 0; }
 @media (prefers-reduced-motion: reduce) {
   .chart-fs, .chart-fs[data-closing] { scale: none; @starting-style { scale: none; } }

@@ -9,9 +9,9 @@ import { useSize } from './charts'
  * out landscape by rotating it 90° while the host is portrait; the rotation is applied before first paint, never tweened.
  * Back (hardware or browser) closes it: opening pushes a history entry, ✕ and Esc go back through it.
  */
-export function ChartFullscreen({ origin, onClosed, controls, readout, toggles, chart }: {
+export function ChartFullscreen({ origin, onClosed, controls, toggles, chart }: {
   origin: { x: number; y: number }; onClosed: () => void
-  controls: ReactNode; readout: ReactNode; toggles: ReactNode; chart: (height: number) => ReactNode
+  controls: ReactNode; toggles: ReactNode; chart: (height: number) => ReactNode
 }) {
   const host = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -61,13 +61,13 @@ export function ChartFullscreen({ origin, onClosed, controls, readout, toggles, 
       }}>
       {size && (
         <div ref={frame} className="chart-fs__frame" role="dialog" aria-modal="true" aria-label="Energy chart, full screen"
-          style={{ width: size.width, height: size.height, transform: rotate ? `translateX(${hostSize!.w}px) rotate(90deg)` : undefined }}>
+          data-rotated={rotate || undefined} style={{ width: size.width, height: size.height, transform: rotate ? `translateX(${hostSize!.w}px) rotate(90deg)` : undefined }}>
           <div className="chart-fs__top">
             {controls}
             <button ref={closeBtn} type="button" className="header__action" data-filled aria-label="Close full screen" onClick={close}><CloseIcon /></button>
           </div>
-          <div className="chart-fs__readout t-12-medium" aria-live="polite">{readout}</div>
           <div className="chart-fs__body">
+            {/* Left column carries everything, like portrait: each series' checkbox and value, filling the height. */}
             <div className="chart-fs__toggles">{toggles}</div>
             <div ref={plotRef} className="chart-fs__plot">{plot.height > 0 && chart(plot.height)}</div>
           </div>
