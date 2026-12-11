@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { HamburgerMenuIcon, AddCircleIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
@@ -11,6 +11,8 @@ import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
+import { MonthDial } from './MonthDial'
+import { energyFor, INSTALLED, periodRange } from '../../lib/energy'
 import lumiOutline from '../../assets/lumi-header-outline.svg'
 import goalFlag from '../../assets/goal-flag.svg'
 import sprout from '../../assets/sprout.png'
@@ -19,7 +21,17 @@ import '../addplant/addplant.css'
 import './home.css'
 
 // shortcut: demo figures from Figma 1931:29614; swap for plant data once there is a backend.
-const DEMO = { generated: 25.34, goal: 50, used: 2.76, saved: 223.9, battery: 70, backupHours: 10.5, exported: 19.22, purchased: 1.7, month: 'November 2026', monthKwh: 500, trees: 45, co2: 50.5 }
+const DEMO = { generated: 25.34, goal: 50, used: 2.76, saved: 223.9, battery: 70, backupHours: 10.5, exported: 19.22, purchased: 1.7 }
+// Demo equivalences (500 kWh ≈ 45 trees planted, 50.5 kg CO2 avoided).
+const TREES_PER_KWH = 45 / 500
+const CO2_PER_KWH = 50.5 / 500
+const MONTH_LONG = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' })
+// Every month since the plant was installed, oldest first.
+const MONTHS = (() => {
+  const now = new Date(), out: Date[] = []
+  for (let d = new Date(INSTALLED.getFullYear(), INSTALLED.getMonth(), 1); d <= now; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push(d)
+  return out
+})()
 
 // Figma "Home Icon" for LumiAI: radial-gradient core + gradient arcs.
 const LumiIcon = () => <span className="lumi-icon"><img src={lumiOutline} alt="" /></span>
@@ -99,6 +111,11 @@ export function Home() {
   const [adding, setAdding] = useState(false)
   const [picking, setPicking] = useState(false)
   const { list, current } = usePlants()
+  const [monthIdx, setMonthIdx] = useState(MONTHS.length - 1)
+  const own = s.user?.current?.startsWith('own:') ? Number(s.user.current.slice(4)) : 0 // same plant lookup as Energy
+  const battery = !s.user?.current?.startsWith('guest:') && !!s.user?.plants?.[own]?.battery
+  const monthKwh = useMemo(() => Math.round(energyFor(periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [monthIdx, battery])
+  const thisMonth = monthIdx === MONTHS.length - 1
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
   const user = s.user
   if (!user) return <Navigate to="/sign-in" replace />
@@ -131,7 +148,7 @@ export function Home() {
           <div className="home-gen__head">
             <div className="home-card__text">
               <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
-              <span className="t-17-regular text-secondary">Generated</span>
+              <span className="t-17-regular text-secondary">Solar made</span>
             </div>
             <SunSolarIcon />
           </div>
@@ -141,11 +158,11 @@ export function Home() {
         <div className="home__row">
           <section className="home-card home-tile">
             <Home2Icon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.used.toFixed(2)} unit="kW" /><span className="t-14-regular text-secondary">Used</span></div>
+            <div className="home-card__text"><Stat value={DEMO.used.toFixed(2)} unit="kW" /><span className="t-14-regular text-secondary">Home used</span></div>
           </section>
           <section className="home-card home-tile">
             <PiggyBankIcon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.saved.toFixed(2)} unit="INR" /><span className="t-14-regular text-secondary">Saved</span></div>
+            <div className="home-card__text"><Stat value={DEMO.saved.toFixed(2)} unit="INR" /><span className="t-14-regular text-secondary">You saved</span></div>
           </section>
         </div>
 
@@ -163,11 +180,11 @@ export function Home() {
           </section>
           <div className="home__col">
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Exported</span><Stat value={DEMO.exported.toFixed(2)} unit="kW" /></div>
+              <div className="home-card__text"><span className="t-14-regular text-secondary">Given to grid</span><Stat value={DEMO.exported.toFixed(2)} unit="kW" /></div>
               <ArrowRightUpIcon size={24} />
             </section>
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Imported</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
+              <div className="home-card__text"><span className="t-14-regular text-secondary">Taken from grid</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
               <ArrowLeftDownIcon size={24} />
             </section>
           </div>
@@ -177,20 +194,21 @@ export function Home() {
           <img className="home-impact__sprout" src={sprout} alt="" />
           <div className="home-impact__hill" aria-hidden />
           <div className="home-impact__content">
-            <p className="t-19-medium">Your plant generated {DEMO.monthKwh} kWh of energy in {DEMO.month} which is equivalent to…</p>
+            <p className="t-19-medium">Your plant generated {monthKwh.toLocaleString('en-IN')} kWh of energy {thisMonth ? 'so far this month' : `in ${MONTH_LONG.format(MONTHS[monthIdx])}`}, which is equivalent to…</p>
             <div className="home-impact__stats">
               <div className="impact impact--trees">
                 <span className="impact__icon"><TreeIcon size={24} /></span>
-                <Stat value={String(DEMO.trees)} size="t-23-semibold" />
+                <Stat value={String(Math.round(monthKwh * TREES_PER_KWH))} size="t-23-semibold" />
                 <span className="t-14-regular text-secondary">Trees Planted</span>
               </div>
               <div className="impact impact--co2">
                 <span className="impact__icon"><WindIcon size={24} /></span>
-                <Stat value={String(DEMO.co2)} unit="kg" size="t-23-semibold" />
+                <Stat value={(monthKwh * CO2_PER_KWH).toFixed(1)} unit="kg" size="t-23-semibold" />
                 <span className="t-14-regular text-secondary">CO2 Reduced</span>
               </div>
             </div>
           </div>
+          <MonthDial months={MONTHS} value={monthIdx} onChange={setMonthIdx} />
         </section>
       </div>
       </div>

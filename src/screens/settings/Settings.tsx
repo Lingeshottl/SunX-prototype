@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { BellIcon, MonitorIcon, MoonIcon, PaletteIcon, SmartphoneVibrationIcon, SunIcon, TranslateIcon, UserCircleIcon, VolumeLoudIcon } from '@solar-icons/react/linear'
+import { BellIcon, MonitorIcon, MoonIcon, PaletteIcon, SmartphoneVibrationIcon, SunIcon, TranslateIcon, UserCircleIcon, VolumeLoudIcon, WidgetAddIcon } from '@solar-icons/react/linear'
 import { MenuItem, MenuList } from '../../components/Display'
 import { Toggle } from '../../components/Controls'
 import { Button } from '../../components/Button'
@@ -9,6 +9,7 @@ import { useSession, type Prefs } from '../../app/session'
 import { useTheme, type ThemePref } from '../../app/theme'
 import { setHapticsEnabled } from '../../lib/haptics'
 import { OptionSheet } from './OptionSheet'
+import { WidgetSheet } from './WidgetSheet'
 
 const LANGS: { id: Prefs['language']; label: string }[] = [{ id: 'en', label: 'English' }, { id: 'hi', label: 'Hindi - हिंदी' }]
 const THEMES: { id: ThemePref; label: string; icon: typeof SunIcon }[] = [
@@ -22,7 +23,7 @@ export function SettingsMenu() {
   const toast = useToast()
   const s = useSession()
   const theme = useTheme()
-  const [sheet, setSheet] = useState<'language' | 'appearance' | null>(null)
+  const [sheet, setSheet] = useState<'language' | 'appearance' | 'widget' | null>(null)
   const [lang, setLang] = useState(s.prefs.language)
   const setPref = (p: Partial<Prefs>) => s.update({ prefs: { ...s.prefs, ...p } })
 
@@ -45,6 +46,7 @@ export function SettingsMenu() {
           {/* shortcut: the app plays no sounds yet, so this only stores the choice. */}
           <MenuItem icon={VolumeLoudIcon} label="App Sound"
             trailing={<Toggle hideLabel label="App Sound" checked={s.prefs.sound} onChange={(v) => setPref({ sound: v })} />} />
+          <MenuItem icon={WidgetAddIcon} label="Home Screen Widget" onClick={() => setSheet('widget')} />
         </MenuList>
 
       <OptionSheet open={sheet === 'language'} onClose={() => setSheet(null)} title="Select Language"
@@ -52,6 +54,7 @@ export function SettingsMenu() {
       {/* No Save in Figma: appearance applies on tap and the sheet stays open so the change can be seen. */}
       <OptionSheet open={sheet === 'appearance'} onClose={() => setSheet(null)} title="Select Appearance"
         options={THEMES} value={theme.pref} onPick={(p) => theme.setPref(p)} />
+      <WidgetSheet open={sheet === 'widget'} onClose={() => setSheet(null)} />
     </>
   )
 }

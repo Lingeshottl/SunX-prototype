@@ -10,10 +10,13 @@ import './dev-fab.css'
 const PAGES: [group: string, pages: [path: string, label: string][]][] = [
   ['Onboarding', [['/', 'Splash'], ['/sign-in', 'Sign In'], ['/verify', 'Verify Code'], ['/register', 'Register'], ['/verify-email', 'Verify Email']]],
   ['Home', [['/home', 'Home'], ['/home?goal=reached', 'Goal Reached'], ['/energy', 'Energy'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification Settings']]],
+  ['Devices', [['/devices', 'Devices'], ['/devices/inverter', 'Inverter'], ['/devices/panels', 'Solar Panels'], ['/devices/battery', 'Battery'], ['/devices/logger', 'Data Logger'], ['/devices/battery/info', 'Battery Info'], ['/devices/battery?variant=controls', 'Battery (Controls)'], ['/devices/battery/power-cuts', 'Power Cut History'],
+    ['/devices/panels?state=night', 'Night (No Flow)'], ['/devices?state=fault', 'Inverter Fault'], ['/devices?state=offline', 'Plant Offline'], ['/devices?state=phone-offline', 'Phone Offline'],
+    ['/devices/battery?state=section-failed', 'Section Failed'], ['/devices?state=loading', 'Loading']]],
   ['Profile', [['/profile', 'Profile'], ['/account', 'Account'], ['/account/mobile', 'Change Mobile'],
     ['/account/email', 'Change Email'], ['/account/verify', 'Verify Change'], ['/account/delete', 'Delete Account'], ['/family', 'Family Sharing'], ['/family/invite', 'Invite Member']]],
   ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & Conditions'],
-    ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ Answer']]],
+    ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ Answer'], ['/service-history', 'Service History']]],
   ['Add Plant', [['/add/inverter', 'Scan Inverter'], ['/add/datalogger', 'Scan Datalogger'], ['/add/wifi', 'Wi-Fi Setup'],
     ['/add/wifi/password', 'Wi-Fi Password'], ['/add/wifi/other', 'Add Other Network'], ['/add/wifi/scan', 'Scan Wi-Fi']]],
   ['Dev', [['/kit', 'Component Kit']]],
@@ -44,8 +47,8 @@ export function PageJump() {
       patch.user = user
       if (!s.users.includes(user)) patch.users = [...s.users, user]
     }
-    if ((path.startsWith('/family') || path.startsWith('/home') || path === '/energy') && !user.plants?.length) patch.user = { ...user, plants: [
-      { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home', battery: true, tariff: 'BESCOM Domestic' },
+    if ((path.startsWith('/family') || path.startsWith('/home') || path === '/energy' || path.startsWith('/devices') || path === '/service-history') &&!user.plants?.length) patch.user = { ...user, plants: [
+      { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home', battery: true, tariff: { source: 'table', state: 'Karnataka', discom: 'BESCOM', category: 'Domestic', slab: 'Above 100 units', tou: 'None' } },
       { model: DEMO_MODEL, inverter: '34GHIJKL789012', datalogger: 'SXDL2026G7H8J9K0L1M2', ssid: 'Farm Wifi', name: 'Farm House' }], guestOf: [{ name: "Mom's Home", owner: 'Lakshmi Mehta' }] }
     if (path === '/family/invite') path += '?plant=0'
     if (path === '/account/verify') patch.change = { to: { kind: 'email', value: user.email }, steps: 1 }

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { MaximizeIcon, SettingsIcon } from '@solar-icons/react/linear'
-import { Header } from '../../components/Display'
+import { HeaderAction } from '../../components/Display'
+import { PlantHeader } from '../../components/PlantSheet'
 import { Button } from '../../components/Button'
 import { SegmentedControl, SplitButton } from '../../components/Controls'
 import { BottomNav } from '../../components/BottomNav'
@@ -11,6 +12,7 @@ import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { rangeErrors } from '../../lib/date'
 import { breakdown, energyFor, gridCost, periodRange, savings, startOfDay, step, type Period, type Series } from '../../lib/energy'
+import { rateOf } from '../../lib/tariff'
 import { EnergyBars, ORDER, PowerLines, SERIES, SeriesCards, StackedShare, bucketReadout, cardText, clock, readingFlows, totalsReadout, type Readout } from './charts'
 import { ChartFullscreen } from './ChartFullscreen'
 import { DeviceSplit } from './DeviceSplit'
@@ -25,6 +27,7 @@ const PERIODS: { value: Period; label: string }[] = [
 /** Energy (Figma 1931:29455 + spec §3–§6): period totals, the power/energy chart, where the energy went, savings. */
 export function Energy() {
   const toast = useToast()
+  const nav = useNavigate()
   const s = useSession()
   const [period, setPeriod] = useState<Period>('day')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
@@ -47,8 +50,9 @@ export function Energy() {
 
   const t = data.totals
   const b = breakdown(t)
-  const saved = savings(t, plant?.tariff)
-  const cost = gridCost(t, plant?.tariff)
+  const rate = rateOf(plant?.tariff)
+  const saved = savings(t, rate)
+  const cost = gridCost(t, rate)
   const keys = ORDER.filter((k) => battery || k !== 'battery')
   const shown = new Set([...on].filter((k) => keys.includes(k)))
   const toggle = (k: Series) => setOn((cur) => { const n = new Set([...cur].filter((x) => keys.includes(x))); if (n.has(k)) { if (n.size === 1) return cur; n.delete(k) } else n.add(k); return n }) // last one stays on, even on rapid taps
@@ -79,7 +83,7 @@ export function Energy() {
 
   return (
     <div className="screen energy">
-      <Header center title="Energy" actions={[{ icon: SettingsIcon, label: 'Energy settings', onClick: () => toast({ tone: 'info', message: 'Energy settings are coming soon' }) }]} />
+      <PlantHeader actions={<HeaderAction filled icon={SettingsIcon} label="Energy settings" onClick={() => toast({ tone: 'info', message: 'Energy settings are coming soon' })} />} />
       <div className="screen__body energy__body">
         <div className="energy__filters">{controls}</div>
 
@@ -125,7 +129,7 @@ export function Energy() {
           <section className="home-card energy__savings" aria-labelledby="energy-savings">
             <h2 id="energy-savings" className="t-17-semibold">Add Your Tariff to See Savings</h2>
             <p className="t-14-regular text-secondary">We use your electricity tariff to estimate what your solar saves you.</p>
-            <Button variant="tertiary" size={40} onClick={() => toast({ tone: 'info', message: 'Tariff settings are coming soon' })}>Add Tariff</Button>
+            <Button variant="tertiary" size={40} onClick={() => nav('/devices/tariff')}>Add Tariff</Button>
           </section>
         )}
       </div>

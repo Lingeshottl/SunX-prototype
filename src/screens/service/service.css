@@ -1,0 +1,9 @@
+/* Service History: dropdown filters over Notifications' edge-to-edge group cards. Rows are read-only (no press state). */
+.svc__filters { display: flex; gap: var(--gap-8); padding: 0 var(--padding-x-16); }
+.svc__filters > .select { flex: 1 1 0; min-width: 0; }
+.svc__row { padding-top: 16px; padding-bottom: 16px; }
+.svc__row:active { background: var(--bg-surface); }
+.svc__row .badge { align-self: flex-start; }
+.svc__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-8); }
+.svc__head time { flex-shrink: 0; }
+.svc__empty { padding: 40px var(--padding-x-16); text-align: center; }

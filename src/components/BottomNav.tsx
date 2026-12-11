@@ -24,11 +24,10 @@ const orb: Shader = {
   },
 }
 
-// shortcut: the System screen is not built yet; its tab shows a toast until it exists.
 const TABS = [
   { label: 'Home', icon: HomeIcon, path: '/home' },
   { label: 'Energy', icon: BoltIcon, path: '/energy' },
-  { label: 'System', icon: BatteryChargeIcon, path: '/system' },
+  { label: 'Devices', icon: BatteryChargeIcon, path: '/devices' },
 ] as const
 
 /** Floating bottom navigation (Figma 1931:29505): three tabs in a pill, plus the LumiAI orb. */
@@ -36,10 +35,9 @@ export function BottomNav() {
   const nav = useNavigate()
   const { pathname } = useLocation()
   const toast = useToast()
-  const go = (path: string, label: string) => {
+  const go = (path: string) => {
     haptic('tap')
-    if (path !== '/system') nav(path, { replace: true })
-    else toast({ tone: 'info', message: `${label} is coming soon` })
+    nav(path, { replace: true })
   }
   return (<>
     <div className="bottom-nav__veil" aria-hidden />
@@ -48,7 +46,7 @@ export function BottomNav() {
         {TABS.map(({ label, icon: I, path }) => {
           const on = pathname === path
           return (
-            <button key={path} type="button" className={`bottom-nav__tab ${on ? 't-14-semibold' : 't-14-medium'}`} aria-current={on ? 'page' : undefined} onClick={() => go(path, label)}>
+            <button key={path} type="button" className={`bottom-nav__tab ${on ? 't-14-semibold' : 't-14-medium'}`} aria-current={on ? 'page' : undefined} onClick={() => go(path)}>
               <I />{label}
             </button>
           )

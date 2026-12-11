@@ -1,5 +1,7 @@
 // Add plant (Figma "Add plant" section). Scanning is simulated: these demo values stand in for a real QR read.
 import type { Invite } from './family'
+import type { BatterySettings, DeviceKind } from './devices'
+import type { Tariff } from './tariff'
 
 export type Device = 'inverter' | 'datalogger'
 export const SERIAL_LENGTH: Record<Device, number> = { inverter: 14, datalogger: 20 }
@@ -9,7 +11,9 @@ export const DEMO_MODEL = 'Solarverter Pro Eco'
 export const WIFI_MIN = 8 // WPA2 minimum
 
 // Sharing is per plant and view-only; `family` holds this plant's invites. `name` is optional until plants can be renamed.
-export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; name?: string; family?: Invite[]; battery?: boolean; tariff?: string }
+export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; name?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
+  deviceNames?: Partial<Record<DeviceKind, string>> // custom names, e.g. "Rooftop inverter"
+  batterySettings?: BatterySettings }
 
 export const cleanSerial = (v: string) => v.replace(/\s+/g, '').toUpperCase()
 

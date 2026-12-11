@@ -1,0 +1,147 @@
+// Devices page (spec "Device page"). No backend: `demoDevices` builds plausible readings; `null` always means "the device didn't send it".
+import { DEMO_MODEL, type Plant } from './plant'
+
+export type DeviceKind = 'inverter' | 'panels' | 'battery' | 'logger'
+export const KINDS: DeviceKind[] = ['inverter', 'panels', 'battery', 'logger']
+export const DEFAULT_NAME: Record<DeviceKind, string> = { inverter: 'Inverter', panels: 'Solar Panels', battery: 'Battery', logger: 'Data Logger' }
+
+export type Tone = 'success' | 'info' | 'warning' | 'error' | 'neutral'
+// Every status a device can show: its pill tone and whether it needs the user's attention (moves the card to the top).
+export const STATUS: Record<string, { tone: Tone; issue?: boolean }> = {
+  Working: { tone: 'success' }, Standby: { tone: 'neutral' }, Fault: { tone: 'error', issue: true },
+  Generating: { tone: 'success' }, 'Low sunlight': { tone: 'info' }, 'Not generating (night)': { tone: 'neutral' }, 'Check needed': { tone: 'warning', issue: true },
+  Charging: { tone: 'success' }, Discharging: { tone: 'info' }, Idle: { tone: 'neutral' }, Low: { tone: 'warning', issue: true },
+  Connected: { tone: 'success' }, 'Weak signal': { tone: 'warning', issue: true }, 'Not connected': { tone: 'error', issue: true },
+  Offline: { tone: 'neutral', issue: true },
+}
+
+/** "3.2 kW", or "Not available" when the device didn't report it. Never 0 in place of a missing value. */
+export const na = (v: number | string | null | undefined, unit = '', digits = 1) =>
+  v === null || v === undefined || v === '' ? 'Not available'
+    : typeof v === 'number' ? `${v.toFixed(digits)}${unit ? ` ${unit}` : ''}` : v
+
+export const clock = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()
+export const day = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+export const ago = (d: Date, now: Date) => { const m = Math.round((now.getTime() - d.getTime()) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago` }
+
+// shortcut: assumed lowest charge the battery runs down to in a power cut; replace with the model's real cut-off when known.
+export const FLOOR_PCT = 10
+
+/**
+ * How long the battery could run the home if the grid went off now: `time` ("~5h 30m", nearest 5 min), or a plain `note` when it can't say.
+ * A power cut may use the reserve (that's what it's kept for), so only the floor is held back.
+ */
+export function backup(capacityKwh: number | null, pct: number | null, loadKw: number | null): { time: string } | { note: string } {
+  if (!loadKw) return { note: "Can't estimate while nothing is running." }
+  if (capacityKwh === null || pct === null) return { note: 'Not available' }
+  if (pct <= FLOOR_PCT) return { note: 'The battery is nearly empty.' }
+  const min = Math.max(5, Math.round((pct - FLOOR_PCT) / 100 * capacityKwh / loadKw * 12) * 5), h = Math.floor(min / 60), m = min % 60
+  return { time: h ? `~${h}h${m ? ` ${m}m` : ''}` : `~${m}m` }
+}
+
+// Battery controls (controls variation). Applied at once; kept on the plant for the session.
+export type BatteryMode = 'solar' | 'grid' | 'backup'
+export const MODES: { value: BatteryMode; label: string; desc: string }[] = [
+  { value: 'solar', label: 'Solar first', desc: 'Most savings. Your battery runs your evenings.' },
+  { value: 'grid', label: 'Grid first', desc: 'The battery is saved for power cuts only.' },
+  { value: 'backup', label: 'Full backup', desc: 'Kept at 95%. For days with likely power cuts.' },
+]
+export const FULL_BACKUP_PCT = 95
+export const LOADS = [
+  { id: 'fridge', label: 'Refrigerator', kw: 0.15 }, { id: 'lights', label: 'Lights & fans', kw: 0.35 }, { id: 'wifi', label: 'Wi-Fi, TV & chargers', kw: 0.12 },
+  { id: 'pump', label: 'Water pump', kw: 0.75 }, { id: 'ac', label: 'AC', kw: 1.5 },
+] as const
+export type LoadId = typeof LOADS[number]['id']
+export type BatterySettings = { mode: BatteryMode; reservePct: number; loads: LoadId[] }
+export const DEFAULT_SETTINGS: BatterySettings = { mode: 'solar', reservePct: 20, loads: ['fridge', 'lights', 'wifi'] }
+/** Power the chosen loads draw together. */
+export const loadKw = (ids: readonly LoadId[]) => Math.round(LOADS.filter((l) => ids.includes(l.id)).reduce((s, l) => s + l.kw, 0) * 100) / 100
+/** The reserve that applies: Full backup holds the battery at 95% whatever the slider says. */
+export const reserveFor = (s: BatterySettings) => (s.mode === 'backup' ? FULL_BACKUP_PCT : s.reservePct)
+
+/** Seconds for one dot to cross the hero line: more power is faster, kept within a calm 1.2–2.6 s. */
+export const flowSeconds = (kw: number) => Math.min(2.6, Math.max(1.2, 2.6 - kw * 0.3))
+
+export const duration = (from: Date, to: Date) => {
+  const m = Math.round((to.getTime() - from.getTime()) / 60_000), h = Math.floor(m / 60)
+  return h ? `${h} h ${m % 60} min` : `${m} min`
+}
+
+// Demo state, reachable from the dev page list as ?state=… (no backend can produce these yet).
+export type DemoState = 'normal' | 'night' | 'fault' | 'offline' | 'phone-offline' | 'section-failed' | 'loading'
+
+type Base = { kind: DeviceKind; name: string; model: string; status: string; reason?: string; failed?: string }
+export type Inverter = Base & { kind: 'inverter'; serial: string; capacityKva: number | null; firmware: string | null; installedOn: Date; installer: { name: string; phone: string }
+  powerKw: number | null; toHomeKw: number | null; toBatteryKw: number | null; toGridKw: number | null; grid: 'Grid on' | 'Power cut' | null; todayKwh: number | null }
+export type Panels = Base & { kind: 'panels'; count: number | null; capacityKwp: number | null; installedOn: Date; powerKw: number | null; todayKwh: number | null
+  groups: { name: string; panels: number; kw: number | null; v: number | null; a: number | null }[] | null
+  health: { score: number; days: number; belowPct: number | null; trend: number[] } | null }
+export type Battery = Base & { kind: 'battery'; pct: number | null; kw: number | null; capacityKwh: number | null; reservePct: number | null; loadKw: number | null
+  installedOn: Date; healthPct: number | null; tempC: number | null; cuts: Cut[] }
+export type Logger = Base & { kind: 'logger'; serial: string; firmware: string | null; lastData: Date; type: 'Wi-Fi' | 'Mobile network'; signal: 'Strong' | 'Fair' | 'Weak' | null; ssid: string | null }
+export type Device = Inverter | Panels | Battery | Logger
+
+/** A power cut: `end` null while it's still going; `coveredMin` is how long the battery ran the home through it (null: not reported). */
+export type Cut = { start: Date; end: Date | null; coveredMin: number | null }
+export const cutMin = (c: Cut, now: Date) => Math.round(((c.end ?? now).getTime() - c.start.getTime()) / 60_000)
+/** Did the battery carry the home through this cut? */
+export const covered = (c: Cut, now: Date): 'Covered' | 'Partly covered' | 'Not covered' | null =>
+  c.coveredMin === null ? null : c.coveredMin >= cutMin(c, now) ? 'Covered' : c.coveredMin > 0 ? 'Partly covered' : 'Not covered'
+/** Minutes the battery covered, out of all power-cut minutes. Unreported cuts count toward the total only. */
+export const coverage = (cuts: Cut[], now: Date) => ({
+  covered: cuts.reduce((s, c) => s + Math.min(c.coveredMin ?? 0, cutMin(c, now)), 0),
+  total: cuts.reduce((s, c) => s + cutMin(c, now), 0),
+})
+/** 145 → "2h 25m", 40 → "40m". */
+export const hm = (min: number) => { const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m` }
+
+// shortcut: support contact isn't in the design or spec; placeholder values until Luminous confirms them.
+export const SUPPORT = { phone: '1800 000 0000', email: 'support@example.com' }
+
+const at = (now: Date, h: number, m: number, daysAgo = 0) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d }
+
+/** The selected plant's devices, battery only when the plant has one. Times are relative to `now` so the demo reads naturally. */
+export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid' | 'battery' | 'deviceNames'> | undefined, state: DemoState, now: Date) {
+  const names = plant?.deviceNames ?? {}
+  const name = (k: DeviceKind) => names[k]?.trim() || DEFAULT_NAME[k]
+  const night = state === 'night', offline = state === 'offline', fault = state === 'fault'
+  const updated = offline ? new Date(now.getTime() - 95 * 60_000) : new Date(now.getTime() - 2 * 60_000)
+  const since = `since ${clock(updated)}`
+  const failed = state === 'section-failed'
+  const installedOn = at(now, 11, 0, 214)
+
+  const inverter: Inverter = { kind: 'inverter', name: name('inverter'), model: DEMO_MODEL, serial: plant?.inverter ?? '12ABCDEF123456',
+    status: offline ? 'Offline' : fault ? 'Fault' : night ? 'Standby' : 'Working',
+    reason: offline ? `Not sending data ${since}` : fault ? `Grid voltage was too high ${since}. The inverter paused to stay safe and will restart on its own when the grid is normal.` : undefined,
+    capacityKva: 5, firmware: null, installedOn, installer: { name: 'SunBright Solar Solutions', phone: '98450 12345' },
+    powerKw: fault || night ? 0 : 3.2, toHomeKw: night || fault ? 0 : 0.6, toBatteryKw: plant?.battery && !night && !fault ? 1.1 : 0, toGridKw: night || fault ? 0 : plant?.battery ? 1.5 : 2.6,
+    grid: night ? 'Power cut' : 'Grid on', todayKwh: 14.2 }
+
+  const panels: Panels = { kind: 'panels', name: name('panels'), model: 'Mono PERC 540 Wp', count: 10, capacityKwp: 5.4, installedOn,
+    status: offline ? 'Offline' : night ? 'Not generating (night)' : 'Generating', reason: offline ? `Not sending data ${since}` : undefined,
+    powerKw: night || fault ? 0 : 3.2, todayKwh: 14.2,
+    groups: [
+      { name: 'Group A', panels: 5, kw: night ? 0 : 1.7, v: night ? 0 : 205, a: night ? 0 : 8.3 },
+      { name: 'Group B', panels: 5, kw: night ? 0 : 1.5, v: night ? 0 : 198, a: null },
+    ],
+    health: { score: 88, days: 7, belowPct: 12, trend: [3, 4, 6, 7, 9, 10, 12] }, failed: failed ? 'health' : undefined }
+
+  const battery: Battery = { kind: 'battery', name: name('battery'), model: 'Helios 5 kWh',
+    status: offline ? 'Offline' : night ? 'Discharging' : 'Charging', reason: offline ? `Not sending data ${since}` : undefined,
+    pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: 5, reservePct: 20, loadKw: 0.6, installedOn,
+    healthPct: 97, tempC: null, failed: failed ? 'cuts' : undefined,
+    cuts: [...(night ? [{ start: at(now, 20, 20), end: null, coveredMin: Math.max(0, Math.round((now.getTime() - at(now, 20, 20).getTime()) / 60_000)) }] : []),
+      { start: at(now, 18, 5, 1), end: at(now, 19, 50, 1), coveredMin: 105 }, { start: at(now, 6, 30, 4), end: at(now, 7, 10, 4), coveredMin: 25 },
+      { start: at(now, 14, 0, 9), end: at(now, 14, 20, 9), coveredMin: 0 }] }
+
+  const logger: Logger = { kind: 'logger', name: name('logger'), model: 'Wi-Fi Data Logger', serial: plant?.datalogger ?? 'SXDL2026A1B2C3D4E5F6', firmware: '2.4.1',
+    status: offline ? 'Not connected' : 'Connected', reason: offline ? `Not sending data ${since}` : undefined,
+    lastData: updated, type: 'Wi-Fi', signal: offline ? null : 'Strong', ssid: plant?.ssid ?? null, failed: failed ? 'connection' : undefined }
+
+  const list: Device[] = [inverter, panels, ...(plant?.battery ? [battery] : []), logger]
+  return { list, updated }
+}
+
+/** Issue devices first, the rest in the spec's order. */
+export const sortDevices = (list: Device[]) =>
+  [...list].sort((a, b) => Number(!!STATUS[b.status]?.issue) - Number(!!STATUS[a.status]?.issue) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))

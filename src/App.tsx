@@ -11,6 +11,12 @@ import { Verify } from './screens/onboarding/Verify'
 import { Register } from './screens/onboarding/Register'
 import { Home } from './screens/home/Home'
 import { Energy } from './screens/energy/Energy'
+import { Devices } from './screens/devices/Devices'
+import { DeviceDetail } from './screens/devices/DeviceDetail'
+import { DeviceInfo } from './screens/devices/DeviceInfo'
+import { DeviceNames } from './screens/devices/DeviceNames'
+import { TariffPage } from './screens/devices/TariffPage'
+import { PowerCutHistory } from './screens/devices/BatteryBody'
 import { Kit } from './screens/kit/Kit'
 import { Profile } from './screens/profile/Profile'
 import { Family } from './screens/family/Family'
@@ -23,6 +29,7 @@ import { NotificationSettings } from './screens/notifications/NotificationSettin
 import { About, Blogs, Feedback, Policy } from './screens/about/About'
 import { Report } from './screens/report/Report'
 import { Faq, FaqAnswer } from './screens/faq/Faq'
+import { ServiceHistory } from './screens/service/ServiceHistory'
 import { Scan } from './screens/addplant/Scan'
 import { WifiList, WifiOther, WifiPassword, WifiScan } from './screens/addplant/Wifi'
 
@@ -42,6 +49,12 @@ export function App() {
                 <Route path="/verify-email" element={<Verify mode="email" />} />
                 <Route path="/home" element={<Home />} />
                 <Route path="/energy" element={<Energy />} />
+                <Route path="/devices" element={<Devices />} />
+                <Route path="/devices/rename" element={<DeviceNames />} />
+                <Route path="/devices/tariff" element={<TariffPage />} />
+                <Route path="/devices/:kind" element={<DeviceDetail />} />
+                <Route path="/devices/:kind/info" element={<DeviceInfo />} />
+                <Route path="/devices/battery/power-cuts" element={<PowerCutHistory />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/family" element={<Family />} />
                 <Route path="/family/invite" element={<FamilyInvite />} />
@@ -58,6 +71,7 @@ export function App() {
                 <Route path="/about/:policy" element={<Policy />} />
                 <Route path="/report" element={<Report />} />
                 <Route path="/faq" element={<Faq />} />
+                <Route path="/service-history" element={<ServiceHistory />} />
                 <Route path="/faq/:id" element={<FaqAnswer />} />
                 <Route path="/add/wifi" element={<WifiList />} />
                 <Route path="/add/wifi/password" element={<WifiPassword />} />

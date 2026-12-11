@@ -1,0 +1,124 @@
+/* Devices (spec "Device page"): single column, cards reuse .home-card / .menu-list; 16px sides like Energy. */
+.dev__body { display: flex; flex-direction: column; gap: var(--gap-24); padding: var(--padding-y-16) var(--padding-x-16) calc(var(--safe-bottom) + 32px); }
+.dev__body > * { flex-shrink: 0; }
+.dev-list .dev__body { padding-bottom: calc(var(--safe-bottom) + 104px); } /* clears the floating nav */
+
+/* List: 2×2 tiles, image on top, name + model + status. Subtle press feedback only (spec: no animation on the list). */
+.dev__list { display: flex; flex-direction: column; gap: var(--gap-12); } /* rename sheet */
+/* Figma 1978:35174: 8px between tiles; tile 20px padding, 24px image → text, 8px pill → name. */
+.dev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-8); padding-top: 8px; }
+.dev-tile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-24); min-width: 0; min-height: 248px; padding: 20px; border-radius: 20px; color: var(--texts-primary); text-align: left;
+  background: var(--bg-surface); border: 1px solid color-mix(in srgb, var(--border-default) 70%, transparent);
+  transition: transform 160ms var(--ease-out); }
+.dev-tile:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .dev-tile:active { transform: none; } }
+.dev-tile__media { display: grid; place-items: center; width: 100%; height: 104px; }
+.dev-tile__media img { width: 100px; height: 92px; object-fit: contain; }
+.dev-tile__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-8); max-width: 100%; }
+.dev-tile__name { max-width: 100%; overflow-wrap: anywhere; }
+/* Tariff card (Figma 1992:36346): illustration bleeding off the bottom-left, one-line title; 14px radius, 24px gap. */
+.dev-tariff { display: flex; align-items: center; gap: var(--gap-32); height: 100px; padding: 0 20px 0 0; overflow: clip; border-radius: 14px; text-align: left;
+  background: var(--bg-surface); color: var(--texts-primary); transition: transform 160ms var(--ease-out); }
+.dev-tariff:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .dev-tariff:active { transform: none; } }
+/* Figma's crop of the padded PNG, placed in a 93×100 slot; it runs past the card's bottom edge, which clips it. */
+.dev-tariff__title { flex: 1; min-width: 0; }
+.dev-tariff__art { position: relative; flex: none; align-self: stretch; width: 93px; }
+.dev-tariff__art img { position: absolute; left: -7.8px; top: -6.4px; width: 134.6px; height: 134.6px; max-width: none; }
+
+/* Status block under the hero: pill, live value, updated time. */
+.dev-status { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); text-align: center; color: var(--texts-primary); margin-bottom: 8px; }
+.dev-status__row { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 4px; } /* value, then its words under it */
+.dev-updated { text-align: center; margin-bottom: -8px; }
+
+.dev-failed { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); padding: 16px; }
+.dev-pad { padding: 12px 16px 0; }
+
+/* Dust trend: a small line, no axes; the two ends carry the meaning. */
+.dev-trend { padding: 16px; display: flex; flex-direction: column; gap: var(--gap-8); }
+.dev-trend svg { width: 100%; height: 72px; overflow: visible; }
+.dev-trend__labels { display: flex; justify-content: space-between; }
+
+/* Hero (≈180px): device image on a soft background with flow lines. */
+/* Hero: bleeds to the screen edges (the body has 16px side padding) so the lines can run off-screen like a cable. */
+.dev-hero { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 200px; margin: 0 calc(-1 * var(--padding-x-16)); }
+.dev-hero[data-vertical] { grid-template-rows: auto 1fr; }
+.dev-hero__top { grid-column: 2; display: flex; justify-content: center; }
+.dev-hero__img { position: relative; z-index: 1; grid-column: 2; height: 156px; max-width: 170px; object-fit: contain; filter: drop-shadow(0 8px 12px rgb(15 22 36 / 0.18)); }
+.dev-hero[data-vertical] .dev-hero__img { height: 120px; }
+.dev-hero[data-vertical] .dev-hero__side { grid-row: 2; }
+.dev-hero__side { display: flex; flex-direction: column; justify-content: center; gap: var(--gap-24); min-width: 0; }
+.dev-hero__side--left { grid-column: 1; }
+.dev-hero__side--right { grid-column: 3; }
+
+.dev-leg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dev-leg__label { padding: 0 var(--padding-x-16); white-space: nowrap; }
+.dev-leg[data-side='right'] .dev-leg__label { text-align: right; }
+.dev-leg[data-side='top'] { flex-direction: row-reverse; align-items: stretch; gap: 8px; height: 40px; }
+.dev-leg[data-side='top'] .dev-leg__label { padding: 0; align-self: center; }
+
+/* The line is a plain cable; while energy flows, a streak (clear tail → solid head) slides along it. No glow.
+   The streak moves with transform only, so it stays on the compositor. */
+.dev-flow { position: relative; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--c) 18%, var(--border-default)); }
+.dev-leg[data-side='left'] .dev-flow { margin-right: -12px; } /* tuck under the device so it plugs in */
+.dev-leg[data-side='right'] .dev-flow { margin-left: -12px; }
+.dev-flow[data-axis='y'] { width: 3px; height: auto; margin-bottom: -10px; }
+.dev-flow[data-state='still'] { background: var(--border-default); }
+.dev-flow[data-state='offline'] { background: repeating-linear-gradient(90deg, var(--icon-disabled) 0 5px, transparent 5px 10px); }
+.dev-flow[data-axis='y'][data-state='offline'] { background: repeating-linear-gradient(180deg, var(--icon-disabled) 0 5px, transparent 5px 10px); }
+.dev-flow__run { position: absolute; inset: 0; }
+.dev-flow[data-dir='rev'] .dev-flow__run { transform: scaleX(-1); }
+.dev-flow[data-axis='y'][data-dir='rev'] .dev-flow__run { transform: scaleY(-1); }
+.dev-flow__run > i { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--c)); animation: dev-streak-x var(--t) linear infinite; }
+.dev-flow[data-axis='y'] .dev-flow__run > i { left: 0; right: 0; width: auto; height: 60%; background: linear-gradient(180deg, transparent, var(--c)); animation-name: dev-streak-y; }
+@keyframes dev-streak-x { from { transform: translateX(-100%); } to { transform: translateX(170%); } }
+@keyframes dev-streak-y { from { transform: translateY(-100%); } to { transform: translateY(170%); } }
+.dev-flow__arrow { display: none; }
+
+/* Reduced motion: a solid line with an arrow for direction. */
+@media (prefers-reduced-motion: reduce) {
+  .dev-flow__run { display: none; }
+  .dev-flow { overflow: visible; }
+  .dev-flow__arrow { display: block; position: absolute; left: calc(50% - 8px); top: -7px; width: 16px; height: 16px; color: var(--c); }
+  .dev-flow[data-dir='rev'] .dev-flow__arrow { transform: rotate(180deg); }
+  .dev-flow[data-axis='y'] .dev-flow__arrow { left: -7px; top: calc(50% - 8px); transform: rotate(90deg); }
+  .dev-flow[data-axis='y'][data-dir='rev'] .dev-flow__arrow { transform: rotate(-90deg); }
+}
+
+/* Loading: placeholder blocks with a gentle opacity pulse (composited); still under reduced motion. */
+.dev-skel { border-radius: 14px; background: var(--bg-surface); animation: dev-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes dev-pulse { to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .dev-skel { animation: none; } }
+
+/* Backup card: the card is the battery, filled from the left to the charge level (--p). Flat fill, text on top. */
+.menu-list.dev-backup { position: relative; justify-content: flex-end; min-height: 168px; padding: 20px; overflow: hidden; }
+/* Fill: scaleX on the compositor (not width). Grows from empty when the page opens (@starting-style), and retargets
+   smoothly if the charge changes while open. A gauge filling once per visit, so it may take longer than a UI tap. */
+.dev-backup::before { content: ""; position: absolute; inset: 0; background: #16b85d; transform-origin: left; transform: scaleX(var(--p));
+  transition: transform 900ms var(--ease-out); }
+@starting-style { .dev-backup::before { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .dev-backup::before { transition: none; } }
+.dev-backup__text { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dev-backup__text > :last-child:not(:first-child) { margin-top: 4px; }
+.dev-backup__sub { opacity: 0.75; }
+
+/* Battery controls (controls variation). */
+.dev-lock { padding: 0 var(--padding-x-4); margin-bottom: -12px; }
+.menu-list.dev-ctrl { gap: var(--gap-12); padding: 16px; overflow: visible; }
+.dev-ctrl__mode { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; text-align: center; }
+.dev-ctrl__head { display: flex; align-items: baseline; justify-content: space-between; }
+.dev-link { color: var(--texts-brand); }
+.dev-about { display: flex; flex-direction: column; gap: var(--gap-12); padding-bottom: 8px; }
+
+/* Power cut history: the covered total centred with no card, then a headed list (Energy Summary pattern: 19px heading, 16px to the card). */
+.dev-cover { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 0 8px; }
+.dev-group { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+.dev-group__head { display: flex; flex-direction: column; gap: 4px; }
+/* Battery mode switcher (reference: earbuds noise-control switch): a round track of icons only, a light pill on the
+   selected one. Labels are hidden visually but still name each button; the mode name shows under the switch. */
+.dev-ctrl .segmented { --segmented-control-radius: 999px; --segmented-control-segment-height: 40px; }
+.dev-ctrl .segmented__pill { background: var(--button-primary-bg-default); }
+.dev-ctrl .segmented__item[aria-checked="true"] { color: var(--button-primary-text-default); }
+.dev-ctrl .segmented__item svg { width: 20px; height: 20px; }
+.dev-ctrl .segmented__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

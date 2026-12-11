@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { type CSSProperties, type ReactNode } from 'react'
 import { CheckIcon, AltArrowLeftIcon, AltArrowRightIcon } from '@solar-icons/react/linear'
 import { haptic } from '../lib/haptics'
 import type { IconType } from './Button'
@@ -42,17 +42,36 @@ export function Chip({ selected, onClick, children, icon: I, disabled }: ChipPro
 }
 
 /** Figma Segmented Control (1390:650): equal segments, the selected pill slides between them. */
-export function SegmentedControl<T extends string>({ options, value, onChange, label }: {
-  options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string
+export function SegmentedControl<T extends string>({ options, value, onChange, label, disabled }: {
+  options: { value: T; label: string; icon?: IconType }[]; value: T; onChange: (v: T) => void; label: string; disabled?: boolean
 }) {
   const i = Math.max(0, options.findIndex((o) => o.value === value))
   return (
     <div className="segmented" role="radiogroup" aria-label={label} style={{ '--count': options.length, '--index': i } as CSSProperties}>
       <span className="segmented__pill" aria-hidden />
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className="segmented__item"
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className="segmented__item" disabled={disabled}
+          onClick={() => { if (o.value !== value) { haptic('tap'); onChange(o.value) } }}>{o.icon && <o.icon />}<span className="segmented__label">{o.label}</span></button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Line tabs: equal tabs over a hairline, an underline slides under the selected one.
+ * shortcut: tabs aren't in tokens.css yet (excluded until a screen used them); built from text and brand tokens until the Figma spec lands.
+ */
+export function LineTabs<T extends string>({ options, value, onChange, label }: {
+  options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string
+}) {
+  const i = Math.max(0, options.findIndex((o) => o.value === value))
+  return (
+    <div className="line-tabs" role="tablist" aria-label={label} style={{ '--count': options.length, '--index': i } as CSSProperties}>
+      {options.map((o) => (
+        <button key={o.value} type="button" role="tab" aria-selected={o.value === value} className="line-tabs__item t-14-semibold"
           onClick={() => { if (o.value !== value) { haptic('tap'); onChange(o.value) } }}>{o.label}</button>
       ))}
+      <span className="line-tabs__bar" aria-hidden />
     </div>
   )
 }

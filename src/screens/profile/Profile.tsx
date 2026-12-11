@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { BellIcon, InfoCircleIcon, DocumentTextIcon, Logout2Icon, QuestionCircleIcon, RefreshCircleIcon, StarsIcon, UsersGroupRoundedIcon } from '@solar-icons/react/linear'
+import { BellIcon, HistoryIcon, InfoCircleIcon, DocumentTextIcon, Logout2Icon, QuestionCircleIcon, RefreshCircleIcon, StarsIcon, UsersGroupRoundedIcon } from '@solar-icons/react/linear'
 import { Avatar, Header, MenuItem, MenuList } from '../../components/Display'
 import { Dialog, useToast } from '../../components/Overlay'
 import { Button } from '../../components/Button'
@@ -36,6 +36,7 @@ export function Profile() {
           <MenuList title="Help Centre">
             <MenuItem icon={StarsIcon} label="Ask LumiAI" onClick={() => soon('LumiAI')} />
             <MenuItem icon={QuestionCircleIcon} label="Support & FAQ" onClick={() => nav('/faq')} />
+            <MenuItem icon={HistoryIcon} label="Service History" onClick={() => nav('/service-history')} />
           </MenuList>
           <MenuList><MenuItem icon={InfoCircleIcon} label="About" onClick={() => nav('/about')} /></MenuList>
           <MenuList>

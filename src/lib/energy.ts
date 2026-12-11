@@ -137,11 +137,9 @@ export function breakdown(t: Totals) {
   }
 }
 
-// shortcut: one flat demo rate per tariff name; real tariffs are slab-based and come from the user's bill.
-const RATES: Record<string, { buy: number; sell: number }> = { 'BESCOM Domestic': { buy: 7.5, sell: 3.82 } }
+type Rate = { buy: number; sell: number } | null // from rateOf (lib/tariff)
 /** Estimated ₹ saved: self-used solar at the buy rate + exports at the feed-in rate. null with no tariff. */
-export function savings(t: Totals, tariff?: string) {
-  const r = tariff ? RATES[tariff] : undefined
+export function savings(t: Totals, r?: Rate) {
   return r ? (t.generated - t.exported) * r.buy + t.exported * r.sell : null
 }
 
@@ -179,8 +177,7 @@ export const DEVICES = [
 export type DeviceId = (typeof DEVICES)[number]['id']
 
 /** ₹ paid for grid electricity in the window (imports at the buy rate). null with no tariff. */
-export function gridCost(t: Totals, tariff?: string) {
-  const r = tariff ? RATES[tariff] : undefined
+export function gridCost(t: Totals, r?: Rate) {
   return r ? t.imported * r.buy : null
 }
 

@@ -51,7 +51,7 @@ test('breakdown shares add up and savings need a tariff', () => {
   expect(b.selfSufficiency).toBeGreaterThan(0)
   expect(b.selfSufficiency).toBeLessThanOrEqual(1)
   expect(savings(t)).toBeNull()
-  expect(savings(t, 'BESCOM Domestic')).toBeGreaterThan(0)
+  expect(savings(t, { buy: 7.5, sell: 3.82 })).toBeGreaterThan(0)
 })
 
 test('bucket flows add up to the period totals, and the domain covers every series', () => {
