@@ -56,18 +56,18 @@ export function TariffPage() {
     <div className="screen">
       <Header center title="Tariff" onBack={() => nav(-1)} />
       <div className="screen__body onb__form">
-        <SegmentedControl label="Tariff source" value={source} onChange={(v) => { setSource(v); setTried(false) }}
+        <SegmentedControl label="Tariff Source" value={source} onChange={(v) => { setSource(v); setTried(false) }}
           options={[{ value: 'table', label: 'Tariff Table' }, { value: 'bill', label: 'From Your Bill' }]} />
         {source === 'table' ? <>
           <Select label="State" value={pick.state || null} onChange={choose('state')} options={opts(STATES)} error={req(pick.state, 'your state')} />
           <Select label="DISCOM" value={pick.discom || null} onChange={choose('discom')} options={opts(discoms.map((x) => x.name))}
-            placeholder={pick.state ? 'Select' : 'Select a state first'} error={req(pick.discom, 'your DISCOM')} />
+            placeholder={pick.state ? 'Select' : 'Select a State First'} error={req(pick.discom, 'your DISCOM')} />
           <Select label="Category" value={pick.category || null} onChange={choose('category')} options={opts(Object.keys(discom?.categories ?? {}))}
-            placeholder={discom ? 'Select' : 'Select a DISCOM first'} error={req(pick.category, 'a category')} />
+            placeholder={discom ? 'Select' : 'Select a DISCOM First'} error={req(pick.category, 'a category')} />
           <Select label="Slab" value={pick.slab || null} onChange={choose('slab')} options={slabs.map(([x, r]) => ({ value: x, label: `${x} · ₹${r.toFixed(2)}/unit` }))}
-            placeholder={pick.category ? 'Select' : 'Select a category first'} error={req(pick.slab, 'a slab')} />
+            placeholder={pick.category ? 'Select' : 'Select a Category First'} error={req(pick.slab, 'a slab')} />
           <Select label="Time-of-Use" value={pick.tou || null} onChange={choose('tou')} options={opts(discom?.tou ?? [])}
-            placeholder={discom ? 'Select' : 'Select a DISCOM first'} error={req(pick.tou, 'a time-of-use plan')} />
+            placeholder={discom ? 'Select' : 'Select a DISCOM First'} error={req(pick.tou, 'a time-of-use plan')} />
         </> : <>
           <p className="t-14-regular text-secondary">Copy these from your latest electricity bill.</p>
           <Input label="Unit Rate" prefix="₹" trailing={<span className="t-14-regular text-secondary">/unit</span>} inputMode="decimal" value={rates.unitRate}

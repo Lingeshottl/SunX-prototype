@@ -64,3 +64,13 @@ test('bucket flows add up to the period totals, and the domain covers every seri
   expect(lo).toBeLessThanOrEqual(Math.min(...vals))
   expect(hi).toBeGreaterThanOrEqual(Math.max(...vals))
 })
+
+test('today predicts the rest of the day from the last reading; past days have no forecast', () => {
+  const { points, forecast } = dayReadings(TODAY, true, TODAY)
+  const now = 15 * 12 // 3pm
+  expect(forecast![now - 1].solar).toBeNull()
+  expect(forecast![now]).toEqual(points[now]) // joins the measured line
+  expect(forecast!.slice(now + 1).every((p) => p.solar !== null)).toBe(true)
+  expect(points.slice(now + 1).every((p) => p.solar === null)).toBe(true)
+  expect(dayReadings(fullDay, true, TODAY).forecast).toBeNull()
+})

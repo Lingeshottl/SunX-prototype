@@ -39,6 +39,14 @@ export function backup(capacityKwh: number | null, pct: number | null, loadKw: n
   return { time: h ? `~${h}h${m ? ` ${m}m` : ''}` : `~${m}m` }
 }
 
+/** Minutes until the battery is full at the current charging power, to the nearest 5; null when it can't be known. */
+// shortcut: straight-line estimate; real charging slows near full, so this runs short — use the inverter's own figure once it reports one.
+export function fullInMin(capacityKwh: number | null, pct: number | null, chargingKw: number | null) {
+  if (capacityKwh === null || pct === null || !chargingKw || chargingKw <= 0) return null
+  if (pct >= 100) return 0
+  return Math.max(5, Math.round((100 - pct) / 100 * capacityKwh / chargingKw * 12) * 5)
+}
+
 // Battery controls (controls variation). Applied at once; kept on the plant for the session.
 export type BatteryMode = 'solar' | 'grid' | 'backup'
 export const MODES: { value: BatteryMode; label: string; desc: string }[] = [
@@ -59,9 +67,6 @@ export const loadKw = (ids: readonly LoadId[]) => Math.round(LOADS.filter((l) =>
 /** The reserve that applies: Full backup holds the battery at 95% whatever the slider says. */
 export const reserveFor = (s: BatterySettings) => (s.mode === 'backup' ? FULL_BACKUP_PCT : s.reservePct)
 
-/** Seconds for one dot to cross the hero line: more power is faster, kept within a calm 1.2–2.6 s. */
-export const flowSeconds = (kw: number) => Math.min(2.6, Math.max(1.2, 2.6 - kw * 0.3))
-
 export const duration = (from: Date, to: Date) => {
   const m = Math.round((to.getTime() - from.getTime()) / 60_000), h = Math.floor(m / 60)
   return h ? `${h} h ${m % 60} min` : `${m} min`
@@ -77,6 +82,7 @@ export type Panels = Base & { kind: 'panels'; count: number | null; capacityKwp:
   groups: { name: string; panels: number; kw: number | null; v: number | null; a: number | null }[] | null
   health: { score: number; days: number; belowPct: number | null; trend: number[] } | null }
 export type Battery = Base & { kind: 'battery'; pct: number | null; kw: number | null; capacityKwh: number | null; reservePct: number | null; loadKw: number | null
+  chargedKwh: number | null; dischargedKwh: number | null // today: energy in (from solar or grid) and out (to the home)
   installedOn: Date; healthPct: number | null; tempC: number | null; cuts: Cut[] }
 export type Logger = Base & { kind: 'logger'; serial: string; firmware: string | null; lastData: Date; type: 'Wi-Fi' | 'Mobile network'; signal: 'Strong' | 'Fair' | 'Weak' | null; ssid: string | null }
 export type Device = Inverter | Panels | Battery | Logger
@@ -128,7 +134,7 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
 
   const battery: Battery = { kind: 'battery', name: name('battery'), model: 'Helios 5 kWh',
     status: offline ? 'Offline' : night ? 'Discharging' : 'Charging', reason: offline ? `Not sending data ${since}` : undefined,
-    pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: 5, reservePct: 20, loadKw: 0.6, installedOn,
+    pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, reservePct: 20, loadKw: 0.6, installedOn,
     healthPct: 97, tempC: null, failed: failed ? 'cuts' : undefined,
     cuts: [...(night ? [{ start: at(now, 20, 20), end: null, coveredMin: Math.max(0, Math.round((now.getTime() - at(now, 20, 20).getTime()) / 60_000)) }] : []),
       { start: at(now, 18, 5, 1), end: at(now, 19, 50, 1), coveredMin: 105 }, { start: at(now, 6, 30, 4), end: at(now, 7, 10, 4), coveredMin: 25 },

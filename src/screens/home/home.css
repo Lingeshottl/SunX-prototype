@@ -54,13 +54,19 @@
 .home .header__action[data-filled] { background: var(--header-actions-bg-35); }
 .home[data-night] .header--home { --header-title: #ffffff; --header-actions-icon: #ffffff; --header-actions-bg-35: rgb(255 255 255 / 0.15); }
 .app-viewport:has(.home[data-night]) { --status-bar-fg: #ffffff; }
-.lumi-icon { position: relative; width: 24px; height: 24px; }
-.lumi-icon > img { position: absolute; inset: 4.17%; width: 91.66%; height: 91.66%; }
-/* Figma core: radial gradient, transform verbatim (Home Icon 1363:61760) */
-.lumi-icon::before {
-  content: ""; position: absolute; inset: 27.78%; border-radius: 50%;
-  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 10.667 10.667' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-0.75152 0.82424 -0.82424 -0.75152 9.2121 1.2121)'><stop stop-color='rgba(146,33,239,1)' offset='0'/><stop stop-color='rgba(166,54,241,1)' offset='0.1582'/><stop stop-color='rgba(185,75,244,1)' offset='0.31641'/><stop stop-color='rgba(224,117,249,1)' offset='0.63282'/><stop stop-color='rgba(241,96,207,1)' offset='1'/></radialGradient></defs></svg>");
+.story-ring { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-right: 4px; } /* +4 on the gap: avatar 8px from the name, as Figma */
+.home__plant .story-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.story-ring circle { fill: none; stroke-width: 2; stroke-linecap: round; }
+.story-ring__lead { stroke-dasharray: 2.4 2.2; stroke-linecap: butt; }
+.story-ring__lead-mask { stroke: #fff; stroke-dasharray: 100 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The dashed lead runs ahead; the solid ring follows 180ms behind, so the moving edge reads as breaking into dashes. */
+  .story-ring[data-play] .story-ring__lead-mask { animation: ring-draw 1100ms var(--ease-in-out) 300ms both; }
+  .story-ring[data-play] .story-ring__lead { animation: ring-lead-out 200ms ease 1500ms both; }
+  .story-ring[data-play] .story-ring__arc { animation: ring-draw 1100ms var(--ease-in-out) 480ms both; }
 }
+@keyframes ring-draw { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
+@keyframes ring-lead-out { to { opacity: 0; } }
 
 /* ---- Cards ---- */
 .home-card { display: flex; flex-direction: column; padding: 20px; border-radius: 14px; background: var(--bg-surface); color: var(--texts-primary); overflow: clip; }
@@ -205,7 +211,7 @@
 .month-dial__row::-webkit-scrollbar { display: none; }
 .month-dial__month {
   flex: none; padding: 12px 10px; border: 0; background: none; white-space: nowrap; cursor: pointer;
-  color: var(--texts-secondary); transform-origin: 50% 100%; transition: color 150ms ease;
+  color: var(--texts-secondary); transform-origin: 50% 50%; transition: color 150ms ease;
 }
 .month-dial__month[aria-checked="true"] { color: var(--texts-primary); } /* colour only: a bolder weight would widen it and shift the row */
 .month-dial__month:focus-visible { outline: 2px solid var(--texts-primary); outline-offset: -2px; border-radius: 8px; }

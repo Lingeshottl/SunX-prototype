@@ -33,7 +33,7 @@ export function DeviceNames() {
 
   return (
     <div className="screen">
-      <Header center title="Rename Devices" onBack={() => nav(-1)} actions={[{ icon: RestartIcon, label: 'Reset to default names', onClick: () => setConfirm(true) }]} />
+      <Header center title="Rename Devices" onBack={() => nav(-1)} actions={[{ icon: RestartIcon, label: 'Reset to Default Names', onClick: () => setConfirm(true) }]} />
       <div className="screen__body profile">
         <MenuList>
           {d.list.map((x) => (
@@ -49,7 +49,7 @@ export function DeviceNames() {
         </form>
       </BottomSheet>
 
-      <Dialog open={confirm} onClose={() => setConfirm(false)} title="Reset all device names?"
+      <Dialog open={confirm} onClose={() => setConfirm(false)} title="Reset All Device Names?"
         actions={<><Button block size={40} variant="destructive-secondary" onClick={reset}>Reset</Button>
           <Button block size={40} variant="tertiary" onClick={() => setConfirm(false)}>Cancel</Button></>}>
         Every device goes back to its model name.

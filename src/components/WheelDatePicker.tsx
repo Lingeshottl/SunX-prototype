@@ -7,7 +7,7 @@ const ITEM = 34 // Figma: 23px text rows (30.6 line-height + 4 gap), selection h
 type ColumnProps = { label: string; items: string[]; index: number; onIndex: (i: number) => void; width: number; align?: 'left' | 'right' }
 
 // Native scroll-snap wheel: momentum, snapping and touch feel come from the browser.
-function Column({ label, items, index, onIndex, width, align = 'left' }: ColumnProps) {
+export function Column({ label, items, index, onIndex, width, align = 'left' }: ColumnProps) {
   const el = useRef<HTMLDivElement>(null)
   const last = useRef(index)
   useEffect(() => {

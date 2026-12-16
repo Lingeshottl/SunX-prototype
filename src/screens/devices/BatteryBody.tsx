@@ -1,13 +1,13 @@
 import { useState, type CSSProperties } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { ConditionerIcon, FridgeIcon, LightbulbIcon, ShieldCheckIcon, SunIcon, TransmissionIcon, WaterdropIcon, WiFiRouterMinimalisticIcon } from '@solar-icons/react/linear'
+import { ConditionerIcon, FridgeIcon, HourglassIcon, LightbulbIcon, ShieldCheckIcon, SunIcon, TransmissionIcon, WaterdropIcon, WiFiRouterMinimalisticIcon } from '@solar-icons/react/linear'
 import type { IconType } from '../../components/Button'
 import { Badge, Header, MenuItem } from '../../components/Display'
 import { SegmentedControl, Toggle } from '../../components/Controls'
 import { BottomSheet, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import {
-  DEFAULT_SETTINGS, LOADS, MODES, backup, clock, coverage, covered, cutMin, day, hm, loadKw, na, reserveFor,
+  DEFAULT_SETTINGS, LOADS, MODES, backup, clock, coverage, covered, cutMin, day, fullInMin, hm, loadKw, na,
   type Battery, type BatterySettings, type LoadId,
 } from '../../lib/devices'
 import { Section, StateBanners, useDevices } from './Devices'
@@ -39,19 +39,49 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
   }
 
   const kw = controls ? loadKw(set.loads) : d.loadKw
-  const reserve = controls ? reserveFor(set) : d.reservePct
   const est = backup(d.capacityKwh, d.pct, kw)
   const mode = MODES.find((m) => m.value === set.mode)!
+  const full = fullInMin(d.capacityKwh, d.pct, d.kw)
+  const powerCuts = <div className="menu-list">
+    <MenuItem label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />
+  </div>
 
   return <>
-    {/* The card itself is the battery: filled from the left to the charge level (Polestar charge screen). */}
-    <div className="menu-list dev-backup" style={{ '--p': (d.pct ?? 0) / 100 } as CSSProperties}>
-      <span className="dev-backup__text">
+    {/* The cards sit 8px apart every way, like Home's. */}
+    <div className="dev-stack">
+    {/* Side by side: how long the battery lasts, and energy in and out of it today. */}
+    <div className="dev-pair">
+    <div className="menu-list dev-card">
+      <HourglassIcon className="dev-card__icon" aria-hidden />
+      <div className="dev-card__body">
         {'time' in est
-          ? <><span className="t-32-semibold">{est.time}</span><span className="t-14-semibold">at {na(kw, 'kW')}</span></>
+          // "~5h 40m" shows as "05 h 40 m": two-digit numbers large, units small on the baseline, no ~.
+          ? <span className="dev-backup__time">{est.time.replace('~', '').split(/(\d+)/).filter(Boolean).map((t, i) =>
+              /\d/.test(t) ? <span key={i} className="dev-backup__num">{t.padStart(2, '0')}</span>
+                : <span key={i} className="t-17-medium dev-backup__sub">{t.trim()}</span>)}</span>
           : <span className="t-17-semibold">{est.note}</span>}
-        {reserve !== null && <span className="t-12-regular dev-backup__sub">{reserve}% kept for power cuts</span>}
+        <span className="t-14-regular text-secondary">Backup Available</span>
+      </div>
+    </div>
+    <div className="menu-list dev-io">
+      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Charged Today</span><span className="t-23-semibold">{na(d.chargedKwh, 'kWh')}</span></span>
+      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Discharged Today</span><span className="t-23-semibold">{na(d.dischargedKwh, 'kWh')}</span></span>
+    </div>
+    </div>
+
+    <div className="menu-list dev-backup" style={{ '--charge': (d.pct ?? 0) / 100 } as CSSProperties}>
+      <span className="dev-backup__head">
+        <span className="t-17-semibold">{d.status === 'Charging' || d.status === 'Discharging' ? `${d.status} at ${na(d.kw, 'kW')}` : d.status}</span>
+        {d.status === 'Charging' && <span className="t-14-regular text-secondary">{full === null ? "Can't tell yet when it'll be full" : full === 0 ? 'Fully charged' : `${hm(full)} to full charge`}</span>}
       </span>
+      {/* The battery in one-point perspective, the charge glowing inside and its percentage lying flat on the top face. */}
+      <span className="dev-cell" aria-hidden>
+        <i className="dev-cell__top" /><i className="dev-cell__front" />
+        <span className="dev-cell__fill"><i className="dev-cell__top" /><i className="dev-cell__front" /><i className="dev-cell__end" /></span>
+        {d.pct !== null && <span className="dev-cell__pct"><span>{d.pct}%</span></span>}
+      </span>
+    </div>
+    {!controls && powerCuts}
     </div>
 
     {controls && <>
@@ -59,7 +89,7 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
       <section className="dev-group" aria-labelledby="mode-title">
         <h2 id="mode-title" className="t-19-semibold">Battery Mode</h2>
       <div className="menu-list dev-ctrl">
-        <SegmentedControl label="Battery mode" disabled={!!lock} value={set.mode}
+        <SegmentedControl label="Battery Mode" disabled={!!lock} value={set.mode}
           options={MODES.map((m) => ({ value: m.value, label: m.label, icon: MODE_ICON[m.value] }))}
           onChange={(v) => save({ mode: v }, `Switched to ${MODES.find((m) => m.value === v)!.label}`)} />
         <span className="dev-ctrl__mode">
@@ -72,7 +102,7 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
       <section className="dev-group" aria-labelledby="loads-title">
         <span className="dev-ctrl__head">
           <h2 id="loads-title" className="t-19-semibold">Outage Planner</h2>
-          <button type="button" className="dev-link t-12-semibold" onClick={() => setAbout(true)}>What runs on battery?</button>
+          <button type="button" className="dev-link t-12-semibold" onClick={() => setAbout(true)}>What Runs on Battery?</button>
         </span>
         <div className="menu-list">
           {LOADS.map((l) => {
@@ -92,9 +122,7 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
       </BottomSheet>
     </>}
 
-    <div className="menu-list">
-      <MenuItem label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />
-    </div>
+    {controls && powerCuts}
   </>
 }
 

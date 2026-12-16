@@ -85,9 +85,9 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
           <OtpInput value={code} disabled={locked} autoFocus error={error} errorKey={shake}
             onChange={(v) => { setCode(v); setError(undefined); if (v.length === 6) submit(v) }} />
           <div className="otp-screen__msg t-14-medium" aria-live="polite">
-            <span>Didn't receive?</span>
-            {locked ? <span>Request code in {mmss(lockLeft)}</span>
-              : resendLeft > 0 ? <span>Request code in {mmss(resendLeft)}</span>
+            <span>Didn't Receive?</span>
+            {locked ? <span>Request Code in {mmss(lockLeft)}</span>
+              : resendLeft > 0 ? <span>Request Code in {mmss(resendLeft)}</span>
               : <button type="button" className="link" onClick={resend}>Resend Code</button>}
           </div>
         </div>

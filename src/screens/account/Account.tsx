@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { CalendarIcon, DangerCircleIcon, LetterIcon, PhoneIcon, TrashBinMinimalisticIcon, UserIcon } from '@solar-icons/react/linear'
+import { CalendarIcon, LetterIcon, PhoneIcon, TrashBinMinimalisticIcon, UserIcon } from '@solar-icons/react/linear'
 import { EditPhoto } from '../profile/EditPhoto'
-import { Avatar, Badge, Header, MenuItem, MenuList } from '../../components/Display'
+import { Avatar, Header, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { BottomSheet, Dialog } from '../../components/Overlay'
+import { BottomSheet } from '../../components/Overlay'
 import { WheelDatePicker } from '../../components/WheelDatePicker'
 import { saveUser, useSession } from '../../app/session'
 import { isName, phoneField } from '../../lib/validate'
@@ -14,9 +14,9 @@ import { haptic } from '../../lib/haptics'
 import '../onboarding/onboarding.css'
 import '../profile/profile.css'
 
-type Sheet = 'name' | 'dob' | 'picker' | 'verify' | null
+type Sheet = 'name' | 'dob' | 'picker' | null
 
-// Account / Details (Figma 1904:22862) with the name, date-of-birth and email-not-verified overlays.
+// Account / Details (Figma 1904:22862) with the name and date-of-birth overlays. No in-app email verification.
 export function Account() {
   const nav = useNavigate()
   const s = useSession()
@@ -44,9 +44,6 @@ export function Account() {
   const openDob = () => { setDob(u.dob); setSheet('dob') }
   const saveDob = () => { s.update(saveUser(s, { ...u, dob })); setSheet(null) }
 
-  // steps: how many screens to pop after the OTP succeeds (entry page + OTP, or OTP only).
-  const verifyEmail = () => { s.update({ change: { to: { kind: 'email', value: u.email }, steps: 1 } }); setSheet(null); nav('/account/verify') }
-
   return (
     <div className="screen">
       <Header center title="Account" onBack={() => nav(-1)} />
@@ -57,10 +54,7 @@ export function Account() {
             <MenuItem icon={UserIcon} label="Name" value={name} onClick={openName} />
             <MenuItem icon={CalendarIcon} label="Date of Birth" value={u.dob ? formatDate(u.dob) : 'Add'} onClick={openDob} />
             <MenuItem icon={PhoneIcon} label="Mobile Number" value={`+91 ${phoneField(u.phone)}`} onClick={() => nav('/account/mobile')} />
-            {u.emailVerified
-              ? <MenuItem icon={LetterIcon} label="Email Address" value={u.email} onClick={() => nav('/account/email')} />
-              : <MenuItem icon={LetterIcon} label="Email Address" subtext={u.email} onClick={() => setSheet('verify')}
-                  badge={<Badge tone="warning" icon={DangerCircleIcon}>Verification Pending</Badge>} />}
+            <MenuItem icon={LetterIcon} label="Email Address" value={u.email} onClick={() => nav('/account/email')} />
           </MenuList>
           <MenuList><MenuItem icon={TrashBinMinimalisticIcon} label="Delete Account" tone="danger" onClick={() => nav('/account/delete')} /></MenuList>
         </div>
@@ -76,21 +70,15 @@ export function Account() {
 
       <BottomSheet open={sheet === 'dob'} onClose={() => setSheet(null)} title="Date of Birth"
         footer={<Button block disabled={future || dob?.getTime() === u.dob?.getTime()} onClick={saveDob}>Save</Button>}>
-        <Input label="Date of Birth" placeholder="Select a date" readOnly value={dob ? formatDate(dob) : ''} error={future ? "Date of birth can't be in the future" : undefined} trailing={<CalendarIcon />} aria-haspopup="dialog"
+        <Input label="Date of Birth" placeholder="Select a Date" readOnly value={dob ? formatDate(dob) : ''} error={future ? "Date of birth can't be in the future" : undefined} trailing={<CalendarIcon />} aria-haspopup="dialog"
           onClick={() => { setWheel(dob ?? new Date()); setSheet('picker') }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setWheel(dob ?? new Date()); setSheet('picker') } }} />
       </BottomSheet>
 
-      <BottomSheet open={sheet === 'picker'} onClose={() => setSheet('dob')} title="" label="Choose date of birth" className="sheet--picker"
+      <BottomSheet open={sheet === 'picker'} onClose={() => setSheet('dob')} title="" label="Choose Date of Birth" className="sheet--picker"
         footer={<Button block onClick={() => { setDob(wheel); setSheet('dob') }}>Done</Button>}>
         <WheelDatePicker value={wheel} onChange={setWheel} />
       </BottomSheet>
-
-      <Dialog open={sheet === 'verify'} onClose={() => setSheet(null)} title="Email Not Verified"
-        actions={<><Button block size={40} onClick={verifyEmail}>Yes, Send Email</Button>
-          <Button block size={40} variant="tertiary" onClick={() => setSheet(null)}>No, Cancel</Button></>}>
-        Your email address has not been verified yet. Would you like to verify it now?
-      </Dialog>
     </div>
   )
 }

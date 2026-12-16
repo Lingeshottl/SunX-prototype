@@ -1,18 +1,17 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { AltArrowRightIcon, SettingsIcon } from '@solar-icons/react/linear'
+import { SettingsIcon } from '@solar-icons/react/linear'
 import { BoltIcon, DangerCircleIcon, WiFiIcon } from '@solar-icons/react/bold'
 import type { IconType } from '../../components/Button'
-import { HeaderAction, Badge, Banner } from '../../components/Display'
+import { HeaderAction, Banner } from '../../components/Display'
 import { Button } from '../../components/Button'
 import { BottomNav } from '../../components/BottomNav'
 import { PlantHeader, usePlants } from '../../components/PlantSheet'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { STATUS, clock, demoDevices, sortDevices, type DemoState, type DeviceKind } from '../../lib/devices'
-import inverterImg from '../../assets/device-inverter.png'
-import batteryImg from '../../assets/device-battery.webp'
-import tariffImg from '../../assets/tariff.png'
+import inverterImg from '../../assets/device-inverter-3d.png'
+import batteryImg from '../../assets/device-battery.png'
 import '../onboarding/onboarding.css'
 import '../home/home.css' // .home-card
 import './devices.css'
@@ -20,7 +19,7 @@ import './devices.css'
 // shortcut: only the inverter has a product image; every device uses it until the others arrive.
 export const IMAGE: Record<DeviceKind, string> = { inverter: inverterImg, panels: inverterImg, battery: batteryImg, logger: inverterImg }
 
-// Status pills that carry an icon (alongside their text, never instead of it).
+// Statuses that carry an icon (alongside their text, never instead of it).
 const BADGE_ICON: Partial<Record<string, IconType>> = { Charging: BoltIcon, Generating: BoltIcon, Connected: WiFiIcon, Fault: DangerCircleIcon }
 
 const onlineSub = (cb: () => void) => { addEventListener('online', cb); addEventListener('offline', cb); return () => { removeEventListener('online', cb); removeEventListener('offline', cb) } }
@@ -42,8 +41,8 @@ export function useDevices() {
 /** Shared banners: phone offline, then plant offline (last data and its time). */
 export function StateBanners({ updated, phoneOffline, plantOffline }: { updated: Date; phoneOffline: boolean; plantOffline: boolean }) {
   return <>
-    {phoneOffline && <Banner tone="info" title={`You're offline. Showing data from ${clock(updated)}.`} />}
-    {plantOffline && <Banner tone="warning" title={`Your system hasn't sent data since ${clock(updated)}`}>
+    {phoneOffline && <Banner tone="info" title={`You're Offline. Showing Data From ${clock(updated)}.`} />}
+    {plantOffline && <Banner tone="warning" title={`Your System Hasn't Sent Data Since ${clock(updated)}`}>
       Showing the last data we received. Check that your Wi-Fi router and data logger are switched on.</Banner>}
   </>
 }
@@ -81,34 +80,27 @@ export function Devices() {
 
   return (
     <div className="screen dev-list">
-      <PlantHeader actions={owner && <HeaderAction filled icon={SettingsIcon} label="Device settings" onClick={() => nav('/devices/rename')} />} />
+      <PlantHeader actions={owner && <HeaderAction filled icon={SettingsIcon} label="Plant Settings" onClick={() => nav('/devices/settings')} />} />
       <div className="screen__body dev__body">
         <StateBanners updated={d.updated} phoneOffline={d.phoneOffline} plantOffline={plantOffline} />
 
         <div className="dev-grid">
           {d.loading ? <Skeleton heights={[248, 248, 248, 248]} /> : devices.map((x) => {
             const st = STATUS[x.status]!
+            const Icon = BADGE_ICON[x.status]
             return (
               <button key={x.kind} type="button" className="dev-tile" onClick={() => { haptic('tap'); nav(`/devices/${x.kind}${d.state === 'normal' ? '' : `?state=${d.state}`}`, { state: { fromList: true } }) }}>
-                <span className="dev-tile__media"><img src={IMAGE[x.kind]} alt="" /></span>
                 <span className="dev-tile__body">
-                  <Badge tone={st.tone} icon={BADGE_ICON[x.status]} showIcon={!!BADGE_ICON[x.status]}>{x.status}</Badge>
                   <span className="t-17-semibold dev-tile__name">{d.plant?.deviceNames?.[x.kind]?.trim() || x.model}
                     {x.kind === 'inverter' && <span className="t-17-regular text-secondary"> (Inverter)</span>}</span>
+                  <span className="dev-tile__status t-12-medium" data-tone={st.tone}>{Icon && <Icon />}{x.status}</span>
                 </span>
+                <img className="dev-tile__img" src={IMAGE[x.kind]} alt="" />
               </button>
             )
           })}
         </div>
 
-        {/* Figma 1992:36346: owners edit the plant's tariff (it prices savings and grid cost on Energy) */}
-        {owner && !d.loading && (
-          <button type="button" className="dev-tariff" onClick={() => { haptic('tap'); nav('/devices/tariff') }}>
-            <span className="dev-tariff__art"><img src={tariffImg} alt="" /></span>
-            <span className="t-19-semibold dev-tariff__title">Your Electricity Tariff</span>
-            <AltArrowRightIcon className="menu-item__chevron" />
-          </button>
-        )}
       </div>
       <BottomNav />
 

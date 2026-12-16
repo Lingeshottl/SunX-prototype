@@ -60,11 +60,11 @@ export function ChartFullscreen({ origin, onClosed, controls, toggles, chart }: 
         else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus() }
       }}>
       {size && (
-        <div ref={frame} className="chart-fs__frame" role="dialog" aria-modal="true" aria-label="Energy chart, full screen"
+        <div ref={frame} className="chart-fs__frame" role="dialog" aria-modal="true" aria-label="Energy Chart, Full Screen"
           data-rotated={rotate || undefined} style={{ width: size.width, height: size.height, transform: rotate ? `translateX(${hostSize!.w}px) rotate(90deg)` : undefined }}>
           <div className="chart-fs__top">
             {controls}
-            <button ref={closeBtn} type="button" className="header__action" data-filled aria-label="Close full screen" onClick={close}><CloseIcon /></button>
+            <button ref={closeBtn} type="button" className="header__action" data-filled aria-label="Close Full Screen" onClick={close}><CloseIcon /></button>
           </div>
           <div className="chart-fs__body">
             {/* Left column carries everything, like portrait: each series' checkbox and value, filling the height. */}

@@ -60,7 +60,7 @@ export function Energy() {
     : data.points ? { kind: 'moment', at: clock(active), partial: false, values: readingFlows(data.points[active]) }
     : bucketReadout(data.buckets[active])
   const chartFor = (height?: number, wide?: boolean) => data.points
-    ? <PowerLines points={data.points} keys={keys} on={shown} active={active} onActive={setActive} height={height} wide={wide} />
+    ? <PowerLines points={data.points} forecast={data.forecast} keys={keys} on={shown} active={active} onActive={setActive} height={height} wide={wide} />
     : <EnergyBars buckets={data.buckets} keys={keys} on={shown} active={active} onActive={setActive} height={height} wide={wide} />
 
   const stepTo = (dir: -1 | 1) => { const n = period === 'lifetime' ? null : step(period, anchor, dir); return n && (() => setAnchor(n)) }
@@ -82,7 +82,7 @@ export function Energy() {
 
   return (
     <div className="screen energy">
-      <PlantHeader actions={<HeaderAction filled icon={SettingsIcon} label="Energy settings" onClick={() => toast({ tone: 'info', message: 'Energy settings are coming soon' })} />} />
+      <PlantHeader actions={<HeaderAction filled icon={SettingsIcon} label="Energy Settings" onClick={() => toast({ tone: 'info', message: 'Energy settings are coming soon' })} />} />
       <div className="screen__body energy__body">
         <div className="energy__filters">{controls}</div>
 
@@ -90,7 +90,7 @@ export function Energy() {
         <section className="energy__section" aria-labelledby="energy-chart">
           <div className="energy__head">
             <h2 id="energy-chart" className="t-19-semibold">Energy Analysis</h2>
-            <button ref={expandBtn} type="button" className="energy__expand" aria-label="Open chart full screen" onClick={openFs}><MaximizeIcon /></button>
+            <button ref={expandBtn} type="button" className="energy__expand" aria-label="Open Chart Full Screen" onClick={openFs}><MaximizeIcon /></button>
           </div>
           <div className="home-card energy__chart-card">
             <SeriesCards keys={keys} on={shown} onToggle={toggle} readout={readout} />

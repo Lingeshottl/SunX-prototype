@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { AddIcon, AltArrowDownIcon, RefreshIcon, TrashBinMinimalisticIcon, UserRoundedIcon } from '@solar-icons/react/linear'
 import { Avatar, Badge, Header } from '../../components/Display'
 import { Button } from '../../components/Button'
@@ -18,7 +18,8 @@ export function Family() {
   const nav = useNavigate()
   const toast = useToast()
   const s = useSession()
-  const [at, setAt] = useState<number | null>(null) // index of the expanded plant
+  const opened = useSearchParams()[0].get('plant') // Plant Settings opens this page on its plant
+  const [at, setAt] = useState<number | null>(opened === null ? null : Number(opened)) // index of the expanded plant
   const [open, setOpen] = useState<string | null>(null) // email of the member whose sheet is open
   if (!s.user) return <Navigate to="/sign-in" replace />
   const u = s.user
@@ -36,7 +37,7 @@ export function Family() {
     setFamily(family.filter((x) => x !== m))
     setOpen(null); toast({ tone: 'success', message: `${m.accepted ? nameFromEmail(m.email) : m.email} removed` })
   }
-  const summary = (f: Invite[] = []) => f.length ? `Shared with ${f.length} · ${FAMILY_SLOTS - f.length} ${FAMILY_SLOTS - f.length === 1 ? 'invite' : 'invites'} left` : 'Not shared yet'
+  const summary = (f: Invite[] = []) => f.length ? `Shared with ${f.length} · ${FAMILY_SLOTS - f.length} ${FAMILY_SLOTS - f.length === 1 ? 'Invite' : 'Invites'} Left` : 'Not Shared Yet'
 
   return (
     <div className="screen">

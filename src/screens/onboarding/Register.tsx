@@ -70,13 +70,13 @@ export function Register() {
             <p className="t-17-regular text-secondary">Enter your details to register and setup your account.</p>
           </div>
           <div className="onb__form">
-            <Input label="First Name" placeholder="First name" autoComplete="given-name" value={v.first} error={errors.first} onChange={(e) => set('first', e.target.value)} />
-            <Input label="Last Name" placeholder="Last name" autoComplete="family-name" value={v.last} error={errors.last} onChange={(e) => set('last', e.target.value)} />
+            <Input label="First Name" placeholder="First Name" autoComplete="given-name" value={v.first} error={errors.first} onChange={(e) => set('first', e.target.value)} />
+            <Input label="Last Name" placeholder="Last Name" autoComplete="family-name" value={v.last} error={errors.last} onChange={(e) => set('last', e.target.value)} />
             <Input label="Email Address" placeholder="johndoe@email.com" type="email" inputMode="email" autoComplete="email"
               value={v.email} disabled={!viaPhone} readOnly={!viaPhone} error={errors.email} onChange={(e) => set('email', e.target.value)} />
             <Input label="Phone Number" placeholder="98765 43210" inputMode="tel" autoComplete="tel-national" prefix={<span className="phone-prefix"><IndiaFlag />+91</span>}
               value={v.phone} disabled={viaPhone} readOnly={viaPhone} error={errors.phone} onChange={(e) => set('phone', e.target.value)} />
-            <Input label="Date of Birth (Optional)" placeholder="Select a date" readOnly value={dob ? formatDate(dob) : ''} error={errors.dob}
+            <Input label="Date of Birth (Optional)" placeholder="Select a Date" readOnly value={dob ? formatDate(dob) : ''} error={errors.dob}
               trailing={<CalendarIcon />} aria-haspopup="dialog" onClick={() => setPicker(true)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPicker(true) } }} />
             <div className="terms">
@@ -95,7 +95,7 @@ export function Register() {
         <Button type="submit" form="register-form" block>Continue</Button>
       </div>
 
-      <BottomSheet open={picker} onClose={() => setPicker(false)} title="" label="Choose date of birth" className="sheet--picker"
+      <BottomSheet open={picker} onClose={() => setPicker(false)} title="" label="Choose Date of Birth" className="sheet--picker"
         footer={<Button block onClick={() => { setDob(wheel); setErrors((e) => ({ ...e, dob: undefined })); setPicker(false) }}>Done</Button>}>
         <WheelDatePicker value={wheel} onChange={setWheel} />
       </BottomSheet>

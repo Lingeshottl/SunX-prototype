@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import type { Contact } from '../lib/validate'
 import type { OtpState } from '../lib/otp'
 import type { Plant } from '../lib/plant'
+import type { Schedule } from '../lib/reports'
 import { sampleNotices } from './notices'
 
 export type Notice = { id: number; type: 'info' | 'warning' | 'critical' | 'tip'; title: string; body: string; action?: string; cta?: string; at: number; read: boolean }
@@ -12,6 +13,7 @@ export type User = { firstName: string; lastName: string; email: string; phone: 
   // Plants other people shared with this user (view-only). shortcut: demo data until invites can be accepted from another account.
   guestOf?: { name: string; owner: string }[]
   current?: string // selected plant: `own:<i>` or `guest:<i>`
+  reportSchedules?: Schedule[] // emailed reports set up on the Report page's Schedule tab
 }
 
 type Session = {

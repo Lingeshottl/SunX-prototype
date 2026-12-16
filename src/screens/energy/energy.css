@@ -61,6 +61,7 @@
 .chart__series { transition: opacity 150ms ease; @starting-style { opacity: 0; } } /* a series coming on fades in; widths/positions snap */
 .recharts-rectangle.chart__series { transition: none; @starting-style { opacity: 1; } } /* Recharts copies the class onto every bar, and a toggle remounts them all: only the series layer may fade, or every bar flashes */
 .chart__series.is-off { opacity: 0; transition-duration: 100ms; pointer-events: none; }
+.chart__forecast:not(.is-off) { opacity: 0.5; } /* predicted: dotted and faded */
 .chart--bars { display: flex; touch-action: pan-x pan-y; }
 .chart__ylabels { position: absolute; inset: 0 auto 0 0; width: 30px; z-index: 2; pointer-events: none; } /* pinned while the plot scrolls */
 .chart__ylabels span { position: absolute; right: 0; white-space: nowrap; font-family: var(--font-family-body); font-size: 10px; line-height: 12px; color: var(--texts-secondary); } /* right edges aligned at 30px */
@@ -156,3 +157,6 @@
 .devices__item-val { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
 .devices__note { display: flex; align-items: center; gap: 6px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .devices__slice { transition: none; } .devices__link { animation: none; } }
+.chart__legend { display: flex; justify-content: center; gap: var(--gap-16); margin-top: var(--gap-8); }
+.chart__legend span { display: inline-flex; align-items: center; gap: var(--gap-8); }
+.chart__legend line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }

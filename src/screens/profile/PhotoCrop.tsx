@@ -93,7 +93,7 @@ export function PhotoCrop({ file, onCancel, onSave }: { file: File; onCancel: ()
 
   const r = rect()
   return (
-    <div className="crop" role="dialog" aria-modal="true" aria-label="Crop photo">
+    <div className="crop" role="dialog" aria-modal="true" aria-label="Crop Photo">
       <Header center title="Crop Photo" onBack={onCancel} />
       <div ref={stage} className="crop__stage" onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onPointerDown={(e) => { const p = local(e); down(e, { kind: 'image', px: p.x, py: p.y, pan }) }}

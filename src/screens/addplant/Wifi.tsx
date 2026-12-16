@@ -48,11 +48,11 @@ export function WifiList() {
   const refresh = () => { setRefreshing(true); timer.current = window.setTimeout(() => setRefreshing(false), SIMULATED_MS.refresh) }
   return (
     <div className="screen">
-      <Header onBack={() => nav(-1)} actions={[{ icon: RefreshIcon, label: 'Refresh networks', filled: false, onClick: refresh }]} />
+      <Header onBack={() => nav(-1)} actions={[{ icon: RefreshIcon, label: 'Refresh Networks', filled: false, onClick: refresh }]} />
       <div className="screen__body wifi">
         <Intro title="Wi-Fi Setup">Choose the Wi-Fi network your datalogger should use. Only 2.4 GHz networks or above can be used for this setup.</Intro>
         <div className="wifi__list" aria-busy={refreshing}>
-          {refreshing ? <div className="wifi__loading" role="status" aria-label="Searching for networks"><Spinner /></div>
+          {refreshing ? <div className="wifi__loading" role="status" aria-label="Searching for Networks"><Spinner /></div>
             : NETWORKS.map((n) => (
               <button key={n.ssid} type="button" className="wifi__row" aria-label={n.weak ? `${n.ssid}, weak signal` : undefined} onClick={() => { haptic('tap'); pick(n.ssid) }}>
                 {n.weak ? <WiFiLowIcon /> : <WiFiIcon />}
@@ -104,9 +104,9 @@ export function WifiPassword() {
       <form className="screen__body wifi" onSubmit={(e) => { e.preventDefault(); if (!busy) connect() }} noValidate>
         <Intro title={setup.ssid!} />
         <div className="onb__form">
-          <Input label="Wi-Fi Password" placeholder="Enter Wi-Fi password" type={show ? 'text' : 'password'} autoComplete="off" autoFocus
+          <Input label="Wi-Fi Password" placeholder="Enter Wi-Fi Password" type={show ? 'text' : 'password'} autoComplete="off" autoFocus
             value={pw} error={error} disabled={busy} onChange={(e) => { setPw(e.target.value); setError(undefined) }}
-            trailing={<button type="button" className="field__action" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
+            trailing={<button type="button" className="field__action" aria-label={show ? 'Hide Password' : 'Show Password'} aria-pressed={show}
               onClick={() => setShow(!show)}>{show ? <EyeIcon /> : <EyeClosedIcon />}</button>} />
           <Button type="submit" block loading={busy}>Connect</Button>
         </div>
@@ -132,11 +132,11 @@ export function WifiOther() {
   }
   return (
     <div className="screen">
-      <Header onBack={() => nav(-1)} actions={[{ icon: QrCodeIcon, label: 'Scan Wi-Fi QR code', filled: false, onClick: () => nav('/add/wifi/scan') }]} />
+      <Header onBack={() => nav(-1)} actions={[{ icon: QrCodeIcon, label: 'Scan Wi-Fi QR Code', filled: false, onClick: () => nav('/add/wifi/scan') }]} />
       <form className="screen__body wifi" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
         <Intro title="Add Other Network" />
         <div className="onb__form">
-          <Input label="Network Name (SSID)" placeholder="Enter network name (SSID)" autoComplete="off" spellCheck={false}
+          <Input label="Network Name (SSID)" placeholder="Enter Network Name (SSID)" autoComplete="off" spellCheck={false}
             value={ssid} error={error} onChange={(e) => { setSsid(e.target.value); setError(undefined) }} />
           <Button type="submit" block>Save</Button>
         </div>

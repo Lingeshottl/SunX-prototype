@@ -13,7 +13,22 @@ export const WIFI_MIN = 8 // WPA2 minimum
 // Sharing is per plant and view-only; `family` holds this plant's invites. `name` is optional until plants can be renamed.
 export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; name?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
   deviceNames?: Partial<Record<DeviceKind, string>> // custom names, e.g. "Rooftop inverter"
-  batterySettings?: BatterySettings }
+  batterySettings?: BatterySettings
+  info?: Partial<Record<InfoField, string>> }
+
+/** Plant details the owner can edit on General Information (the rest come from the system). */
+export type InfoField = 'investment' | 'integratorPhone' | 'thirdPartyId' | 'integratorId'
+
+/** Error for an edited plant detail, or undefined when it's fine. Optional fields may be left empty. */
+export function infoError(field: InfoField | 'name', raw: string) {
+  const v = raw.trim()
+  if (field === 'name') return v ? undefined : 'Enter a plant name'
+  if (!v) return undefined
+  if (field === 'investment') return /^\d+$/.test(v.replace(/,/g, '')) ? undefined : 'Enter the amount in rupees, numbers only'
+  if (field === 'integratorPhone') return /^[6-9]\d{9}$/.test(v.replace(/\s/g, '')) ? undefined : 'Enter a 10-digit mobile number'
+  if (field === 'thirdPartyId') return /^[A-Z]{5}\d{4}$/.test(v.toUpperCase()) ? undefined : 'Use the format ABCDE1234'
+  return /^[A-Za-z0-9-]{1,20}$/.test(v) ? undefined : 'Use up to 20 letters, numbers or dashes'
+}
 
 export const cleanSerial = (v: string) => v.replace(/\s+/g, '').toUpperCase()
 

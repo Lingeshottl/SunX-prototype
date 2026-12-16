@@ -1,21 +1,19 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { HamburgerMenuIcon, AddCircleIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
+import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
-import { HeaderAction } from '../../components/Display'
-import { Button } from '../../components/Button'
+import { Avatar, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
-import { PlantSheet, usePlants } from '../../components/PlantSheet'
-import { BottomSheet, useToast } from '../../components/Overlay'
+import { AddPlantSheet, PlantSheet, usePlants } from '../../components/PlantSheet'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
 import { MonthDial } from './MonthDial'
 import { energyFor, INSTALLED, periodRange } from '../../lib/energy'
-import lumiOutline from '../../assets/lumi-header-outline.svg'
 import goalFlag from '../../assets/goal-flag.svg'
 import sprout from '../../assets/sprout.png'
+import inverterImg from '../../assets/device-inverter.png'
 import '../onboarding/onboarding.css'
 import '../addplant/addplant.css'
 import './home.css'
@@ -33,8 +31,33 @@ const MONTHS = (() => {
   return out
 })()
 
-// Figma "Home Icon" for LumiAI: radial-gradient core + gradient arcs.
-const LumiIcon = () => <span className="lumi-icon"><img src={lumiOutline} alt="" /></span>
+// The story ring draws itself once per app launch (first Home visit), then stays still.
+let ringPlayed = false
+
+/** Avatar in a gradient story ring (Figma header 2003:36429). On launch a dashed lead races round and the solid ring fills in behind it. */
+function StoryRing({ name, photo }: { name: string; photo?: string }) {
+  const [play] = useState(() => !ringPlayed)
+  useEffect(() => { ringPlayed = true }, [])
+  const id = useId(), grad = `${id}g`, lead = `${id}m`
+  return (
+    <span className="story-ring" data-play={play || undefined}>
+      <svg className="story-ring__svg" viewBox="0 0 40 40" aria-hidden>
+        <defs>
+          {/* Drawn mirrored (starts at 3 o'clock, runs anticlockwise), so these coordinates are flipped: yellow bottom-left, purple top-right on screen. */}
+          <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="38" y2="38">
+            <stop offset="0" stopColor="#FFD600" /><stop offset="0.45" stopColor="#FF8A00" /><stop offset="0.75" stopColor="#EE2A3C" /><stop offset="1" stopColor="#8E1C9C" />
+          </linearGradient>
+          <mask id={lead}><circle className="story-ring__lead-mask" cx="20" cy="20" r="19" pathLength="100" /></mask>
+        </defs>
+        <g transform="translate(0 40) scale(1 -1)">
+          {play && <circle className="story-ring__lead" cx="20" cy="20" r="19" pathLength="100" stroke={`url(#${grad})`} mask={`url(#${lead})`} />}
+          <circle className="story-ring__arc" cx="20" cy="20" r="19" pathLength="100" stroke={`url(#${grad})`} />
+        </g>
+      </svg>
+      <Avatar name={name} src={photo} size={32} />
+    </span>
+  )
+}
 const SunSolarIcon = () => <span className="sun-solar-icon" />
 
 function Stat({ value, unit, size = 't-27-semibold', unitSize = 't-14-regular' }: { value: string; unit?: string; size?: string; unitSize?: string }) {
@@ -103,7 +126,6 @@ function BatteryRing({ pct }: { pct: number }) {
 
 export function Home() {
   const nav = useNavigate()
-  const toast = useToast()
   const s = useSession()
   const { hour, live } = useDayHour()
   // Dev sidebar's "Goal Reached" state (#/home?goal=reached): demo generation just past the goal.
@@ -119,14 +141,6 @@ export function Home() {
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
   const user = s.user
   if (!user) return <Navigate to="/sign-in" replace />
-  const soon = (what: string) => toast({ tone: 'info', message: `${what} is coming soon` })
-
-  const addInverter = () => {
-    // Remember where the flow started so finishing it can pop every setup screen off the history.
-    s.update({ setup: { startIdx: (window.history.state?.idx as number | undefined) ?? 0 } })
-    setAdding(false)
-    nav('/add/inverter')
-  }
 
   return (
     <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
@@ -135,10 +149,10 @@ export function Home() {
       <HomeSky hour={hour} live={live} />
       <header className="header header--home">
         <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else setAdding(true) }}>
+          <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={inverterImg} />
           <span className="header__title t-19-semibold">{current?.name ?? `${user.firstName}'s Home`}</span><AltArrowDownIcon />
         </button>
         <div className="header__actions">
-          <HeaderAction filled icon={LumiIcon} label="Ask LumiAI" onClick={() => soon('LumiAI')} />
           <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/profile')} />
         </div>
       </header>
@@ -176,7 +190,7 @@ export function Home() {
                 <span className="t-14-regular text-secondary">Charged</span>
               </div>
             </div>
-            <span className="t-12-regular text-secondary">~{DEMO.backupHours}h backup available</span>
+            <span className="t-12-regular text-secondary">~{DEMO.backupHours}h Backup Available</span>
           </section>
           <div className="home__col">
             <section className="home-card home-flow">
@@ -215,20 +229,8 @@ export function Home() {
 
       <BottomNav />
 
-      <PlantSheet open={picking} onClose={() => setPicking(false)}
-        footer={<Button block variant="secondary" leadingIcon={AddCircleIcon} onClick={() => { setPicking(false); setAdding(true) }}>Add Plant</Button>} />
-
-      <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add Plant">
-        <div className="device-pick">
-          <button type="button" className="device-pick__item" onClick={() => { haptic('tap'); addInverter() }}>
-            <span className="device-pick__img" aria-hidden /><span className="t-17-medium">Inverter</span>
-          </button>
-          {/* shortcut: Helios battery has no setup designs; a toast stands in until they exist. */}
-          <button type="button" className="device-pick__item" onClick={() => toast({ tone: 'info', message: 'Helios battery setup is coming soon' })}>
-            <span className="device-pick__img" aria-hidden /><span className="t-17-medium">Helios Battery</span>
-          </button>
-        </div>
-      </BottomSheet>
+      <PlantSheet open={picking} onClose={() => setPicking(false)} />
+      <AddPlantSheet open={adding} onClose={() => setAdding(false)} />
     </div>
   )
 }

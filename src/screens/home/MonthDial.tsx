@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { haptic } from '../../lib/haptics'
 
 const MONTH = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' })
-// The dial's curve: a month dx px from centre drops dx²/2R and tilts with the slope, like beads on a big wheel.
+// The dial's wheel: months sit on one circle of this radius, spaced by arc length, each turned to the curve.
 const ARCH_R = 560
 // Reduced motion: jump to a month instead of gliding there.
 const still = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
@@ -27,9 +27,8 @@ export function MonthDial({ months, value, onChange }: { months: Date[]; value: 
       ;[...el.children].forEach((c, i) => {
         const m = c as HTMLElement
         const dx = m.offsetLeft + m.offsetWidth / 2 - mid
-        const a = Math.asin(Math.max(-1, Math.min(1, dx / ARCH_R)))
-        const lift = Math.max(0, 1 - Math.abs(dx) / 90) // grows near the top, so the selected month reads first
-        m.style.transform = `translateY(${(dx * dx) / (2 * ARCH_R)}px) rotate(${a}rad) scale(${1 + lift * 0.22})`
+        const t = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, dx / ARCH_R)) // arc length → angle on one circle
+        m.style.transform = `translate(${ARCH_R * Math.sin(t) - dx}px, ${ARCH_R * (1 - Math.cos(t))}px) rotate(${t}rad)`
         m.style.opacity = String(Math.max(0.3, 1 - Math.abs(dx) / 420))
         if (Math.abs(dx) < bestD) { bestD = Math.abs(dx); best = i }
       })

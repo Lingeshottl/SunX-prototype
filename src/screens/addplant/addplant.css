@@ -8,7 +8,7 @@
   transition: transform var(--motion-fast) var(--ease-out);
 }
 .device-pick__item:active { transform: scale(0.97); }
-.device-pick__img { width: 96px; height: 96px; flex-shrink: 0; border-radius: var(--radius-20); background: var(--bg-muted); }
+.device-pick__img { width: 96px; height: 96px; flex-shrink: 0; border-radius: var(--radius-20); object-fit: contain; }
 
 /* Scan screen: header on the page, black viewfinder, controls bar (px48 py32) */
 .scan__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -79,11 +79,12 @@
 .wifi__loading { display: grid; place-items: center; min-height: 192px; } /* three rows tall */
 
 /* Home plant switcher: own plants (Owner) then plants shared with you (Guest, view-only). */
-.plant-pick { display: flex; flex-direction: column; gap: var(--gap-8); list-style: none; margin: 0; padding: 0; } /* each plant is its own card */
-.plant-pick > li { border-radius: var(--radius-16); overflow: hidden; background: var(--bg-surface); }
-.plant-pick__item { display: flex; align-items: center; gap: var(--menu-item-gap); width: 100%; padding: var(--padding-y-12) var(--padding-x-16); text-align: left; color: var(--texts-primary); }
+.plant-pick { display: flex; flex-direction: column; gap: var(--gap-8); list-style: none; margin: 0; padding: 0; } /* plain list, no cards */
+.plant-pick__item { display: flex; align-items: center; gap: var(--menu-item-gap); width: 100%; padding: var(--padding-y-8) 0; border-radius: var(--radius-12); text-align: left; color: var(--texts-primary); }
 .plant-pick__item:active { background: var(--list-item-bg-selected); }
-.plant-pick__img { width: 48px; height: 48px; flex-shrink: 0; }
+.plant-pick__img { width: 48px; height: 48px; flex-shrink: 0; object-fit: contain; border-radius: var(--radius-8); background: var(--bg-muted); }
+.plant-pick__wifi { width: 16px; height: 16px; flex-shrink: 0; color: var(--texts-secondary); }
+.plant-pick__wifi[data-online] { color: var(--icon-success); }
 .plant-pick__item .menu-item__text { flex: 1; min-width: 0; }
 .plant-pick__name { display: flex; align-items: center; gap: var(--gap-8); min-width: 0; }
 .plant-pick__name > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

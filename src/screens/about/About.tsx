@@ -49,7 +49,7 @@ export function Policy() {
     <div className="screen">
       <Header center title={p.title} onBack={() => nav(-1)} />
       <div className="screen__body onb__intro">
-        <p className="t-12-regular text-secondary">Last updated: {UPDATED}</p>
+        <p className="t-12-regular text-secondary">Last Updated: {UPDATED}</p>
         <p className="t-14-regular">{p.body}</p>
       </div>
     </div>
@@ -63,7 +63,7 @@ export function Blogs() {
       <Header center title="Blogs" onBack={() => nav(-1)} />
       <div className="screen__body">
         <article className="blog">
-          <div className="placeholder-img" role="img" aria-label="Rooftop solar panels in winter" />
+          <div className="placeholder-img" role="img" aria-label="Rooftop Solar Panels in Winter" />
           <div className="onb__intro">
             <p className="t-12-regular text-secondary">28-11-2026</p>
             <h2 className="t-14-semibold">5 ways to keep your rooftop panels at peak output this winter</h2>
@@ -85,7 +85,7 @@ export function Feedback() {
     <div className="screen feedback">
       <Header center title="Feedback" onBack={() => nav(-1)} />
       <div className="screen__body">
-        <Textarea label="How could we improve your experience?" placeholder="Share your feedback" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+        <Textarea label="How Could We Improve Your Experience?" placeholder="Share Your Feedback" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
       </div>
       <div className="screen__footer">
         <Button block disabled={!text.trim()} onClick={send}>Send Feedback</Button>

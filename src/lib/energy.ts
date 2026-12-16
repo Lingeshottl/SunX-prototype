@@ -33,17 +33,20 @@ function rng(seed: number) { // mulberry32
 }
 const seedOf = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
 
-/** Demo readings for one day. Every third day loses 12:00–12:30 (a logger dropout); today stops at `now`. */
-export function dayReadings(date: Date, battery: boolean, now = new Date()): { points: Reading[]; partial: boolean } {
+/** Demo readings for one day. Every third day loses 12:00–12:30 (a logger dropout); today stops at `now`,
+    and `forecast` (today only) predicts the rest of the day from the last reading on, null before it. */
+export function dayReadings(date: Date, battery: boolean, now = new Date()): { points: Reading[]; forecast: Reading[] | null; partial: boolean } {
   const r = rng(seedOf(date))
   const cloud = 0.6 + r() * 0.4
   const gap = seedOf(date) % 3 === 0
   const cutoff = sameDay(date, now) ? Math.floor((now.getHours() * 60 + now.getMinutes()) / 5) : POINTS
   let soc = 4 // kWh in a 10 kWh battery at midnight
   const points: Reading[] = []
+  const forecast: Reading[] | null = cutoff < POINTS ? [] : null
+  const empty: Reading = { solar: null, home: null, grid: null, battery: null }
   for (let i = 0; i < POINTS; i++) {
     const h = i / 12
-    if (i > cutoff || (gap && i >= 144 && i < 150)) { points.push({ solar: null, home: null, grid: null, battery: null }); continue }
+    if (i <= cutoff && gap && i >= 144 && i < 150) { points.push(empty); forecast?.push(empty); continue }
     const sun = h > 6 && h < 18.5 ? Math.sin((Math.PI * (h - 6)) / 12.5) ** 1.5 : 0
     const solar = 8 * sun * cloud * (0.9 + r() * 0.1)
     const home = 0.6 + 1.4 * Math.exp(-((h - 8) ** 2) / 1.5) + 2.4 * Math.exp(-((h - 20) ** 2) / 3) + r() * 0.3
@@ -53,9 +56,12 @@ export function dayReadings(date: Date, battery: boolean, now = new Date()): { p
       batt = surplus > 0 ? -Math.min(surplus, 3, (10 - soc) / KWH) : Math.min(-surplus, 3, soc / KWH)
       soc -= batt * KWH
     }
-    points.push({ solar, home, grid: home - solar - batt, battery: battery ? batt : null })
+    // shortcut: the forecast is the same demo model run past now; use the backend's prediction once it sends one.
+    const v: Reading = { solar, home, grid: home - solar - batt, battery: battery ? batt : null }
+    points.push(i > cutoff ? empty : v)
+    forecast?.push(i >= cutoff ? v : empty) // starts on the last reading so the dotted line joins the solid one
   }
-  return { points, partial: gap && cutoff >= 144 }
+  return { points, forecast, partial: gap && cutoff >= 144 }
 }
 
 export function dayTotals(points: Reading[], partial: boolean): Totals {
@@ -108,8 +114,8 @@ export function energyFor(range: Range, battery: boolean, now = new Date()) {
   const n = daysBetween(range.start, range.end) + 1
   const days = Array.from({ length: n }, (_, i) => {
     const date = addDays(range.start, i)
-    const { points, partial } = dayReadings(date, battery, now)
-    return { date, points, totals: dayTotals(points, partial) }
+    const { points, forecast, partial } = dayReadings(date, battery, now)
+    return { date, points, forecast, totals: dayTotals(points, partial) }
   })
   const totals = sumTotals(days.map((d) => d.totals))
   const byYear = n > 366, byMonth = n > 62 // a year or less: months; longer (lifetime): one bar per year
@@ -125,7 +131,7 @@ export function energyFor(range: Range, battery: boolean, now = new Date()) {
       last.partial ||= partial
     } else buckets.push({ label, short, ...t, partial })
   }
-  return { points: n === 1 ? days[0].points : null, buckets, totals }
+  return { points: n === 1 ? days[0].points : null, forecast: n === 1 ? days[0].forecast : null, buckets, totals }
 }
 
 export function breakdown(t: Totals) {

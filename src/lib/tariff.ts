@@ -8,17 +8,17 @@ type Discom = { state: string; name: string; categories: Record<string, [slab: s
 // shortcut: a small demo slice of the tariff table (₹/unit per slab); load the full, dated table from the backend once it exists.
 export const DISCOMS: Discom[] = [
   { state: 'Karnataka', name: 'BESCOM', tou: ['None', 'Peak / Off-Peak'], categories: {
-    Domestic: [['0–100 units', 5.9], ['Above 100 units', 7.5]],
-    Commercial: [['0–50 units', 8.75], ['Above 50 units', 9.75]] } },
+    Domestic: [['0–100 Units', 5.9], ['Above 100 Units', 7.5]],
+    Commercial: [['0–50 Units', 8.75], ['Above 50 Units', 9.75]] } },
   { state: 'Karnataka', name: 'MESCOM', tou: ['None'], categories: {
-    Domestic: [['0–100 units', 5.75], ['Above 100 units', 7.3]] } },
+    Domestic: [['0–100 Units', 5.75], ['Above 100 Units', 7.3]] } },
   { state: 'Maharashtra', name: 'MSEDCL', tou: ['None', 'Peak / Off-Peak'], categories: {
-    Domestic: [['0–100 units', 4.71], ['101–300 units', 10.29], ['Above 300 units', 14.55]],
-    Commercial: [['0–200 units', 9.1], ['Above 200 units', 13.5]] } },
+    Domestic: [['0–100 Units', 4.71], ['101–300 Units', 10.29], ['Above 300 Units', 14.55]],
+    Commercial: [['0–200 Units', 9.1], ['Above 200 Units', 13.5]] } },
   { state: 'Delhi', name: 'BSES Rajdhani', tou: ['None', 'Peak / Off-Peak'], categories: {
-    Domestic: [['0–200 units', 3], ['201–400 units', 4.5], ['Above 400 units', 6.5]] } },
+    Domestic: [['0–200 Units', 3], ['201–400 Units', 4.5], ['Above 400 Units', 6.5]] } },
   { state: 'Tamil Nadu', name: 'TANGEDCO', tou: ['None'], categories: {
-    Domestic: [['0–400 units', 4.8], ['Above 400 units', 6.45]] } },
+    Domestic: [['0–400 Units', 4.8], ['Above 400 Units', 6.45]] } },
 ]
 export const STATES = [...new Set(DISCOMS.map((d) => d.state))]
 

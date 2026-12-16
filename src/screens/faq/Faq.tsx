@@ -20,8 +20,8 @@ function HelpBar() {
   return (
     <div className="faq__help">
       <p className="t-17-semibold">Still need help?</p>
-      <HeaderAction icon={PhoneCallingIcon} label="Call support" onClick={soon('Phone')} />
-      <HeaderAction icon={LetterIcon} label="Email support" onClick={soon('Email')} />
+      <HeaderAction icon={PhoneCallingIcon} label="Call Support" onClick={soon('Phone')} />
+      <HeaderAction icon={LetterIcon} label="Email Support" onClick={soon('Email')} />
     </div>
   )
 }
@@ -76,7 +76,7 @@ export function FaqAnswer() {
       <div className="screen__body faq">
         <article className="faq__answer">
           <h1 className="t-17-semibold">{f.q}</h1>
-          <div className="placeholder-img" role="img" aria-label="Article illustration" />
+          <div className="placeholder-img" role="img" aria-label="Article Illustration" />
           <p className="t-14-regular text-secondary">{f.a}</p>
         </article>
         <div className="faq__vote" aria-live="polite">
@@ -85,7 +85,7 @@ export function FaqAnswer() {
             <h2 className="t-17-semibold">Thanks for letting us know</h2>
             <p className="t-14-regular text-secondary">Your response will help us to improve our articles.</p>
           </> : <>
-            <h2 className="t-17-semibold">Was this helpful?</h2>
+            <h2 className="t-17-semibold">Was This Helpful?</h2>
             <p className="t-14-regular text-secondary">Your response will help us to improve our articles.</p>
             <div className="faq__votes">
               <button type="button" className="faq__btn" onClick={vote}><span data-tone="yes"><LikeIcon /></span><span className="t-14-medium">Yes</span></button>

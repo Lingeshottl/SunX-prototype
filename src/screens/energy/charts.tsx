@@ -7,11 +7,11 @@ import { POINTS, flow, niceTicks, type Bucket, type Reading, type Series, type T
 // Recharts, driven by the series cards (Figma 1943:29954). Above zero = into the home, below = out of it.
 // Toggling never rescales: the y-domain comes from every series, and bar slots are fixed per period.
 
-export const SERIES: Record<Series, { label: string; color: string; tint: string; dashed?: boolean; total: string; pair?: [string, string]; moment?: [string, string] }> = {
+export const SERIES: Record<Series, { label: string; color: string; tint: string; total: string; pair?: [string, string]; moment?: [string, string] }> = {
   solar: { label: 'Generation', color: 'var(--energy-solar)', tint: 'var(--energy-solar-tint)', total: 'Generated' },
   home: { label: 'Used', color: 'var(--energy-home)', tint: 'var(--energy-home-tint)', total: 'Used' },
   grid: { label: 'Grid', color: 'var(--energy-grid)', tint: 'var(--energy-grid-tint)', total: 'Imported / Exported', pair: ['Imported', 'Exported'], moment: ['Importing', 'Exporting'] },
-  battery: { label: 'Battery', color: 'var(--energy-battery)', tint: 'var(--energy-battery-tint)', dashed: true, total: 'Discharged / Charged', pair: ['Discharged', 'Charged'], moment: ['Discharging', 'Charging'] }, // dashed: keeps battery's line distinct for any colour vision
+  battery: { label: 'Battery', color: 'var(--energy-battery)', tint: 'var(--energy-battery-tint)', total: 'Discharged / Charged', pair: ['Discharged', 'Charged'], moment: ['Discharging', 'Charging'] }, // dashed: keeps battery's line distinct for any colour vision
 }
 export const ORDER: Series[] = ['solar', 'home', 'grid', 'battery']
 
@@ -49,7 +49,7 @@ export function SeriesCards({ keys, on, onToggle, readout, compact }: { keys: Se
   const strip = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { if (strip.current) setEdge(edges(strip.current)) }, [keys.length])
   return (
-    <div ref={strip} className={`series-cards${compact ? ' series-cards--compact' : ''}`} role="group" aria-label="Series shown on the chart"
+    <div ref={strip} className={`series-cards${compact ? ' series-cards--compact' : ''}`} role="group" aria-label="Series Shown on the Chart"
       data-at-start={edge.start || undefined} data-at-end={edge.end || undefined} onScroll={(e) => setEdge(edges(e.currentTarget))}>
       {keys.map((k) => {
         const s = SERIES[k], t = cardText(k, readout), pressed = on.has(k)
@@ -132,8 +132,8 @@ const WINDOW_H = 17, OPEN_AT_H = 5 // Figma: the card shows ~5 AM–10 PM (6 AM 
 
 /** Day: kW lines. On the card the plot is wider than the view and scrolls (y-axis pinned); full screen (wide) fits the whole day.
  *  Touch: drag scrolls, tap picks a moment (kept until tapped again or outside). Mouse: hover/drag scrubs. */
-export function PowerLines({ points, keys, on, active, onActive, height = CHART_H, wide }: {
-  points: Reading[]; keys: Series[]; on: Set<Series>; active: number | null; onActive: (i: number | null) => void; height?: number; wide?: boolean
+export function PowerLines({ points, forecast, keys, on, active, onActive, height = CHART_H, wide }: {
+  points: Reading[]; forecast?: Reading[] | null; keys: Series[]; on: Set<Series>; active: number | null; onActive: (i: number | null) => void; height?: number; wide?: boolean
 }) {
   const [ref, { width }] = useSize<HTMLDivElement>()
   const scroller = useRef<HTMLDivElement>(null)
@@ -143,8 +143,8 @@ export function PowerLines({ points, keys, on, active, onActive, height = CHART_
   const settled = useSettled()
   const avail = Math.max(0, width - cssPx('--chart-plot-inset') - cssPx('--chart-plot-end')) // the scroller's padding keeps data clear of the y-values
   const plotW = Math.round(wide ? avail : (avail * 24) / WINDOW_H)
-  const data = points.map((p, i) => ({ i, ...p }))
-  const ticks = niceTicks(points.flatMap((p) => keys.map((k) => p[k]).filter((v): v is number => v !== null)))
+  const data = points.map((p, i) => ({ i, ...p, ...(forecast && Object.fromEntries(keys.map((k) => [`${k}Forecast`, forecast[i][k]]))) }))
+  const ticks = niceTicks([...points, ...(forecast ?? [])].flatMap((p) => keys.map((k) => p[k]).filter((v): v is number => v !== null)))
   const at = (e: RPointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect()
     return Math.min(POINTS - 1, Math.max(0, Math.round(((e.clientX - r.left) / r.width) * POINTS)))
@@ -160,7 +160,7 @@ export function PowerLines({ points, keys, on, active, onActive, height = CHART_
   }, [active, onActive])
 
   const common = { height, data, margin: MARGIN, accessibilityLayer: false }
-  return (
+  return <>
     <div ref={ref} className="chart chart--lines" style={{ minHeight: height }} role="figure" aria-label={`Power through the day in kilowatts: ${keys.filter((k) => on.has(k)).map((k) => SERIES[k].label).join(', ')}`}>
       {width > 0 && <>
         <YGrid ticks={ticks} unit="kW" height={height} />
@@ -194,8 +194,11 @@ export function PowerLines({ points, keys, on, active, onActive, height = CHART_
                 <text x={x} y={y} dy="0.71em" {...TICK} textAnchor={payload.value === 0 ? 'start' : payload.value === POINTS ? 'end' : 'middle'}>{hourLabel(payload.value)}</text>)} tickLine={false} axisLine={false} height={X_AXIS_H} />
               <YAxis hide {...yAxisProps(ticks)} />
               {keys.map((k) => {
-                const s = SERIES[k], cls = `chart__series${on.has(k) ? '' : ' is-off'}`
-                return <Line key={k} className={cls} dataKey={k} type="monotone" stroke={`url(#${fadeId}-${k})`} strokeWidth={2} strokeDasharray={s.dashed ? '5 3' : undefined} dot={false} activeDot={false} isAnimationActive={false} />
+                const cls = `chart__series${on.has(k) ? '' : ' is-off'}`
+                return [
+                  <Line key={k} className={cls} dataKey={k} type="linear" stroke={`url(#${fadeId}-${k})`} strokeWidth={2} dot={false} activeDot={false} isAnimationActive={false} />,
+                  forecast && <Line key={`${k}Forecast`} className={`${cls} chart__forecast`} dataKey={`${k}Forecast`} type="linear" stroke={`url(#${fadeId}-${k})`} strokeWidth={2} strokeDasharray="0 4" strokeLinecap="round" dot={false} activeDot={false} isAnimationActive={false} />,
+                ]
               })}
               {active !== null && <ReferenceLine x={active} stroke="var(--texts-secondary)" />}
               {p && keys.filter((k) => on.has(k) && p[k] !== null).map((k) => <ReferenceDot key={k} x={active!} y={p[k]!} r={4} fill={SERIES[k].color} stroke="var(--bg-surface)" strokeWidth={2} />)}
@@ -204,7 +207,13 @@ export function PowerLines({ points, keys, on, active, onActive, height = CHART_
         </div>
       </>}
     </div>
-  )
+    {forecast && ( // dotted = predicted needs a key; the key is neutral grey, the lines keep their series colours
+      <div className="chart__legend t-12-regular text-secondary">
+        <span><svg width="16" height="2" aria-hidden><line x1="1" y1="1" x2="15" y2="1" /></svg>Actual</span>
+        <span><svg width="16" height="2" aria-hidden><line x1="1" y1="1" x2="15" y2="1" strokeDasharray="0 4" /></svg>Predicted</span>
+      </div>
+    )}
+  </>
 }
 
 const cssPx = (name: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0

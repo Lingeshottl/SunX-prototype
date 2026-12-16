@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { backup, coverage, covered, demoDevices, hm, DEFAULT_SETTINGS, flowSeconds, loadKw, na, reserveFor, sortDevices } from './devices'
+import { backup, coverage, covered, demoDevices, fullInMin, hm, DEFAULT_SETTINGS, loadKw, na, reserveFor, sortDevices } from './devices'
 
 const NOW = new Date(2026, 11, 10, 11, 0)
 const plant = { inverter: 'INV', datalogger: 'DL', ssid: 'Home Wifi', battery: true }
@@ -57,8 +57,10 @@ test('battery controls: chosen loads add up, Full backup holds 95%', () => {
   expect(reserveFor({ ...DEFAULT_SETTINGS, mode: 'backup' })).toBe(95)
 })
 
-test('flow speed rises with power within a calm range', () => {
-  expect(flowSeconds(0.5)).toBeGreaterThan(flowSeconds(3))
-  expect(flowSeconds(100)).toBe(1.2)
-  expect(flowSeconds(0)).toBe(2.6)
+test('time to full: straight-line, rounded to 5 min, unknown without data', () => {
+  expect(fullInMin(5, 78, 1.1)).toBe(60) // 1.1 kWh left at 1.1 kW
+  expect(fullInMin(5, 99, 3)).toBe(5) // never "0 min" before it's full
+  expect(fullInMin(5, 100, 1)).toBe(0)
+  expect(fullInMin(null, 50, 1)).toBeNull()
+  expect(fullInMin(5, 50, 0)).toBeNull()
 })

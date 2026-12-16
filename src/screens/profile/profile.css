@@ -22,7 +22,7 @@
 .option__check svg { width: 16px; height: 16px; }
 
 /* Delete account */
-.delete__footer { display: flex; flex-direction: column; gap: var(--gap-24); }
+.delete__type { margin-top: var(--gap-16); } /* the type-DELETE box in the confirmation */
 .delete__actions { display: flex; flex-direction: column; gap: var(--gap-8); }
 .delete .field__textarea { min-height: 240px; } /* Figma field height */
 img.avatar { object-fit: cover; }

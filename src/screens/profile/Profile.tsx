@@ -30,7 +30,7 @@ export function Profile() {
         <div className="profile__menu">
           <MenuList>
             <MenuItem icon={UsersGroupRoundedIcon} label="Family Sharing" onClick={() => nav('/family')} />
-            <MenuItem icon={DocumentTextIcon} label="Generate Report" onClick={() => nav('/report')} />
+            <MenuItem icon={DocumentTextIcon} label="Report" onClick={() => nav('/report')} />
           </MenuList>
           <SettingsMenu />
           <MenuList title="Help Centre">
@@ -47,10 +47,10 @@ export function Profile() {
         <p className="profile__foot t-12-regular text-secondary">SunX by Luminous</p>
       </div>
 
-      <Dialog open={ask === 'signout'} onClose={close} title="Are you sure you want to sign out?"
+      <Dialog open={ask === 'signout'} onClose={close} title="Are You Sure You Want to Sign Out?"
         actions={<><Button block size={40} variant="destructive-secondary" onClick={() => { s.update({ user: null }); nav('/sign-in', { replace: true }) }}>Sign Out</Button>
           <Button block size={40} variant="tertiary" onClick={close}>Cancel</Button></>} />
-      <Dialog open={ask === 'switch'} onClose={close} title="Switch to System Integrator profile?"
+      <Dialog open={ask === 'switch'} onClose={close} title="Switch to System Integrator Profile?"
         actions={<><Button block size={40} onClick={() => { close(); soon('System Integrator profile') }}>Switch to SI</Button>
           <Button block size={40} variant="tertiary" onClick={close}>Cancel</Button></>}>
         You'll see the sites and customers you manage. Your home system stays available in your customer profile.

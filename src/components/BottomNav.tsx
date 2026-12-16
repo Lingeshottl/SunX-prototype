@@ -30,7 +30,7 @@ const TABS = [
   { label: 'Devices', icon: BatteryChargeIcon, path: '/devices' },
 ] as const
 
-/** Floating bottom navigation (Figma 1931:29505): three tabs in a pill, plus the LumiAI orb. */
+/** Floating bottom navigation (Figma 1931:29505): Home, Energy, Devices and the LumiAI tab in one pill. */
 export function BottomNav() {
   const nav = useNavigate()
   const { pathname } = useLocation()
@@ -51,15 +51,16 @@ export function BottomNav() {
             </button>
           )
         })}
-      </div>
-      <button type="button" className="bottom-nav__ai" aria-label="Ask LumiAI" onClick={() => { haptic('tap'); toast({ tone: 'info', message: 'LumiAI is coming soon' }) }}>
+      <button type="button" className="bottom-nav__tab t-14-medium" onClick={() => { haptic('tap'); toast({ tone: 'info', message: 'LumiAI is coming soon' }) }}>
         <span className="bottom-nav__orb" aria-hidden>
           {/* Figma's ellipse mask exports as a blank image, so the circle comes from CSS border-radius instead. */}
           <ShaderFill shader={orb} className="bottom-nav__shader" />
           <img className="bottom-nav__sparkle" src={sparkle} alt="" />
           <img className="bottom-nav__sparkle bottom-nav__sparkle--small" src={sparkleSmall} alt="" />
         </span>
+        LumiAI
       </button>
+      </div>
     </nav>
   </>)
 }

@@ -1,32 +1,15 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { InfoCircleIcon } from '@solar-icons/react/linear'
+import { BoltIcon, InfoCircleIcon, SunIcon } from '@solar-icons/react/linear'
+import type { IconType } from '../../components/Button'
 import { Header, Banner, MenuItem } from '../../components/Display'
 import { useSession } from '../../app/session'
-import { SUPPORT, ago, clock, na, type Device, type Logger, type Panels } from '../../lib/devices'
-import { DeviceHero, type Leg } from './DeviceHero'
+import { SUPPORT, na, type Logger, type Panels } from '../../lib/devices'
+import { DeviceHero } from './DeviceHero'
 import { IMAGE, Section, Skeleton, StateBanners, useDevices } from './Devices'
 import { BatteryBody } from './BatteryBody'
 import '../onboarding/onboarding.css'
 import '../home/home.css'
 import './devices.css'
-
-const C = { solar: 'var(--energy-solar)', home: 'var(--energy-home)', grid: 'var(--energy-grid)', battery: 'var(--energy-battery)', data: 'var(--icon-brand)' }
-const OFFLINE = new Set(['Offline', 'Not Connected'])
-
-function legsFor(d: Device): Leg[] {
-  switch (d.kind) {
-    case 'inverter': return [
-      { side: 'left', label: 'Solar', value: na(d.powerKw, 'kW'), color: C.solar, flow: 'toward', kw: d.powerKw },
-      { side: 'right', label: 'Home', value: na(d.toHomeKw, 'kW'), color: C.home, flow: 'away', kw: d.toHomeKw },
-      ...(d.toGridKw ? [{ side: 'right', label: 'Grid', value: na(d.toGridKw, 'kW'), color: C.grid, flow: 'away', kw: d.toGridKw } as const] : []),
-    ]
-    case 'panels': return [{ side: 'right', label: 'Inverter', color: C.solar, flow: 'away', kw: d.powerKw }]
-    case 'battery': return d.status === 'Charging'
-      ? [{ side: 'left', label: 'Solar', color: C.battery, flow: 'toward', kw: d.kw }]
-      : [{ side: 'right', label: 'Home', color: C.battery, flow: 'away', kw: d.status === 'Discharging' ? d.kw : 0 }]
-    case 'logger': return [{ side: 'top', label: 'Cloud', color: C.data, flow: 'away', kw: 2 }]
-  }
-}
 
 const call = () => { location.href = `tel:${SUPPORT.phone.replace(/\s/g, '')}` }
 
@@ -42,11 +25,10 @@ export function DeviceDetail() {
   if (!d) return <Navigate to="/devices" replace />
 
   const back = () => (loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
-  const offline = OFFLINE.has(d.status)
 
   return (
     <div className="screen devices-detail">
-      <Header center title={d.name} onBack={back} actions={[{ icon: InfoCircleIcon, label: 'Device info', onClick: () => nav(`/devices/${d.kind}/info${loc.search}`, { state: { fromDetail: true } }) }]} />
+      <Header center title={d.name} onBack={back} actions={[{ icon: InfoCircleIcon, label: 'Device Info', onClick: () => nav(`/devices/${d.kind}/info${loc.search}`, { state: { fromDetail: true } }) }]} />
       <div className="screen__body dev__body">
         {d.status === 'Fault' && (
           <Banner tone="error" title={`Your ${d.name.toLowerCase()} has a problem`} action={{ label: `Call support · ${SUPPORT.phone}`, onClick: call }}>{d.reason}</Banner>
@@ -54,18 +36,18 @@ export function DeviceDetail() {
         <StateBanners updated={data.updated} phoneOffline={data.phoneOffline} plantOffline={data.state === 'offline'} />
 
         {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : <>
-          <p className="dev-updated t-12-regular text-secondary">Updated {clock(data.updated)}</p>
-          <DeviceHero image={IMAGE[d.kind]} legs={legsFor(d)} offline={offline} />
+          <DeviceHero image={IMAGE[d.kind]} />
 
-          {d.kind !== 'logger' && (
-            <div className="dev-status">
-              <div className="dev-status__row">
-                <span className="t-32-semibold">{live(d)[0]}</span>
-                <span className="t-14-regular text-secondary">{live(d)[1]}</span>
-              </div>
-              {note(d, data.now) && <p className="t-14-regular text-secondary">{note(d, data.now)}</p>}
+          {(d.kind === 'inverter' || d.kind === 'panels') && <>
+            {/* Same pair of cards as the battery page: power now, energy today. */}
+            <div className="dev-pair">
+              <StatCard icon={BoltIcon} value={d.powerKw} unit="kW" label="Being Produced Now" />
+              <StatCard icon={SunIcon} value={d.todayKwh} unit="kWh" label="Produced Today" />
             </div>
-          )}
+            {d.kind === 'inverter' && (d.status === 'Standby' || d.grid === 'Power cut') && (
+              <p className="t-14-regular text-secondary dev-extra">{[d.status === 'Standby' && 'Standby', d.grid === 'Power cut' && 'Grid Is Off'].filter(Boolean).join(' · ')}</p>
+            )}
+          </>}
 
           {d.kind === 'panels' && <PanelsBody d={d} />}
           {d.kind === 'battery' && <BatteryBody d={d} data={data} />}
@@ -77,24 +59,19 @@ export function DeviceDetail() {
   )
 }
 
-/** The big value under the image, and the words after it. */
-function live(d: Device): [string, string] {
-  switch (d.kind) {
-    case 'inverter': case 'panels': return [na(d.powerKw, 'kW'), 'being produced now']
-    case 'battery': return [d.pct === null ? 'Not available' : `${d.pct}%`, d.status === 'Charging' || d.status === 'Discharging' ? `${d.status.toLowerCase()} at ${na(d.kw, 'kW')}` : d.status.toLowerCase()]
-    case 'logger': return [d.status, '']
-  }
+/** A card in the pair: icon on top, a big figure with a small unit, and what it means. */
+function StatCard({ icon: Icon, value, unit, label }: { icon: IconType; value: number | null; unit: string; label: string }) {
+  return (
+    <div className="menu-list dev-card">
+      <Icon className="dev-card__icon" aria-hidden />
+      <div className="dev-card__body">
+        {value === null ? <span className="t-17-semibold">Not available</span>
+          : <span className="dev-backup__time"><span className="dev-backup__num">{value.toFixed(1)}</span><span className="t-17-medium dev-backup__sub">{unit}</span></span>}
+        <span className="t-14-regular text-secondary">{label}</span>
+      </div>
+    </div>
+  )
 }
-
-/** A plain-language line under it. Carries the status now that the pill is gone. */
-function note(d: Device, now: Date) {
-  switch (d.kind) {
-    case 'inverter': return [d.status !== 'Working' && d.status !== 'Fault' && d.status, `${na(d.todayKwh, 'kWh')} produced today`, d.grid === 'Power cut' && 'Grid is off'].filter(Boolean).join(' · ')
-    case 'panels': case 'battery': return undefined
-    case 'logger': return `Last data arrived ${ago(d.lastData, now)}. This small device sends your system's data to the app.`
-  }
-}
-
 
 function DustTrend({ trend }: { trend: number[] }) {
   const max = Math.max(15, ...trend), w = 300, h = 72
@@ -132,7 +109,7 @@ function PanelsBody({ d }: { d: Panels }) {
 
 function LoggerBody({ d }: { d: Logger }) {
   return <>
-    <Section title="Connection" failed={!!d.failed}>
+    <Section failed={!!d.failed}>
       <MenuItem label="Connection Type" value={d.type} />
       <MenuItem label="Signal Strength" value={na(d.signal)} />
       {d.type === 'Wi-Fi' && <MenuItem label="Wi-Fi Network" value={na(d.ssid)} />}

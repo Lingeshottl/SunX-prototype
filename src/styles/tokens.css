@@ -1166,14 +1166,15 @@
   --split-button-ghost-divider-default: #2c374e;
 }
 
-/* Energy series colours (app-only): solar · home · grid · battery, from the chart primitives. Tints: light values as above;
-   dark has no Figma value, so it is the series colour at 24% over the dark surface. */
+/* Energy series colours (charts and bars only), from the SunX Colour Guide: solar Yellow · home use Orange · grid Grey · battery Cyan.
+   Both themes use the guide's base values (grid uses its darker grey in light); light uses the guide's light tints,
+   dark the series colour at 24% over the dark surface. */
 :root {
-  --energy-solar: var(--color-chart-blue-light); --energy-home: var(--color-chart-rose-light); --energy-grid: var(--color-chart-violet-light); --energy-battery: var(--color-chart-green-light);
-  --energy-solar-tint: var(--color-chart-blue-tint); --energy-home-tint: var(--color-chart-rose-tint); --energy-grid-tint: var(--color-chart-violet-tint); --energy-battery-tint: var(--color-chart-green-tint);
+  --energy-solar: #ffd43b; --energy-home: #f47b20; --energy-grid: #636b78; --energy-battery: #00b8d9;
+  --energy-solar-tint: #fffae7; --energy-home-tint: #feefe4; --energy-grid-tint: #ecedef; --energy-battery-tint: #e0f6fa;
 }
 [data-theme="dark"] {
-  --energy-solar: var(--color-chart-blue-dark); --energy-home: var(--color-chart-rose-dark); --energy-grid: var(--color-chart-violet-dark); --energy-battery: var(--color-chart-green-dark);
+  --energy-grid: #c3c8d0; /* the guide's grey is too dark on the dark surface */
   --energy-solar-tint: color-mix(in srgb, var(--energy-solar) 24%, var(--bg-surface)); --energy-home-tint: color-mix(in srgb, var(--energy-home) 24%, var(--bg-surface));
   --energy-grid-tint: color-mix(in srgb, var(--energy-grid) 24%, var(--bg-surface)); --energy-battery-tint: color-mix(in srgb, var(--energy-battery) 24%, var(--bg-surface));
 }

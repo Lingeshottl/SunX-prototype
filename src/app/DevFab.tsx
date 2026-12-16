@@ -35,7 +35,7 @@ export function DevFab() {
 
   return (
     <div className="dev-fab" ref={root}>
-      <div className="dev-fab__panel" data-open={open} role="dialog" aria-label="Dev tools" aria-hidden={!open} inert={!open}>
+      <div className="dev-fab__panel" data-open={open} role="dialog" aria-label="Dev Tools" aria-hidden={!open} inert={!open}>
         <p className="t-12-semibold text-secondary">Theme</p>
         <div className="dev-fab__seg" role="radiogroup" aria-label="Theme">
           {THEMES.map(({ id, label, Icon }) => (
@@ -47,7 +47,7 @@ export function DevFab() {
         </div>
         <p className="t-12-semibold text-secondary">Sky time {skyHour === null ? '(live)' : `${String(Math.floor(skyHour)).padStart(2, '0')}:${String(Math.round((skyHour % 1) * 60)).padStart(2, '0')}`}</p>
         <div className="dev-fab__sky">
-          <input type="range" min={0} max={23.75} step={0.25} aria-label="Sky time" value={skyHour ?? new Date().getHours() + new Date().getMinutes() / 60}
+          <input type="range" min={0} max={23.75} step={0.25} aria-label="Sky Time" value={skyHour ?? new Date().getHours() + new Date().getMinutes() / 60}
             onChange={(e) => setDevHour(Number(e.target.value))} />
           <button className="dev-fab__opt t-12-medium" aria-pressed={skyHour === null} onClick={() => setDevHour(null)}>Live</button>
         </div>
@@ -56,11 +56,10 @@ export function DevFab() {
           <a className="dev-fab__opt t-12-medium" href="#/" onClick={() => setOpen(false)}>App</a>
           <a className="dev-fab__opt t-12-medium" href="#/kit" onClick={() => setOpen(false)}>Component Kit</a>
         </div>
-        {/* No backend: these reach states the app can't produce on its own (unverified email, invites accepted or expired). */}
-        {session.user && (session.user.emailVerified || pending.length > 0) && <>
+        {/* No backend: these reach states the app can't produce on its own (lots of notices, invites accepted or expired). */}
+        {session.user && <>
           <p className="t-12-semibold text-secondary">Demo State</p>
           <div className="dev-fab__seg">
-            {session.user.emailVerified && <button className="dev-fab__opt t-12-medium" onClick={() => demo({ emailVerified: false })}>Unverify Email</button>}
             <button className="dev-fab__opt t-12-medium" onClick={() => { const at = Math.min(...session.notices.map((n) => n.at), Date.now());
               session.update({ notices: [...session.notices, ...Array.from({ length: 25 }, (_, i) => ({ id: at - i - 1, type: 'info' as const, title: `Daily Generation Report ${i + 1}`, body: 'Your plant generated 18.4 kWh yesterday.', at: at - (i + 1) * 86_400_000, read: true }))] }); setOpen(false) }}>Add 25 Notices</button>
             {pending.length > 0 && <>
@@ -70,7 +69,7 @@ export function DevFab() {
           </div>
         </>}
       </div>
-      <button className="dev-fab__btn" aria-label={open ? 'Close dev tools' : 'Open dev tools'} aria-expanded={open}
+      <button className="dev-fab__btn" aria-label={open ? 'Close Dev Tools' : 'Open Dev Tools'} aria-expanded={open}
         onClick={() => { setOpen(o => !o); haptic() }}>
         {open ? <CloseIcon size={24} /> : <CodeIcon size={24} />}
       </button>

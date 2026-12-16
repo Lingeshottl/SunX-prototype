@@ -16,7 +16,7 @@ const PAGES: [group: string, pages: [path: string, label: string][]][] = [
   ['Profile', [['/profile', 'Profile'], ['/account', 'Account'], ['/account/mobile', 'Change Mobile'],
     ['/account/email', 'Change Email'], ['/account/verify', 'Verify Change'], ['/account/delete', 'Delete Account'], ['/family', 'Family Sharing'], ['/family/invite', 'Invite Member']]],
   ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & Conditions'],
-    ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ Answer'], ['/service-history', 'Service History']]],
+    ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/report?tab=schedule', 'Report (Schedule)'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ Answer'], ['/service-history', 'Service History']]],
   ['Add Plant', [['/add/inverter', 'Scan Inverter'], ['/add/datalogger', 'Scan Datalogger'], ['/add/wifi', 'Wi-Fi Setup'],
     ['/add/wifi/password', 'Wi-Fi Password'], ['/add/wifi/other', 'Add Other Network'], ['/add/wifi/scan', 'Scan Wi-Fi']]],
   ['Dev', [['/kit', 'Component Kit']]],
@@ -48,8 +48,10 @@ export function PageJump() {
       if (!s.users.includes(user)) patch.users = [...s.users, user]
     }
     if ((path.startsWith('/family') || path.startsWith('/home') || path === '/energy' || path.startsWith('/devices') || path === '/service-history') &&!user.plants?.length) patch.user = { ...user, plants: [
-      { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home', battery: true, tariff: { source: 'table', state: 'Karnataka', discom: 'BESCOM', category: 'Domestic', slab: 'Above 100 units', tou: 'None' } },
+      { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home', battery: true, tariff: { source: 'table', state: 'Karnataka', discom: 'BESCOM', category: 'Domestic', slab: 'Above 100 Units', tou: 'None' } },
       { model: DEMO_MODEL, inverter: '34GHIJKL789012', datalogger: 'SXDL2026G7H8J9K0L1M2', ssid: 'Farm Wifi', name: 'Farm House' }], guestOf: [{ name: "Mom's Home", owner: 'Lakshmi Mehta' }] }
+    if (path === '/report?tab=schedule' && !(patch.user ?? user).reportSchedules?.length)
+      patch.user = { ...(patch.user ?? user), reportSchedules: [{ id: 1, plants: ['arjun', 'farm'], frequency: 'weekly', weekday: 1, monthDay: 1, hour: 8, minute: 0, format: 'pdf', active: true }] }
     if (path === '/family/invite') path += '?plant=0'
     if (path === '/account/verify') patch.change = { to: { kind: 'email', value: user.email }, steps: 1 }
     if (path.startsWith('/add/')) patch.setup = { startIdx: 0, model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007' }
@@ -60,7 +62,7 @@ export function PageJump() {
 
   return (
     <div className="page-jump" ref={root}>
-      <nav id="page-jump-list" className="page-jump__panel" aria-label="Jump to page" data-open={open} inert={!open}>
+      <nav id="page-jump-list" className="page-jump__panel" aria-label="Jump to Page" data-open={open} inert={!open}>
         {PAGES.map(([g, pages]) => (
           <section key={g} className="page-jump__group">
             <h2 className="page-jump__head t-12-medium text-secondary">{g}</h2>
@@ -70,7 +72,7 @@ export function PageJump() {
           </section>
         ))}
       </nav>
-      <button type="button" className="dev-fab__btn page-jump__btn" aria-label={open ? 'Close page list' : 'Open page list'} aria-expanded={open} aria-controls="page-jump-list"
+      <button type="button" className="dev-fab__btn page-jump__btn" aria-label={open ? 'Close Page List' : 'Open Page List'} aria-expanded={open} aria-controls="page-jump-list"
         onClick={() => { setOpen((o) => !o); haptic() }}>
         {open ? <CloseIcon size={24} /> : <HamburgerMenuIcon size={24} />}
       </button>

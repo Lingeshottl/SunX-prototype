@@ -68,19 +68,19 @@ export function Kit() {
         </Section>
         <Section title="Inputs">
           <Input label="Email" type="email" inputMode="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} error={emailErr} helper="We'll send a verification code" />
-          <Input size={56} placeholder="Mobile number" inputMode="tel" leadingIcon={PhoneIcon} />
-          <Input label="Phone (disabled)" value="+91 98450 21736" disabled readOnly />
+          <Input size={56} placeholder="Mobile Number" inputMode="tel" leadingIcon={PhoneIcon} />
+          <Input label="Phone (Disabled)" value="+91 98450 21736" disabled readOnly />
           <Input label="Search" placeholder="Search FAQs" leadingIcon={MagnifierIcon} />
-          <Textarea label="Feedback" placeholder="Tell us what you think" helper="Optional" />
-          <Select label="Duration" value={duration} onChange={setDuration} placeholder="Select duration"
+          <Textarea label="Feedback" placeholder="Tell Us What You Think" helper="Optional" />
+          <Select label="Duration" value={duration} onChange={setDuration} placeholder="Select Duration"
             options={[{ value: '7', label: 'Last 7 Days' }, { value: '30', label: 'Last 30 Days' }, { value: '90', label: 'Last 90 Days' }, { value: 'custom', label: 'Custom' }]} />
         </Section>
-        <Section title="OTP (123456 is correct; others shake)">
+        <Section title="OTP (123456 Is Correct; Others Shake)">
           <OtpInput value={otp} onChange={checkOtp} error={otpErr > 0 && otp.length === 6 && 'Incorrect code. Check the code and try again.'} errorKey={otpErr} />
           <OtpInput value="12" onChange={() => {}} disabled label="Disabled Code" />
         </Section>
         <Section title="Checkbox, Toggle, Chips">
-          <Checkbox checked={agree} onChange={setAgree}>I agree to the Terms &amp; Conditions</Checkbox>
+          <Checkbox checked={agree} onChange={setAgree}>I Agree to the Terms &amp; Conditions</Checkbox>
           <Checkbox checked={false} onChange={() => {}} error size={16}>Error State</Checkbox>
           <Checkbox checked onChange={() => {}} disabled>Disabled Checked</Checkbox>
           <Toggle label="Push Notifications" checked={push} onChange={setPush} />

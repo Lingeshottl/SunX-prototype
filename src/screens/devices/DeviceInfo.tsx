@@ -31,7 +31,7 @@ export function DeviceInfo() {
       <div className="screen__body dev__body">
         {tab === 'settings' && set
           ? <section className="menu-section">
-              <p className="menu-section__title t-12-regular text-secondary">Your installer sets these. Call them if something needs to change.</p>
+              <p className="menu-section__title t-12-regular text-secondary">Your system integrator sets these. Call them if something needs to change.</p>
               <div className="menu-list">{set}</div>
             </section>
           : <div className="menu-list"><Details d={d} /></div>}
@@ -62,7 +62,7 @@ function Details({ d }: { d: Device }) {
       <MenuItem label="Capacity" subtext="Most power it can handle at once" value={na(d.capacityKva, 'kVA')} />
       {firmware}
       <MenuItem label="Installed On" value={day(d.installedOn)} />
-      <MenuItem label="Installed By" subtext={d.installer.phone} value={d.installer.name} onClick={() => { location.href = `tel:${d.installer.phone.replace(/\s/g, '')}` }} />
+      <MenuItem label="System Integrator" subtext={d.installer.phone} value={d.installer.name} onClick={() => { location.href = `tel:${d.installer.phone.replace(/\s/g, '')}` }} />
     </>
     case 'panels': return <>
       <MenuItem label="Panel Model" value={d.model} />

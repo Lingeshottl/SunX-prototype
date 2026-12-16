@@ -3,3 +3,30 @@
 .report__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-16); }
 .report__action { display: flex; flex-direction: column; gap: var(--gap-16); padding-top: var(--padding-y-8); }
 .report__email { color: var(--texts-primary); overflow-wrap: anywhere; }
+/* Schedule tab: empty state, and the add/edit sheet reusing the form's 20px rhythm. */
+.report__empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); padding: var(--padding-y-24, 24px) 0; text-align: center; }
+.report__empty-img { width: 120px; height: 120px; margin-bottom: var(--gap-12); }
+.report--sheet { padding-bottom: var(--gap-8); }
+.report__sheet-actions { display: flex; gap: var(--gap-12); } /* Delete | Save side by side; Save alone fills the row */
+.report__sheet-actions > .btn { flex: 1 1 0; min-width: 0; }
+/* Schedule list (like a settings list, no card): a frequency heading, then rows of thumbnail + text + toggle. */
+.sched { display: flex; flex-direction: column; gap: var(--gap-12); }
+/* Each schedule is a card; the text area is the tap target, the toggle sits apart on the right. */
+.sched__row { display: flex; align-items: center; gap: var(--gap-12); padding-right: var(--padding-x-16); background: var(--bg-surface); border-radius: var(--radius-16); overflow: hidden; transition: background-color 150ms var(--ease-out); }
+.sched__row:has(.sched__open:active) { background: var(--list-item-bg-selected); }
+.sched__open { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--gap-12); padding: var(--padding-y-16, 16px) 0 var(--padding-y-16, 16px) var(--padding-x-16); text-align: left; color: var(--texts-primary); }
+.sched__open .menu-item__text { min-width: 0; gap: var(--gap-4); }
+.sched__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched__row[data-paused] .menu-item__text { opacity: 0.5; transition: opacity 200ms var(--ease-out); }
+/* Schedule sheet pickers: weekday chips in one row, a 7-column day-of-month grid, and the inline time wheel. */
+.sched__field { display: flex; flex-direction: column; gap: var(--gap-8); }
+.sched__days, .sched__month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap-8); }
+.sched__group { display: flex; flex-direction: column; gap: var(--gap-16); }
+.sched__days { justify-items: center; }
+/* Day of month: a calendar card, plain numbers, the picked day in a filled circle. */
+.sched__month { padding: var(--gap-12); row-gap: var(--gap-4); background: var(--bg-surface); border-radius: var(--radius-16); justify-items: center; }
+.sched__date { width: 40px; height: 40px; border-radius: 50%; color: var(--texts-primary);
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 150ms var(--ease-out); }
+.sched__date:active { transform: scale(0.94); }
+.sched__date[aria-checked="true"] { background: var(--button-primary-bg-default); color: #fff; }
+.sched__date:focus-visible { outline: var(--border-width-focus) solid var(--border-brand); outline-offset: 2px; }

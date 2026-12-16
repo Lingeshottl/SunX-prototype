@@ -30,7 +30,7 @@ export function SignIn() {
       <main className="signin__panel">
         <h1 className="t-27-semibold">Sign In or Register</h1>
         <form className="signin__form" onSubmit={submit} noValidate>
-          <Input size={56} placeholder="Mobile number or email" aria-label="Mobile number or email" autoComplete="username"
+          <Input size={56} placeholder="Mobile Number or Email" aria-label="Mobile Number or Email" autoComplete="username"
             value={value} error={error} onChange={(e) => { setValue(e.target.value); setError(undefined) }} />
           <Button type="submit" block trailingIcon={ArrowRightIcon}>Continue</Button>
         </form>

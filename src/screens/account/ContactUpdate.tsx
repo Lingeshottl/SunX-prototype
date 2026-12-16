@@ -43,9 +43,9 @@ export function ContactUpdate({ kind }: { kind: 'phone' | 'email' }) {
             <p className="t-17-regular text-secondary">{phone ? 'Enter your mobile number to verify and update your account' : 'Enter your new email address to verify and update your account'}</p>
           </div>
           {phone
-            ? <Input aria-label="Mobile number" placeholder="98450 21736" inputMode="tel" autoComplete="tel-national" autoFocus
+            ? <Input aria-label="Mobile Number" placeholder="98450 21736" inputMode="tel" autoComplete="tel-national" autoFocus
                 prefix={<span className="phone-prefix"><IndiaFlag />+91</span>} value={value} error={error} onChange={(e) => { setValue(e.target.value); setError(undefined) }} />
-            : <Input aria-label="Email address" placeholder="yourname@email.com" type="email" inputMode="email" autoComplete="email" autoFocus
+            : <Input aria-label="Email Address" placeholder="yourname@email.com" type="email" inputMode="email" autoComplete="email" autoFocus
                 value={value} error={error} onChange={(e) => { setValue(e.target.value); setError(undefined) }} />}
         </div>
       </form>

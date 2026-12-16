@@ -15,6 +15,8 @@ import { Devices } from './screens/devices/Devices'
 import { DeviceDetail } from './screens/devices/DeviceDetail'
 import { DeviceInfo } from './screens/devices/DeviceInfo'
 import { DeviceNames } from './screens/devices/DeviceNames'
+import { PlantSettings } from './screens/devices/PlantSettings'
+import { PlantInfo } from './screens/devices/PlantInfo'
 import { TariffPage } from './screens/devices/TariffPage'
 import { PowerCutHistory } from './screens/devices/BatteryBody'
 import { Kit } from './screens/kit/Kit'
@@ -50,6 +52,8 @@ export function App() {
                 <Route path="/home" element={<Home />} />
                 <Route path="/energy" element={<Energy />} />
                 <Route path="/devices" element={<Devices />} />
+                <Route path="/devices/settings" element={<PlantSettings />} />
+                <Route path="/devices/general" element={<PlantInfo />} />
                 <Route path="/devices/rename" element={<DeviceNames />} />
                 <Route path="/devices/tariff" element={<TariffPage />} />
                 <Route path="/devices/:kind" element={<DeviceDetail />} />

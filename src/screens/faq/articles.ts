@@ -2,13 +2,13 @@
 export type Faq = { id: string; category: string; q: string; a: string }
 
 export const FAQS: Faq[] = [
-  { id: 'install-time', category: 'Installation', q: 'How long does a rooftop solar installation take?',
+  { id: 'install-time', category: 'Installation', q: 'How Long Does a Rooftop Solar Installation Take?',
     a: 'Most 3-5 kW home systems are installed in 1-2 days after the site survey. Net-metering approval from your DISCOM usually takes 2-4 weeks, after which your plant can export surplus units to the grid.' },
-  { id: 'install-roof', category: 'Installation', q: 'Do I need to make changes to my roof?',
+  { id: 'install-roof', category: 'Installation', q: 'Do I Need to Make Changes to My Roof?',
     a: 'Usually not. Our installer checks the roof during the site survey and uses mounting structures that suit concrete, tin and tiled roofs. Plan for about 100 sq ft of shade-free space per kW.' },
-  { id: 'clean-often', category: 'Cleaning', q: 'How often should I clean my panels?',
+  { id: 'clean-often', category: 'Cleaning', q: 'How Often Should I Clean My Panels?',
     a: 'Once a month is enough for most homes. Clean more often in dusty areas or after a dust storm, and early in the morning while the panels are cool.' },
-  { id: 'clean-how', category: 'Cleaning', q: 'What should I use to clean my panels?',
+  { id: 'clean-how', category: 'Cleaning', q: 'What Should I Use to Clean My Panels?',
     a: 'Plain water and a soft cloth or sponge. Avoid detergents, pressure washers and abrasive brushes, as they can scratch the glass and reduce output.' },
 ]
 
