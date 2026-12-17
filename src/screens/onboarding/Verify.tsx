@@ -4,7 +4,9 @@ import { Button } from '../../components/Button'
 import { OtpInput } from '../../components/Field'
 import { Banner, Header } from '../../components/Display'
 import { useToast } from '../../components/Overlay'
-import { findUser, saveUser, useSession } from '../../app/session'
+import { findUser, saveUser, useSession, type User } from '../../app/session'
+import { DeviceLimitSheet, atLimit } from '../account/SignedInDevices'
+import { thisDevice } from '../../lib/sessions'
 import { contactTitle, phoneField, type Contact } from '../../lib/validate'
 import { verify, mmss, MAX_ATTEMPTS, RESEND_SECONDS } from '../../lib/otp'
 import { useCountdown } from '../../lib/useCountdown'
@@ -30,6 +32,7 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
   const [shake, setShake] = useState(0)
+  const [full, setFull] = useState<User | null>(null) // account already at the device limit
   const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_SECONDS * 1000)
   const resendLeft = useCountdown(resendAt)
   const lockLeft = useCountdown(s.otp.lockedUntil)
@@ -64,7 +67,14 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
       return nav('/home', { replace: true })
     }
     const existing = findUser(s.users, target)
-    if (existing) { s.update({ user: existing }); return nav('/home', { replace: true }) }
+    if (existing && atLimit(existing)) return setFull(existing)
+    if (existing) {
+      const list = existing.sessions
+      const user = list && !list.some((x) => x.current) // signed out everywhere before: this phone joins the list again
+        ? { ...existing, sessions: [...list, thisDevice(new Date(), Math.max(0, ...list.map((x) => x.id)) + 1)] } : existing
+      s.update({ users: s.users.map((x) => (x === existing ? user : x)), user })
+      return nav('/home', { replace: true })
+    }
     nav('/register', { replace: true })
   }
 
@@ -95,6 +105,7 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
       <div className="screen__footer">
         <Button type="submit" form="otp-form" block disabled={locked}>Continue</Button>
       </div>
+      <DeviceLimitSheet key={full?.email} user={full} onCancel={() => { setFull(null); nav('/sign-in', { replace: true }) }} />
     </div>
   )
 }

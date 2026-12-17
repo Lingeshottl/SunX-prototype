@@ -9,6 +9,8 @@ import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
+import { WeatherPill, WeatherSheet } from './Weather'
+import { demoForecast, useDevWeather } from '../../lib/weather'
 import { MonthDial } from './MonthDial'
 import { energyFor, INSTALLED, periodRange } from '../../lib/energy'
 import goalFlag from '../../assets/goal-flag.svg'
@@ -60,7 +62,7 @@ function StoryRing({ name, photo }: { name: string; photo?: string }) {
 }
 const SunSolarIcon = () => <span className="sun-solar-icon" />
 
-function Stat({ value, unit, size = 't-27-semibold', unitSize = 't-14-regular' }: { value: string; unit?: string; size?: string; unitSize?: string }) {
+export function Stat({ value, unit, size = 't-27-semibold', unitSize = 't-14-regular' }: { value: string; unit?: string; size?: string; unitSize?: string }) {
   return <span className="stat"><span className={size}>{value}</span>{unit && <span className={`${unitSize} text-secondary`}>{unit}</span>}</span>
 }
 
@@ -130,6 +132,10 @@ export function Home() {
   const { hour, live } = useDayHour()
   // Dev sidebar's "Goal Reached" state (#/home?goal=reached): demo generation just past the goal.
   const generated = useSearchParams()[0].get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
+  // Weather: the pill on the sky opens the forecast sheet.
+  const devWeather = useDevWeather()
+  const forecast = useMemo(() => demoForecast(new Date(), devWeather ?? undefined), [devWeather, Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [weather, setWeather] = useState(false)
   const [adding, setAdding] = useState(false)
   const [picking, setPicking] = useState(false)
   const { list, current } = usePlants()
@@ -147,6 +153,7 @@ export function Home() {
       {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
       <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
+      <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
       <header className="header header--home">
         <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else setAdding(true) }}>
           <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={inverterImg} />
@@ -231,6 +238,7 @@ export function Home() {
 
       <PlantSheet open={picking} onClose={() => setPicking(false)} />
       <AddPlantSheet open={adding} onClose={() => setAdding(false)} />
+      <WeatherSheet open={weather} onClose={() => setWeather(false)} list={forecast} />
     </div>
   )
 }

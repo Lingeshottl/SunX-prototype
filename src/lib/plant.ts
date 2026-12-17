@@ -11,10 +11,28 @@ export const DEMO_MODEL = 'Solarverter Pro Eco'
 export const WIFI_MIN = 8 // WPA2 minimum
 
 // Sharing is per plant and view-only; `family` holds this plant's invites. `name` is optional until plants can be renamed.
-export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; name?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
+// `ssid` is the network the data logger is on now; `networks` every network it has saved (Data Logger Settings).
+export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; networks?: string[]; name?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
   deviceNames?: Partial<Record<DeviceKind, string>> // custom names, e.g. "Rooftop inverter"
   batterySettings?: BatterySettings
   info?: Partial<Record<InfoField, string>> }
+
+export const MAX_NETWORKS = 3 // a data logger saves up to 3 Wi-Fi networks
+
+// shortcut: plants without a saved list start with their own network plus a demo hotspot; read the list from the data logger once it reports.
+export const savedNetworks = (p: Pick<Plant, 'ssid' | 'networks'>) => p.networks ?? [p.ssid, ...(p.ssid === 'John Hotspot' ? [] : ['John Hotspot'])]
+
+/** The plant after saving a network. Already saved (a password change) or full (the screens block a 4th): unchanged. */
+export function addNetwork<P extends Pick<Plant, 'ssid' | 'networks'>>(p: P, name: string): P {
+  const list = savedNetworks(p)
+  return list.includes(name) || list.length >= MAX_NETWORKS ? { ...p, networks: list } : { ...p, networks: [...list, name] }
+}
+
+/** The plant after forgetting a network; forgetting the one in use moves the logger to the next saved one. The last network can't be forgotten. */
+export function forgetNetwork<P extends Pick<Plant, 'ssid' | 'networks'>>(p: P, name: string): P {
+  const networks = savedNetworks(p).filter((n) => n !== name)
+  return networks.length ? { ...p, networks, ssid: p.ssid === name ? networks[0] : p.ssid } : p
+}
 
 /** Plant details the owner can edit on General Information (the rest come from the system). */
 export type InfoField = 'investment' | 'integratorPhone' | 'thirdPartyId' | 'integratorId'

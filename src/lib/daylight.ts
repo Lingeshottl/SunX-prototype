@@ -11,7 +11,7 @@ const DUSK: Look = { sky: [0.95, 0.52, 0.42], cloud: [1, 0.84, 0.76], shadow: [0
 const GOLDEN: Look = { ...DAY, sun: [0.96, 0.97, 1], glow: 0.75 } // sun stays white and only cools and dims toward dusk (Dayrise reference)
 const KEYS: [number, Look][] = [[0, NIGHT], [4.5, NIGHT], [6, DAWN], [8, DAY], [16, DAY], [17, GOLDEN], [18.5, DUSK], [20, NIGHT], [24, NIGHT]]
 
-const SUNRISE = 6, SUNSET = 18.5
+export const SUNRISE = 6, SUNSET = 18.5
 const OVERLAP = 0.75 // moon rises 45 min before sunset and sets 45 min after sunrise, so the sky is never empty
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const mixRGB = (a: RGB, b: RGB, t: number) => a.map((v, i) => mix(v, b[i], t)) as RGB

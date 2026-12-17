@@ -1,5 +1,6 @@
+import { useId } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { BoltIcon, InfoCircleIcon, SunIcon } from '@solar-icons/react/linear'
+import { BoltIcon, HistoryIcon, InfoCircleIcon, PlugCircleIcon, SettingsIcon, SunIcon } from '@solar-icons/react/linear'
 import type { IconType } from '../../components/Button'
 import { Header, Banner, MenuItem } from '../../components/Display'
 import { useSession } from '../../app/session'
@@ -7,7 +8,9 @@ import { SUPPORT, na, type Logger, type Panels } from '../../lib/devices'
 import { DeviceHero } from './DeviceHero'
 import { IMAGE, Section, Skeleton, StateBanners, useDevices } from './Devices'
 import { BatteryBody } from './BatteryBody'
+import { settings } from './DeviceInfo'
 import '../onboarding/onboarding.css'
+import { Stat } from '../home/Home'
 import '../home/home.css'
 import './devices.css'
 
@@ -26,9 +29,12 @@ export function DeviceDetail() {
 
   const back = () => (loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
 
+  const info = (tab: 'info' | 'settings') => nav(`/devices/${d.kind}/info${loc.search}`, { state: { fromDetail: true, tab } })
+
   return (
     <div className="screen devices-detail">
-      <Header center title={d.name} onBack={back} actions={[{ icon: InfoCircleIcon, label: 'Device Info', onClick: () => nav(`/devices/${d.kind}/info${loc.search}`, { state: { fromDetail: true } }) }]} />
+      {/* Settings stay a header button (only devices that have them); the device's details are a row at the end of the page. */}
+      <Header center title={d.name} onBack={back} actions={settings(d) ? [{ icon: SettingsIcon, label: 'Settings', onClick: () => info('settings') }] : undefined} />
       <div className="screen__body dev__body">
         {d.status === 'Fault' && (
           <Banner tone="error" title={`Your ${d.name.toLowerCase()} has a problem`} action={{ label: `Call support · ${SUPPORT.phone}`, onClick: call }}>{d.reason}</Banner>
@@ -36,14 +42,15 @@ export function DeviceDetail() {
         <StateBanners updated={data.updated} phoneOffline={data.phoneOffline} plantOffline={data.state === 'offline'} />
 
         {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : <>
-          <DeviceHero image={IMAGE[d.kind]} />
+          <DeviceHero image={IMAGE[d.kind]} charge={d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} />
 
+          {d.kind === 'inverter' && <InverterPower dc={d.dcKw} ac={d.powerKw} today={d.efficiencyToday} />}
           {(d.kind === 'inverter' || d.kind === 'panels') && <>
             {/* Same pair of cards as the battery page: power now, energy today. */}
-            <div className="dev-pair">
+            {d.kind === 'panels' && <div className="dev-pair">
               <StatCard icon={BoltIcon} value={d.powerKw} unit="kW" label="Being Produced Now" />
               <StatCard icon={SunIcon} value={d.todayKwh} unit="kWh" label="Produced Today" />
-            </div>
+            </div>}
             {d.kind === 'inverter' && (d.status === 'Standby' || d.grid === 'Power cut') && (
               <p className="t-14-regular text-secondary dev-extra">{[d.status === 'Standby' && 'Standby', d.grid === 'Power cut' && 'Grid Is Off'].filter(Boolean).join(' · ')}</p>
             )}
@@ -52,9 +59,58 @@ export function DeviceDetail() {
           {d.kind === 'panels' && <PanelsBody d={d} />}
           {d.kind === 'battery' && <BatteryBody d={d} data={data} />}
           {d.kind === 'logger' && <LoggerBody d={d} />}
+
+          <div className="menu-list">
+            {d.kind === 'battery' && <MenuItem icon={HistoryIcon} label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />}
+            <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} />
+          </div>
         </>}
       </div>
 
+    </div>
+  )
+}
+
+/** Inverter: DC in from the panels, AC out, and how much survives the conversion. Home's tile cards and Stat sizes. */
+function InverterPower({ dc, ac, today }: { dc: number | null; ac: number | null; today: number[] }) {
+  const kw = (v: number | null) => v === null ? <span className="t-17-semibold">Not available</span> : <Stat value={v.toFixed(2)} unit="kW" />
+  const eff = dc && ac !== null ? Math.round((ac / dc) * 100) : null // no input (night, fault): nothing to divide
+  return (
+    <div className="dev-stack">
+      <div className="home__row">
+        <section className="home-card home-tile">
+          <SunIcon size={24} />
+          <div className="home-card__text">{kw(dc)}<span className="t-14-regular text-secondary">DC Input Power</span></div>
+        </section>
+        <section className="home-card home-tile">
+          <PlugCircleIcon size={24} />
+          <div className="home-card__text">{kw(ac)}<span className="t-14-regular text-secondary">AC Output Power</span></div>
+        </section>
+      </div>
+      <section className="home-card dev-eff">
+        <div className="home-card__text">{eff === null ? <span className="t-17-semibold">Not available</span> : <Stat value={String(eff)} unit="%" />}
+          <span className="t-14-regular text-secondary">Conversion Efficiency</span></div>
+        {today.length > 1 && <EfficiencyChart today={today} />}
+      </section>
+    </div>
+  )
+}
+
+/** Today's conversion efficiency as an area under a line, fading down to clear. 90–100% so small changes show. */
+function EfficiencyChart({ today }: { today: number[] }) {
+  const id = useId().replace(/[^\w-]/g, ''), w = 300, h = 72, lo = 90
+  const pts = today.map((v, i) => `${(i / (today.length - 1)) * w},${h - ((Math.max(v, lo) - lo) / (100 - lo)) * h}`).join(' ')
+  const last = today.length - 1 + 6 // hour of the last reading
+  return (
+    <div className="dev-eff__chart">
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Conversion efficiency today, from ${today[0]}% at 6 AM to ${today.at(-1)}% at ${last % 12 || 12} ${last < 12 ? 'AM' : 'PM'}, lowest ${Math.min(...today)}%`}>
+        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1">{/* a soft tint of the line mixed into the card itself (OKLCH, eased), so it never greys out or turns vivid */}
+          {[[0, 18], [0.25, 11], [0.5, 6], [0.75, 2], [1, 0]].map(([o, pct]) => <stop key={o} offset={o} style={{ stopColor: `color-mix(in oklch, var(--icon-brand) ${pct}%, var(--bg-surface))` }} />)}
+        </linearGradient></defs>
+        <polyline points={`0,${h} ${pts} ${w},${h}`} fill={`url(#${id})`} stroke="none" />
+        <polyline points={pts} fill="none" stroke="var(--icon-brand)" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+      <span className="dev-trend__labels t-12-regular text-secondary"><span>6 AM</span><span>{last >= 18 ? '6 PM' : 'Now'}</span></span>
     </div>
   )
 }
@@ -66,7 +122,7 @@ function StatCard({ icon: Icon, value, unit, label }: { icon: IconType; value: n
       <Icon className="dev-card__icon" aria-hidden />
       <div className="dev-card__body">
         {value === null ? <span className="t-17-semibold">Not available</span>
-          : <span className="dev-backup__time"><span className="dev-backup__num">{value.toFixed(1)}</span><span className="t-17-medium dev-backup__sub">{unit}</span></span>}
+          : <Stat value={value.toFixed(1)} unit={unit} size="t-32-semibold" unitSize="t-17-regular" />}
         <span className="t-14-regular text-secondary">{label}</span>
       </div>
     </div>

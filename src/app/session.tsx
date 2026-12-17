@@ -3,6 +3,8 @@ import type { Contact } from '../lib/validate'
 import type { OtpState } from '../lib/otp'
 import type { Plant } from '../lib/plant'
 import type { Schedule } from '../lib/reports'
+import type { DeviceSession } from '../lib/sessions'
+import type { Visit } from '../lib/service'
 import { sampleNotices } from './notices'
 
 export type Notice = { id: number; type: 'info' | 'warning' | 'critical' | 'tip'; title: string; body: string; action?: string; cta?: string; at: number; read: boolean }
@@ -14,6 +16,8 @@ export type User = { firstName: string; lastName: string; email: string; phone: 
   guestOf?: { name: string; owner: string }[]
   current?: string // selected plant: `own:<i>` or `guest:<i>`
   reportSchedules?: Schedule[] // emailed reports set up on the Report page's Schedule tab
+  sessions?: DeviceSession[] // signed-in devices; unset = the demo set (Account › Signed-In Devices)
+  requests?: Visit[] // sent from Report an Issue; shown in Service History
 }
 
 type Session = {
@@ -26,7 +30,7 @@ type Session = {
   notify: NotifyPrefs
   prefs: Prefs
   change: { to: Contact; steps: number } | null // pending mobile/email update; steps = screens to pop after OTP
-  setup: Partial<Plant> & { startIdx: number } | null // Add plant in progress; startIdx = history index to return to
+  setup: Partial<Plant> & { startIdx: number; logger?: number } | null // Add plant in progress; startIdx = history index to return to. logger = plant index when Data Logger Settings is adding a network or changing a password
 }
 
 const initial: Session = { contact: null, otp: { attempts: 0, lockedUntil: null }, draft: null, users: [], user: null,

@@ -77,7 +77,9 @@ export type DemoState = 'normal' | 'night' | 'fault' | 'offline' | 'phone-offlin
 
 type Base = { kind: DeviceKind; name: string; model: string; status: string; reason?: string; failed?: string }
 export type Inverter = Base & { kind: 'inverter'; serial: string; capacityKva: number | null; firmware: string | null; installedOn: Date; installer: { name: string; phone: string }
-  powerKw: number | null; toHomeKw: number | null; toBatteryKw: number | null; toGridKw: number | null; grid: 'Grid on' | 'Power cut' | null; todayKwh: number | null }
+  /** powerKw is the AC output; dcKw the DC input from the panels. */
+  /** efficiencyToday: AC out ÷ DC in, %, one reading an hour from 6 AM until now (or 6 PM). */
+  powerKw: number | null; dcKw: number | null; efficiencyToday: number[]; toHomeKw: number | null; toBatteryKw: number | null; toGridKw: number | null; grid: 'Grid on' | 'Power cut' | null; todayKwh: number | null }
 export type Panels = Base & { kind: 'panels'; count: number | null; capacityKwp: number | null; installedOn: Date; powerKw: number | null; todayKwh: number | null
   groups: { name: string; panels: number; kw: number | null; v: number | null; a: number | null }[] | null
   health: { score: number; days: number; belowPct: number | null; trend: number[] } | null }
@@ -121,7 +123,10 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
     reason: offline ? `Not sending data ${since}` : fault ? `Grid voltage was too high ${since}. The inverter paused to stay safe and will restart on its own when the grid is normal.` : undefined,
     capacityKva: 5, firmware: null, installedOn, installer: { name: 'SunBright Solar Solutions', phone: '98450 12345' },
     powerKw: fault || night ? 0 : 3.2, toHomeKw: night || fault ? 0 : 0.6, toBatteryKw: plant?.battery && !night && !fault ? 1.1 : 0, toGridKw: night || fault ? 0 : plant?.battery ? 1.5 : 2.6,
-    grid: night ? 'Power cut' : 'Grid on', todayKwh: 14.2 }
+    grid: night ? 'Power cut' : 'Grid on', todayKwh: 14.2,
+    dcKw: fault || night ? 0 : 3.2 / 0.97,
+    // shortcut: demo curve, lower at dawn and dusk when the input is small; use the inverter's logged readings once the API sends them.
+    efficiencyToday: Array.from({ length: Math.max(0, Math.min(now.getHours(), 18) - 6 + 1) }, (_, i) => Math.round((97 - 5 * (1 - Math.sin((Math.PI * i) / 12))) * 10) / 10) } // shortcut: demo DC input at 97% efficiency; read the inverter's DC reading once the API sends it
 
   const panels: Panels = { kind: 'panels', name: name('panels'), model: 'Mono PERC 540 Wp', count: 10, capacityKwp: 5.4, installedOn,
     status: offline ? 'Offline' : night ? 'Not Generating (Night)' : 'Generating', reason: offline ? `Not sending data ${since}` : undefined,

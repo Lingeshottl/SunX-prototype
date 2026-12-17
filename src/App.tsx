@@ -26,12 +26,14 @@ import { FamilyInvite } from './screens/family/FamilyInvite'
 import { Account } from './screens/account/Account'
 import { ContactUpdate } from './screens/account/ContactUpdate'
 import { DeleteAccount } from './screens/account/DeleteAccount'
+import { SignedInDevices } from './screens/account/SignedInDevices'
 import { Notifications } from './screens/notifications/Notifications'
 import { NotificationSettings } from './screens/notifications/NotificationSettings'
 import { About, Blogs, Feedback, Policy } from './screens/about/About'
 import { Report } from './screens/report/Report'
 import { Faq, FaqAnswer } from './screens/faq/Faq'
 import { ServiceHistory } from './screens/service/ServiceHistory'
+import { ReportIssue } from './screens/service/ReportIssue'
 import { Scan } from './screens/addplant/Scan'
 import { WifiList, WifiOther, WifiPassword, WifiScan } from './screens/addplant/Wifi'
 
@@ -67,6 +69,7 @@ export function App() {
                 <Route path="/account/email" element={<ContactUpdate key="email" kind="email" />} />
                 <Route path="/account/verify" element={<Verify mode="update" />} />
                 <Route path="/account/delete" element={<DeleteAccount />} />
+                <Route path="/account/devices" element={<SignedInDevices />} />
                 <Route path="/notifications" element={<Notifications />} />
                 <Route path="/notifications/settings" element={<NotificationSettings />} />
                 <Route path="/about" element={<About />} />
@@ -76,6 +79,7 @@ export function App() {
                 <Route path="/report" element={<Report />} />
                 <Route path="/faq" element={<Faq />} />
                 <Route path="/service-history" element={<ServiceHistory />} />
+                <Route path="/report-issue" element={<ReportIssue />} />
                 <Route path="/faq/:id" element={<FaqAnswer />} />
                 <Route path="/add/wifi" element={<WifiList />} />
                 <Route path="/add/wifi/password" element={<WifiPassword />} />

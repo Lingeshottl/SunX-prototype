@@ -34,7 +34,26 @@
 
 /* Hero: the device image, centred. */
 .dev-hero { display: flex; justify-content: center; align-items: center; height: 200px; }
-.dev-hero__img { height: 156px; max-width: 170px; object-fit: contain; filter: drop-shadow(0 8px 12px rgb(15 22 36 / 0.18)); }
+.dev-hero__img { display: block; height: 156px; max-width: 170px; object-fit: contain; filter: drop-shadow(0 8px 12px rgb(15 22 36 / 0.18)); }
+/* Charge on the device itself: a green glaze masked to the image's own shape, rising from the bottom to the charge level
+   with a soft light line at the top; the percentage points at that line from outside. Grows from empty on arrival (--charge is @property). */
+@property --charge { syntax: '<number>'; inherits: true; initial-value: 0; }
+.dev-hero__device { position: relative; display: block; transition: --charge 900ms var(--ease-out);
+  --lvl: calc(11.5% + var(--charge) * 88.5%); } /* the bottom 11.5% is the plinth and wheels: the glaze starts on the cabinet */
+@starting-style { .dev-hero__device { --charge: 0; } }
+@media (prefers-reduced-motion: reduce) { .dev-hero__device { transition: none; } }
+.dev-hero__fill { position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: var(--img) center / contain no-repeat; mask: var(--img) center / contain no-repeat;
+  /* Like the car reference: dense green at the charge level thinning to 2% at the bottom, under a soft light edge. */
+  background: linear-gradient(to top, transparent 11.5%, rgb(37 217 103 / 0.02) 11.5%, rgb(37 217 103 / 0.7) calc(var(--lvl) - 3px),
+    rgb(150 255 190 / 0.55) calc(var(--lvl) - 1px), transparent var(--lvl)); }
+/* The percentage sits outside, right of the device, its triangle pointing at the charge line and riding up with it. */
+.dev-hero__pct { position: absolute; left: calc(100% + 16px); bottom: var(--lvl); translate: 0 50%; display: flex; align-items: baseline;
+  color: var(--texts-primary); white-space: nowrap;
+  font: var(--font-weight-semibold) var(--font-size-19)/1 var(--font-family-display); }
+.dev-hero__pct::before { content: ''; position: absolute; left: -12px; top: 50%; translate: 0 -50%;
+  border-block: 6px solid transparent; border-right: 7px solid #25D967; } /* the battery green, pointing left */
+.dev-hero__pct small { font-size: 0.55em; }
 
 /* Loading: placeholder blocks with a gentle opacity pulse (composited); still under reduced motion. */
 .dev-skel { border-radius: 14px; background: var(--bg-surface); animation: dev-pulse 1.2s ease-in-out infinite alternate; }
@@ -43,58 +62,19 @@
 
 /* Backup card: the card is the battery, filled from the left to the charge level (--p). Flat fill, text on top. */
 /* Available-time card, measured off the reference charge screen: label, big time, then the battery right under it. */
-.menu-list.dev-backup { gap: 0; padding: 20px 20px 0; overflow: hidden; } /* the battery runs out of the card at both sides and the bottom; the card clips it */
-.dev-backup__sub { color: var(--texts-secondary); }
-.dev-backup__head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 28px; }
 /* Cards stacked 8px apart, matching the gap inside the pair (Home's spacing). */
 .dev-stack { display: flex; flex-direction: column; gap: var(--gap-8); }
 .dev-extra { margin-top: -16px; text-align: center; } /* sits close under the pair */
 /* Backup time and today's in/out, two equal cards in a row. */
 .dev-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); }
+.dev-backup__stats { display: flex; flex-wrap: wrap; gap: 0 var(--gap-8); }
 .menu-list.dev-card { justify-content: space-between; align-items: flex-start; gap: var(--gap-12); padding: 20px; } /* the time: icon on top, figures left-aligned; 20px like Home's cards */
 .dev-card__icon { width: 24px; height: 24px; color: var(--icon-primary); } /* as Home's card icons */
 .dev-card__body { display: flex; flex-direction: column; gap: 2px; }
 /* Charged / discharged today, stacked and split by a hairline. */
 .dev-io__cell { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 20px; flex: 1; }
 .dev-io__cell + .dev-io__cell { border-top: 1px solid var(--border-default); }
-.dev-backup__time { display: flex; align-items: baseline; gap: 4px; }
-.dev-backup__time > .dev-backup__sub + .dev-backup__num { margin-left: 6px; } /* space after "h" before the minutes */
-.dev-backup__num { font: var(--font-weight-semibold) var(--font-size-38)/var(--line-height-38) var(--font-family-display); letter-spacing: var(--letter-spacing-38); }
 
-/* Battery in one-point perspective, as in the reference: a 21px front under a 42px top face whose edges run to a
-   vanishing point above the middle of the bar, so both ends slant back. Faces are clip-path polygons over one 63px box;
-   a back point is front x * (1 - 0.1538) + 50% * 0.1538. --charge (0–1) cuts the charge at the same place in every face. */
-@property --charge { syntax: '<number>'; inherits: true; initial-value: 0; }
-.dev-cell { --g: #25D967; --Ld: calc(var(--charge) * 100%); --Lb: calc(var(--charge) * 84.62% + 7.69%);
-  position: relative; display: block; height: 63px; margin: 0 -20px -12px; perspective: 400px; perspective-origin: 50% -231px; /* the bar's vanishing point */
-  transition: --charge 900ms var(--ease-out); } /* a gauge filling once per visit; repaints the clip, fine for one bar */
-@starting-style { .dev-cell { --charge: 0; } }
-@media (prefers-reduced-motion: reduce) { .dev-cell { transition: none; } }
-.dev-cell i, .dev-cell__fill { position: absolute; inset: 0 0 auto; height: 63px; }
-/* The percentage lies flat on the top face: a plane hinged on the top face's front edge (42px) and laid back 90°, seen
-   from the bar's vanishing point. At 400px perspective a 72.7px-deep plane lands its back edge exactly on the face's
-   back edge (it shrinks to 0.8462, the same factor the faces use). */
-.dev-cell__pct { position: absolute; left: 0; right: 0; top: calc(42px - 72.7px); height: 72.7px;
-  transform-origin: 50% 100%; transform: rotateX(90deg); pointer-events: none; }
-.dev-cell__pct > span { position: absolute; top: 50%; translate: 0 -50%; /* right end sits 14px inside the green's head; never runs off the left */
-  right: min(calc(100% - var(--Ld) + 14px), calc(100% - 96px)); font: var(--font-weight-semibold) var(--font-size-38)/1 var(--font-family-display); letter-spacing: var(--letter-spacing-38); color: rgb(255 255 255 / 0.92); }
-.dev-cell__top { clip-path: polygon(0 42px, 100% 42px, 92.31% 0, 7.69% 0); }
-.dev-cell__front { clip-path: polygon(0 42px, 100% 42px, 100% 63px, 0 63px); }
-/* Glass shell: the theme's own ink, so it reads on light and dark; a faint lit edge where top meets front. */
-.dev-cell > .dev-cell__top { background: linear-gradient(180deg, color-mix(in srgb, var(--texts-primary) 13%, var(--bg-surface)), color-mix(in srgb, var(--texts-primary) 6%, var(--bg-surface))); }
-.dev-cell > .dev-cell__front { background: linear-gradient(180deg, transparent 42px, color-mix(in srgb, var(--texts-primary) 20%, var(--bg-surface)) 42px 44px, transparent 44px),
-  linear-gradient(180deg, color-mix(in srgb, var(--texts-primary) 9%, var(--bg-surface)), color-mix(in srgb, var(--texts-primary) 5%, var(--bg-surface))); }
-/* Charge, both themes: Home's battery-ring greens, lighter at the start and deeper toward the head. The top face is a
-   touch lighter than the front so the box reads as lit from above; faint rim and edge lines, a soft glow under it. */
-.dev-cell { --top0: #34df78; --top1: #1db348; --front0: #25D967; --front1: #17A939; --endc: #128a2e; }
-.dev-cell__fill { filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--g) 30%, transparent)); }
-.dev-cell__fill i { background-repeat: no-repeat; background-size: 100% 100%, max(1px, var(--Ld)) 100%; }
-.dev-cell__fill .dev-cell__top { clip-path: polygon(0 42px, var(--Ld) 42px, var(--Lb) 0, 7.69% 0); background-color: var(--top1);
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.3) 0 1px, transparent 1px), linear-gradient(90deg, var(--top0), var(--top1) 88%); }
-.dev-cell__fill .dev-cell__front { clip-path: polygon(0 42px, var(--Ld) 42px, var(--Ld) 63px, 0 63px); background-color: var(--front1);
-  background-image: linear-gradient(180deg, transparent 42px, rgb(255 255 255 / 0.25) 42px 43px, transparent 43px), linear-gradient(90deg, var(--front0), var(--front1) 88%); }
-/* The charge's own end, seen only while the head is left of the vanishing point. */
-.dev-cell__fill .dev-cell__end { clip-path: polygon(var(--Ld) 42px, max(var(--Ld), var(--Lb)) 0, max(var(--Ld), var(--Lb)) 17.8px, var(--Ld) 63px); background: var(--endc); }
 
 /* Battery controls (controls variation). */
 .dev-lock { padding: 0 var(--padding-x-4); margin-bottom: -12px; }
@@ -119,3 +99,7 @@
 /* General Information: long values (the address) wrap onto more lines and the row grows, instead of being cut off. */
 .plant-info .menu-item__content:has(+ .menu-item__value) { flex: 0 1 auto; } /* only rows with a value; a plain row keeps its chevron at the end */
 .plant-info .menu-item__value { flex: 1; min-width: 40%; white-space: normal; overflow-wrap: anywhere; text-align: right; }
+/* Inverter efficiency card: Home's card, value then today's chart. */
+.home-card.dev-eff { gap: var(--gap-16); }
+.dev-eff__chart { display: flex; flex-direction: column; gap: var(--gap-8); }
+.dev-eff__chart svg { width: 100%; height: 72px; overflow: visible; }

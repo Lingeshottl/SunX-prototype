@@ -287,7 +287,7 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 .banner {
   display: flex; align-items: flex-start; gap: var(--banner-gap); width: 100%;
   padding: var(--banner-padding-y) var(--banner-padding-x); border-radius: var(--banner-radius);
-  background: var(--_bg); border-bottom: var(--banner-border-width) solid var(--_border);
+  background: var(--_bg); /* no border: the tinted fill marks the banner */
 }
 .banner__icon { width: var(--banner-icon-size); height: var(--banner-icon-size); color: var(--_icon); flex-shrink: 0; }
 .banner__content { display: flex; flex-direction: column; align-items: flex-start; gap: var(--banner-content-gap); }
@@ -299,7 +299,7 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 .banner[data-fill="subtle"][data-tone="warning"] { --_bg: var(--banner-subtle-warning-bg); --_border: var(--banner-subtle-warning-border); --_icon: var(--banner-subtle-warning-icon); --_title: var(--banner-subtle-warning-title); --_text: var(--banner-subtle-warning-text); --_action: var(--banner-subtle-warning-action); }
 .banner[data-fill="subtle"][data-tone="error"] { --_bg: var(--banner-subtle-error-bg); --_border: var(--banner-subtle-error-border); --_icon: var(--banner-subtle-error-icon); --_title: var(--banner-subtle-error-title); --_text: var(--banner-subtle-error-text); --_action: var(--banner-subtle-error-action); }
 /* Filled (Figma lockout banner): no border, content centred on the icon. */
-.banner[data-fill="filled"] { align-items: center; border-bottom: 0; }
+.banner[data-fill="filled"] { align-items: center; }
 .banner[data-fill="filled"][data-tone="info"] { --_bg: var(--banner-filled-info-bg); --_border: transparent; --_icon: var(--banner-filled-info-icon); --_title: var(--banner-filled-info-title); --_text: var(--banner-filled-info-text); --_action: var(--banner-filled-info-action); }
 .banner[data-fill="filled"][data-tone="success"] { --_bg: var(--banner-filled-success-bg); --_border: transparent; --_icon: var(--banner-filled-success-icon); --_title: var(--banner-filled-success-title); --_text: var(--banner-filled-success-text); --_action: var(--banner-filled-success-action); }
 .banner[data-fill="filled"][data-tone="warning"] { --_bg: var(--banner-filled-warning-bg); --_border: transparent; --_icon: var(--banner-filled-warning-icon); --_title: var(--banner-filled-warning-title); --_text: var(--banner-filled-warning-text); --_action: var(--banner-filled-warning-action); }

@@ -1,7 +1,17 @@
 // Past cleaning and service visits, read-only, as kept in Luminous's records.
-export type VisitType = 'Cleaning' | 'Service'
+export type VisitType = 'Cleaning' | 'Service' | 'Request' // Request = sent from Report an Issue
 export type VisitStatus = 'Pending' | 'Completed' // pending = booked, technician not yet visited
-export type Visit = { id: number; plant: number; at: Date; type: VisitType; status: VisitStatus; title: string; notes: string }
+export type Visit = { id: number; plant: number; at: Date; type: VisitType; status: VisitStatus; title: string; notes: string; ref?: string }
+
+export type IssueCategory = 'Application' | 'Inverter' | 'Battery' | 'Solar Panels' | 'Others'
+export type SupportType = 'Service Visit' | 'Callback'
+
+/** A sent Report an Issue form, as a pending row in Service History. plant = -1 when the account has no plant. */
+export const newRequest = (plant: number, category: IssueCategory, support: SupportType, text: string, at: Date, ref: string): Visit => ({
+  id: at.getTime(), plant, at, type: 'Request', status: 'Pending', ref,
+  title: category === 'Others' ? 'Other Issue' : `${category} Issue`,
+  notes: `${support} requested. ${text}`,
+})
 
 // shortcut: fixed demo visits per plant (by its index in the user's plants); fetch from Luminous's service records once there is a backend.
 const DEMO: [plant: number, date: string, type: VisitType, title: string, notes: string, status?: VisitStatus][] = [

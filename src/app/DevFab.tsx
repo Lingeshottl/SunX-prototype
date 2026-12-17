@@ -5,6 +5,7 @@ import { haptic } from '../lib/haptics'
 import { saveUser, useSession, type User } from './session'
 import { INVITE_DAYS } from '../lib/family'
 import { setDevHour, useDevHour } from '../lib/daylight'
+import { CONDITION_LABEL, setDevWeather, useDevWeather, type Condition } from '../lib/weather'
 import './dev-fab.css'
 
 const THEMES: { id: ThemePref; label: string; Icon: typeof SunIcon }[] = [
@@ -22,6 +23,7 @@ export function DevFab() {
   const demo = (patch: Partial<User>) => { session.update(saveUser(session, { ...session.user!, ...patch })); setOpen(false) }
   const { pref, setPref } = useTheme()
   const skyHour = useDevHour()
+  const weather = useDevWeather()
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -51,6 +53,14 @@ export function DevFab() {
             onChange={(e) => setDevHour(Number(e.target.value))} />
           <button className="dev-fab__opt t-12-medium" aria-pressed={skyHour === null} onClick={() => setDevHour(null)}>Live</button>
         </div>
+        <p className="t-12-semibold text-secondary">Weather now</p>
+        <div className="dev-fab__seg" role="radiogroup" aria-label="Weather Now">
+          {([null, 'clear', 'partly', 'cloudy', 'rain'] as (Condition | null)[]).map((c) => (
+            <button key={c ?? 'forecast'} role="radio" aria-checked={weather === c} className="dev-fab__opt t-12-medium" onClick={() => setDevWeather(c)}>
+              {c ? CONDITION_LABEL[c] : 'Forecast'}
+            </button>
+          ))}
+        </div>
         <p className="t-12-semibold text-secondary">Screens</p>
         <div className="dev-fab__seg">
           <a className="dev-fab__opt t-12-medium" href="#/" onClick={() => setOpen(false)}>App</a>
@@ -62,6 +72,7 @@ export function DevFab() {
           <div className="dev-fab__seg">
             <button className="dev-fab__opt t-12-medium" onClick={() => { const at = Math.min(...session.notices.map((n) => n.at), Date.now());
               session.update({ notices: [...session.notices, ...Array.from({ length: 25 }, (_, i) => ({ id: at - i - 1, type: 'info' as const, title: `Daily Generation Report ${i + 1}`, body: 'Your plant generated 18.4 kWh yesterday.', at: at - (i + 1) * 86_400_000, read: true }))] }); setOpen(false) }}>Add 25 Notices</button>
+            <a className="dev-fab__opt t-12-medium" href="#/sign-in?signedout=remote" onClick={() => setOpen(false)}>Signed Out Remotely</a>
             {pending.length > 0 && <>
               <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => ({ ...m, accepted: true })) })) })}>Accept Invites</button>
               <button className="dev-fab__opt t-12-medium" onClick={() => demo({ plants: session.user!.plants!.map((p) => ({ ...p, family: p.family?.map((m) => (m.accepted ? m : { ...m, sentAt: Date.now() - INVITE_DAYS * 86_400_000 })) })) })}>Expire Invites</button>

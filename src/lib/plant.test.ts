@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cleanSerial, infoError, serialError } from './plant'
+import { addNetwork, cleanSerial, forgetNetwork, infoError, savedNetworks, serialError } from './plant'
 
 test('infoError: plant details on General Information', () => {
   expect(infoError('name', '  ')).toMatch(/plant name/)
@@ -23,4 +23,16 @@ test('serialError', () => {
   expect(serialError('12ABCDEF123456', 'datalogger')).toMatch(/20 characters/)
   expect(serialError('12abcdef123456', 'inverter', ['12ABCDEF123456'])).toMatch(/already added/)
   expect(cleanSerial(' ab 1 ')).toBe('AB1')
+})
+
+test('saved Wi-Fi networks: up to 3, no duplicates', () => {
+  expect(savedNetworks({ ssid: 'Home' })).toEqual(['Home', 'John Hotspot'])
+  const home = { ssid: 'Home', networks: undefined as string[] | undefined }
+  const three = addNetwork(addNetwork(home, 'Office'), 'Home')
+  expect(three.networks).toEqual(['Home', 'John Hotspot', 'Office'])
+  expect(addNetwork(three, 'Fourth').networks).toEqual(three.networks) // a 4th is refused
+  expect(forgetNetwork(three, 'Home')).toMatchObject({ ssid: 'John Hotspot', networks: ['John Hotspot', 'Office'] }) // in use: switch
+  expect(forgetNetwork(three, 'Office')).toMatchObject({ ssid: 'Home', networks: ['Home', 'John Hotspot'] })
+  const one = { ssid: 'Only', networks: ['Only'] }
+  expect(forgetNetwork(one, 'Only')).toBe(one) // never the last
 })

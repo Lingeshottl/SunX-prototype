@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ConditionerIcon, FridgeIcon, HourglassIcon, LightbulbIcon, ShieldCheckIcon, SunIcon, TransmissionIcon, WaterdropIcon, WiFiRouterMinimalisticIcon } from '@solar-icons/react/linear'
 import type { IconType } from '../../components/Button'
@@ -7,10 +7,11 @@ import { SegmentedControl, Toggle } from '../../components/Controls'
 import { BottomSheet, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import {
-  DEFAULT_SETTINGS, LOADS, MODES, backup, clock, coverage, covered, cutMin, day, fullInMin, hm, loadKw, na,
+  DEFAULT_SETTINGS, LOADS, MODES, backup, clock, coverage, covered, cutMin, day, hm, loadKw, na,
   type Battery, type BatterySettings, type LoadId,
 } from '../../lib/devices'
 import { Section, StateBanners, useDevices } from './Devices'
+import { Stat } from '../home/Home' // Home's number-then-smaller-unit format
 import './devices.css'
 
 const MODE_ICON = { solar: SunIcon, grid: TransmissionIcon, backup: ShieldCheckIcon }
@@ -21,8 +22,6 @@ const LOAD_ICON: Record<LoadId, IconType> = { fridge: FridgeIcon, lights: Lightb
  * (a design variation, applied at once and kept on the plant for the session).
  */
 export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof useDevices> }) {
-  const nav = useNavigate()
-  const loc = useLocation()
   const [params] = useSearchParams()
   const s = useSession()
   const toast = useToast()
@@ -41,10 +40,6 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
   const kw = controls ? loadKw(set.loads) : d.loadKw
   const est = backup(d.capacityKwh, d.pct, kw)
   const mode = MODES.find((m) => m.value === set.mode)!
-  const full = fullInMin(d.capacityKwh, d.pct, d.kw)
-  const powerCuts = <div className="menu-list">
-    <MenuItem label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />
-  </div>
 
   return <>
     {/* The cards sit 8px apart every way, like Home's. */}
@@ -55,33 +50,18 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
       <HourglassIcon className="dev-card__icon" aria-hidden />
       <div className="dev-card__body">
         {'time' in est
-          // "~5h 40m" shows as "05 h 40 m": two-digit numbers large, units small on the baseline, no ~.
-          ? <span className="dev-backup__time">{est.time.replace('~', '').split(/(\d+)/).filter(Boolean).map((t, i) =>
-              /\d/.test(t) ? <span key={i} className="dev-backup__num">{t.padStart(2, '0')}</span>
-                : <span key={i} className="t-17-medium dev-backup__sub">{t.trim()}</span>)}</span>
+          ? <span className="dev-backup__stats">{[...est.time.matchAll(/(\d+)\s*([a-z]+)/g)].map(([, n, u]) => // "~5h 40m" → 05 h 40 m
+              <Stat key={u} value={n.padStart(2, '0')} unit={u} size="t-32-semibold" unitSize="t-17-regular" />)}</span>
           : <span className="t-17-semibold">{est.note}</span>}
         <span className="t-14-regular text-secondary">Backup Available</span>
       </div>
     </div>
     <div className="menu-list dev-io">
-      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Charged Today</span><span className="t-23-semibold">{na(d.chargedKwh, 'kWh')}</span></span>
-      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Discharged Today</span><span className="t-23-semibold">{na(d.dischargedKwh, 'kWh')}</span></span>
+      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Charged Today</span><Stat value={na(d.chargedKwh)} unit={d.chargedKwh === null ? undefined : 'kWh'} /></span>
+      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Discharged Today</span><Stat value={na(d.dischargedKwh)} unit={d.dischargedKwh === null ? undefined : 'kWh'} /></span>
     </div>
     </div>
 
-    <div className="menu-list dev-backup" style={{ '--charge': (d.pct ?? 0) / 100 } as CSSProperties}>
-      <span className="dev-backup__head">
-        <span className="t-17-semibold">{d.status === 'Charging' || d.status === 'Discharging' ? `${d.status} at ${na(d.kw, 'kW')}` : d.status}</span>
-        {d.status === 'Charging' && <span className="t-14-regular text-secondary">{full === null ? "Can't tell yet when it'll be full" : full === 0 ? 'Fully charged' : `${hm(full)} to full charge`}</span>}
-      </span>
-      {/* The battery in one-point perspective, the charge glowing inside and its percentage lying flat on the top face. */}
-      <span className="dev-cell" aria-hidden>
-        <i className="dev-cell__top" /><i className="dev-cell__front" />
-        <span className="dev-cell__fill"><i className="dev-cell__top" /><i className="dev-cell__front" /><i className="dev-cell__end" /></span>
-        {d.pct !== null && <span className="dev-cell__pct"><span>{d.pct}%</span></span>}
-      </span>
-    </div>
-    {!controls && powerCuts}
     </div>
 
     {controls && <>
@@ -122,7 +102,6 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
       </BottomSheet>
     </>}
 
-    {controls && powerCuts}
   </>
 }
 
