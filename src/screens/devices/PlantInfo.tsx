@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { Header, MenuItem, MenuList } from '../../components/Display'
+import { Avatar, Header, MenuItem, MenuList } from '../../components/Display'
+import { EditPhoto } from '../profile/EditPhoto'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { BottomSheet } from '../../components/Overlay'
@@ -60,6 +61,12 @@ export function PlantInfo() {
     <div className="screen">
       <Header center title="General Information" onBack={() => nav(-1)} />
       <div className="screen__body profile plant-info">
+        {/* The plant's photo: shown in Home's header ring. */}
+        <div className="account__avatar"><Avatar name={p.name ?? p.model} size={88} src={p.photo} />
+          <EditPhoto title="Plant Photo" photo={p.photo} onChange={(photo) => {
+            const user = s.user!
+            s.update(saveUser(s, { ...user, plants: user.plants!.map((x, i) => (i === d.own ? { ...x, photo } : x)) }))
+          }} /></div>
         <MenuList title="Plant">
           {row('name')}
           <MenuItem label="Location" value={DEMO_PLACE.location} />

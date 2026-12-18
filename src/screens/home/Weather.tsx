@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { EyeIcon, SunriseIcon, SunsetIcon, Sun2Icon, ThermometerIcon, WaterdropIcon, WindIcon, UmbrellaIcon } from '@solar-icons/react/linear'
 import type { IconType } from '../../components/Button'
 // Weekly forecast hidden for now; uncomment the lines marked "weekly forecast" to bring the Today / This Week tabs back.
@@ -46,10 +46,10 @@ export function WeatherIcon({ condition, at, size = 32 }: { condition: Condition
   )
 }
 
-/** Weather button on the sky: the current condition and temperature. Opens the forecast sheet. */
+/** Weather button in the Home header, styled as the menu button beside it: the current condition and temperature. Opens the forecast sheet. */
 export function WeatherPill({ now, onClick }: { now: HourForecast; onClick: () => void }) {
   return (
-    <button type="button" className="home-weather t-14-semibold" aria-haspopup="dialog"
+    <button type="button" className="header__action home-weather t-14-semibold" data-filled aria-haspopup="dialog"
       aria-label={`${CONDITION_LABEL[now.condition]}, ${now.temp} degrees. Show Forecast`} onClick={() => { haptic('tap'); onClick() }}>
       <WeatherIcon condition={now.condition} at={now.at} size={20} />{now.temp}°C
     </button>
@@ -61,16 +61,6 @@ type Tab = 'today' | 'week'
 /** Forecast sheet: Today (the next 24 hours and conditions now) and This Week (seven days). */
 export function WeatherSheet({ open, onClose, list }: { open: boolean; onClose: () => void; list: HourForecast[] }) {
   const [tab, setTab] = useState<Tab>('today')
-  // The sheet opens short; the first scroll grows the sheet itself to full height, then the content scrolls.
-  const [expanded, setExpanded] = useState(false)
-  const body = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = body.current?.parentElement // .sheet__content, the scroller
-    if (!open || !el) return
-    const onScroll = () => { if (el.scrollTop > 0) setExpanded(true) }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [open])
   const now = list[0]
   const today = range(list)
   // const week = demoWeek(now.at, today) // weekly forecast
@@ -83,15 +73,19 @@ export function WeatherSheet({ open, onClose, list }: { open: boolean; onClose: 
     [EyeIcon, 'Visibility', `${now.visibilityKm} km`, now.visibilityKm >= 8 ? 'Clear' : 'Reduced'],
   ]
   return (
-    <BottomSheet open={open} onClose={() => { onClose(); setTab('today'); setExpanded(false) }} title="Weather"
-      className={`weather-sheet${expanded ? ' weather-sheet--full' : ''}`}>
-      <div className="weather" ref={body}>
+    <BottomSheet open={open} onClose={() => { onClose(); setTab('today') }} title="Weather"
+      className="weather-sheet">
+      <div className="weather">
+        {/* Big temperature left; condition and today's high / low right. Stays pinned while the rest scrolls under it. */}
         <div className="weather__now">
-          <p className="t-17-regular weather__cond">{CONDITION_LABEL[now.condition]}<WeatherIcon condition={now.condition} at={now.at} size={28} /></p>
-          <div className="weather__stats">
+          <div className="weather__main">
+            <p className="t-17-regular weather__cond">{CONDITION_LABEL[now.condition]}<WeatherIcon condition={now.condition} at={now.at} size={24} /></p>
             <span className="weather__big">{now.temp}°C</span>
-            <span><span className="t-14-regular text-secondary">High</span><span className="t-23-semibold">{today.high}°</span></span>
-            <span><span className="t-14-regular text-secondary">Low</span><span className="t-23-semibold">{today.low}°</span></span>
+          </div>
+          <div className="weather__side">
+            <p className="t-17-regular text-secondary weather__range" aria-label={`High ${today.high} degrees, low ${today.low} degrees`}>
+              <span>↑ {today.high}°</span><span>↓ {today.low}°</span>
+            </p>
           </div>
         </div>
         {/* weekly forecast

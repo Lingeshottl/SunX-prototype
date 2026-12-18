@@ -12,7 +12,7 @@ export const WIFI_MIN = 8 // WPA2 minimum
 
 // Sharing is per plant and view-only; `family` holds this plant's invites. `name` is optional until plants can be renamed.
 // `ssid` is the network the data logger is on now; `networks` every network it has saved (Data Logger Settings).
-export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; networks?: string[]; name?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
+export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; networks?: string[]; name?: string; photo?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
   deviceNames?: Partial<Record<DeviceKind, string>> // custom names, e.g. "Rooftop inverter"
   batterySettings?: BatterySettings
   info?: Partial<Record<InfoField, string>> }

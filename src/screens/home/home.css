@@ -228,31 +228,27 @@
 .impact--co2 .impact__icon { color: var(--texts-primary); }
 
 /* Weather: pill on the sky under the header; it opens the forecast sheet. */
-.home-weather {
-  position: absolute; z-index: 1; top: calc(var(--safe-top) + 64px); left: 14px;
-  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 6px; border: 0; border-radius: var(--radius-12); background: none;
-  color: var(--header-title, var(--texts-primary)); transition: transform 160ms var(--ease-out);
-}
-/* No fill: the text follows the sky like the header title (dark by day, white at night). */
-.home[data-night] .home-weather { color: #ffffff; }
-.home-weather:active { transform: scale(0.97); }
+/* Weather button: the menu button's fill and icon colour, widened to a pill for the temperature. */
+.header__action.home-weather { display: inline-flex; gap: 4px; width: auto; padding: 0 12px 0 10px; border-radius: var(--radius-full); }
+.header__action.home-weather svg { width: 20px; height: 20px; }
 .weather-icon { flex-shrink: 0; overflow: visible; }
 :root { --weather-cloud: #C7D0DB; --weather-cloud-back: #A9B4C2; }
 [data-theme="dark"] { --weather-cloud: #9AA6B6; --weather-cloud-back: #6F7B8C; }
-/* Shorter than a full-height sheet; the content scrolls inside it. */
-.sheet.weather-sheet { max-height: 72%; transition: max-height 300ms var(--ease-out); }
-.sheet.weather-sheet--full { max-height: calc(100% - var(--safe-top)); }
-@media (prefers-reduced-motion: reduce) { .sheet.weather-sheet { transition: none; } }
+/* One fixed height whatever the content; the content scrolls under the pinned first row. */
+.sheet.weather-sheet { height: 72%; }
 /* Groups (now, hours, cards) sit 32px apart; items inside a group stay tight. */
 .weather { display: flex; flex-direction: column; gap: 32px; }
 .weather ul { list-style: none; margin: 0; padding: 0; }
-.weather__now { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; } /* 44px to the hours: the headline stands apart */
+.weather__now { position: sticky; z-index: 1; top: -20px; /* the sheet content's top padding */
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  margin: -20px -20px 0; padding: 32px 20px 12px; background: var(--bg-page); } /* 44px to the hours: the headline stands apart */
+.weather__main { display: flex; flex-direction: column; gap: 8px; }
+.weather__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-bottom: 6px; } /* sits on the big number's baseline */
 .weather__cond { display: flex; align-items: center; gap: 8px; margin: 0; }
-.weather__stats { display: grid; grid-template-columns: 1.4fr 1fr 1fr; align-items: end; }
-.weather__stats > span:not(.weather__big) { display: flex; flex-direction: column; gap: 2px; }
-.weather__big { font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.weather__range { display: flex; gap: 12px; margin: 0; }
+.weather__big { font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
 /* Hours fade out at both edges so the strip reads as scrollable. */
-.weather__hours { display: flex; margin: 0 -20px !important; padding: 0 !important; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
+.weather__hours { position: relative; z-index: 0; display: flex; margin: 0 -20px !important; padding: 0 !important; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
   /* Edge-to-edge with wide fades: the hour before Now and the hours past the right edge peek through, so the strip reads as scrollable. */
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 .weather__hours::-webkit-scrollbar { display: none; }
@@ -264,10 +260,12 @@
 .weather__rain svg { width: 14px; height: 14px; }
 .weather__cards { display: flex; flex-direction: column; gap: 8px; }
 .weather__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
-.weather__tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: var(--radius-12); background: var(--bg-surface); }
+/* Label at the top; value and its note read as one group pinned to the bottom. */
+.weather__tile { display: flex; flex-direction: column; gap: 2px; min-height: 128px; padding: 20px 16px; border-radius: var(--radius-12); background: var(--bg-surface); }
 .weather__tile dt { display: flex; align-items: center; justify-content: space-between; }
 .weather__tile dt svg { width: 20px; height: 20px; color: var(--icon-secondary); }
 .weather__tile dd { margin: 0; }
+.weather__tile dt + dd { margin-top: auto; padding-top: 12px; }
 .weather__sun { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px 16px; border-radius: var(--radius-12); background: var(--bg-surface); }
 .weather__sun > span { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
 .weather__sun svg { grid-row: span 2; width: 24px; height: 24px; color: var(--icon-brand); }

@@ -51,7 +51,7 @@ export function Account() {
     <div className="screen">
       <Header center title="Account" onBack={() => nav(-1)} />
       <div className="screen__body profile">
-        <div className="account__avatar"><Avatar name={name} size={88} src={u.photo} /><EditPhoto /></div>
+        <div className="account__avatar"><Avatar name={name} size={88} src={u.photo} /><EditPhoto title="Profile Picture" photo={u.photo} onChange={(photo) => s.update(saveUser(s, { ...u, photo }))} /></div>
         <div className="profile__menu">
           <MenuList>
             <MenuItem icon={UserIcon} label="Name" value={name} onClick={openName} />

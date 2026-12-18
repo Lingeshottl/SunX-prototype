@@ -45,9 +45,10 @@ function StoryRing({ name, photo }: { name: string; photo?: string }) {
     <span className="story-ring" data-play={play || undefined}>
       <svg className="story-ring__svg" viewBox="0 0 40 40" aria-hidden>
         <defs>
-          {/* Drawn mirrored (starts at 3 o'clock, runs anticlockwise), so these coordinates are flipped: yellow bottom-left, purple top-right on screen. */}
+          {/* Drawn mirrored (starts at 3 o'clock, runs anticlockwise), so these coordinates are flipped: yellow bottom-left, orange top-right on screen. */}
           <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="38" y2="38">
-            <stop offset="0" stopColor="#FFD600" /><stop offset="0.45" stopColor="#FF8A00" /><stop offset="0.75" stopColor="#EE2A3C" /><stop offset="1" stopColor="#8E1C9C" />
+            {/* Brand yellow into brand orange (the LumiAI orb's colours). */}
+            <stop offset="0" stopColor="var(--energy-solar)" /><stop offset="0.5" stopColor="#ffc21f" /><stop offset="1" stopColor="var(--energy-home)" />
           </linearGradient>
           <mask id={lead}><circle className="story-ring__lead-mask" cx="20" cy="20" r="19" pathLength="100" /></mask>
         </defs>
@@ -153,13 +154,13 @@ export function Home() {
       {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
       <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
-      <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
       <header className="header header--home">
         <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else setAdding(true) }}>
-          <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={inverterImg} />
+          <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={current?.photo ?? inverterImg} /> {/* the plant photo from General Information; the inverter until one is added */}
           <span className="header__title t-19-semibold">{current?.name ?? `${user.firstName}'s Home`}</span><AltArrowDownIcon />
         </button>
         <div className="header__actions">
+          <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
           <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/profile')} />
         </div>
       </header>

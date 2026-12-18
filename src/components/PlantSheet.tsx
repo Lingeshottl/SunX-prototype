@@ -18,8 +18,8 @@ export function usePlants() {
   const user = s.user
   const list = [
     // shortcut: plants carry no live connection state yet, so every data logger shows as connected; read it from the plant once it reports.
-    ...(user?.plants ?? []).map((p, i) => ({ key: `own:${i}`, name: p.name ?? p.model, sub: undefined as string | undefined, online: true, guest: false })),
-    ...(user?.guestOf ?? []).map((g, i) => ({ key: `guest:${i}`, name: g.name, sub: `Shared by ${g.owner}` as string | undefined, online: true, guest: true })),
+    ...(user?.plants ?? []).map((p, i) => ({ key: `own:${i}`, name: p.name ?? p.model, photo: p.photo, sub: undefined as string | undefined, online: true, guest: false })),
+    ...(user?.guestOf ?? []).map((g, i) => ({ key: `guest:${i}`, name: g.name, photo: undefined as string | undefined, sub: `Shared by ${g.owner}` as string | undefined, online: true, guest: true })),
   ]
   const current = list.find((x) => x.key === user?.current) ?? list[0]
   const choose = (key: string) => { haptic('tap'); if (user) s.update(saveUser(s, { ...user, current: key })) }
