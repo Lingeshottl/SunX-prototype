@@ -45,7 +45,7 @@ function Intro({ title, children }: { title: string; children?: string }) {
 // Wi-Fi setup (Figma 1904:24222)
 export function WifiList() {
   const nav = useNavigate()
-  const { s, saved, full, redirect } = useSetup()
+  const { s, logger, saved, full, redirect } = useSetup()
   const toast = useToast()
   const [refreshing, setRefreshing] = useState(false)
   const timer = useRef<number>(undefined)
@@ -72,8 +72,12 @@ export function WifiList() {
             : rows.map((n) => (
               <button key={n.ssid} type="button" className="wifi__row" aria-label={n.weak ? `${n.ssid}, weak signal` : undefined} onClick={() => { haptic('tap'); pick(n.ssid) }}>
                 {n.weak ? <WiFiLowIcon /> : <WiFiIcon />}
-                <span className="t-17-semibold">{n.ssid}</span>
-                {saved.includes(n.ssid) ? <Badge showIcon={false}>Saved</Badge> : n.band && <Badge showIcon={false}>{n.band}</Badge>}
+                {saved.includes(n.ssid)
+                  ? <span className="wifi__name"><span className="t-17-semibold">{n.ssid}</span>
+                      {n.ssid === logger?.ssid
+                        ? <span className="t-12-regular wifi__status" data-connected>Connected</span>
+                        : <span className="t-12-regular wifi__status">Saved</span>}</span>
+                  : <><span className="t-17-semibold">{n.ssid}</span>{n.band && <Badge showIcon={false}>{n.band}</Badge>}</>}
               </button>
             ))}
           <button type="button" className="wifi__row" onClick={() => { haptic('tap'); if (full) toast({ tone: 'error', message: `Up to ${MAX_NETWORKS} networks can be saved` }); else nav('/add/wifi/other') }}>

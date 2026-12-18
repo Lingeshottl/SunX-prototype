@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { MaximizeIcon, SettingsIcon } from '@solar-icons/react/linear'
-import { HeaderAction } from '../../components/Display'
+import { MaximizeIcon } from '@solar-icons/react/linear'
 import { PlantHeader } from '../../components/PlantSheet'
 import { Button } from '../../components/Button'
 import { SegmentedControl, SplitButton } from '../../components/Controls'
 import { BottomNav } from '../../components/BottomNav'
-import { BottomSheet, useToast } from '../../components/Overlay'
+import { BottomSheet } from '../../components/Overlay'
 import { WheelDatePicker } from '../../components/WheelDatePicker'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
@@ -26,7 +25,6 @@ const PERIODS: { value: Period; label: string }[] = [
 
 /** Energy (Figma 1931:29455 + spec §3–§6): period totals, the power/energy chart, where the energy went, savings. */
 export function Energy() {
-  const toast = useToast()
   const nav = useNavigate()
   const s = useSession()
   const [period, setPeriod] = useState<Period>('day')
@@ -82,7 +80,7 @@ export function Energy() {
 
   return (
     <div className="screen energy">
-      <PlantHeader actions={<HeaderAction filled icon={SettingsIcon} label="Energy Settings" onClick={() => toast({ tone: 'info', message: 'Energy settings are coming soon' })} />} />
+      <PlantHeader />
       <div className="screen__body energy__body">
         <div className="energy__filters">{controls}</div>
 

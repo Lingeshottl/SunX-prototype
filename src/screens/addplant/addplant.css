@@ -75,6 +75,9 @@
 .wifi__row { display: flex; align-items: center; gap: var(--gap-16); width: 100%; min-height: 64px; padding: 0 var(--padding-x-12); text-align: left; color: var(--texts-primary); border-radius: var(--radius-12); }
 .wifi__row:active { background: var(--list-item-bg-selected); }
 .wifi__row svg { width: 24px; height: 24px; flex-shrink: 0; }
+.wifi__name { display: flex; flex-direction: column; gap: 2px; } /* a saved network's status sits under its name */
+.wifi__status { color: var(--texts-secondary); }
+.wifi__status[data-connected] { color: var(--badge-subtle-success-text); }
 .wifi__row:last-child { margin-top: var(--gap-12); }
 .wifi__loading { display: grid; place-items: center; min-height: 192px; } /* three rows tall */
 
