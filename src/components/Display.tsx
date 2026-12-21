@@ -17,17 +17,20 @@ export function HeaderAction({ icon: I, label, onClick, filled }: Action & { fil
 
 // page: back + title (+ filled actions on the right). sheet: title left, close right (Figma sheet header).
 // center: title centred between back and a right slot that keeps its width even when empty (Figma settings pages).
-export function Header({ title, onBack, onClose, actions = [], variant = 'page', center }: {
+export function Header({ title, onBack, onClose, actions = [], variant = 'page', center, end, start }: {
   title?: ReactNode; onBack?: () => void; onClose?: () => void; actions?: Action[]; variant?: 'page' | 'sheet'; center?: boolean
+  start?: Action // a left icon in place of Back, e.g. Home
+  end?: ReactNode // a text action on the right, e.g. a Skip button
 }) {
   return (
-    <header className={`header header--${variant}`} data-center={center || undefined}>
-      {onBack ? <HeaderAction icon={ArrowLeftIcon} label="Back" onClick={onBack} /> : center && <span className="header__spacer" aria-hidden />}
+    <header className={`header header--${variant}`} data-center={center || undefined} data-end={(center && end) ? true : undefined}>
+      {onBack ? <HeaderAction icon={ArrowLeftIcon} label="Back" onClick={onBack} /> : start ? <HeaderAction {...start} /> : center && <span className="header__spacer" aria-hidden />}
       {title && <h1 className="header__title t-19-semibold">{title}</h1>}
-      {(actions.length > 0 || onClose || center) && (
+      {(actions.length > 0 || onClose || center || end) && (
         <div className="header__actions">
           {actions.map((a) => <HeaderAction key={a.label} {...a} filled={a.filled ?? true} />)}
           {onClose && <HeaderAction icon={CloseIcon} label="Close" onClick={onClose} />}
+          {end}
         </div>
       )}
     </header>
@@ -89,8 +92,8 @@ export function Badge({ children, tone = 'neutral', fill = 'subtle', icon: I = B
 
 const BANNER_ICON: Record<Exclude<Tone, 'neutral'>, IconType> = { info: InfoCircleIcon, success: CheckCircleIcon, warning: DangerTriangleIcon, error: DangerCircleIcon }
 
-export function Banner({ tone = 'info', fill = 'subtle', title, children, action }: {
-  tone?: Exclude<Tone, 'neutral'>; fill?: 'subtle' | 'filled'; title: string; children?: ReactNode; action?: { label: string; onClick: () => void }
+export function Banner({ tone = 'info', fill = 'subtle', title, children, action, onClose }: {
+  tone?: Exclude<Tone, 'neutral'>; fill?: 'subtle' | 'filled'; title: string; children?: ReactNode; action?: { label: string; onClick: () => void }; onClose?: () => void
 }) {
   const I = BANNER_ICON[tone]
   return (
@@ -101,6 +104,7 @@ export function Banner({ tone = 'info', fill = 'subtle', title, children, action
         {children && <p className="banner__text t-12-regular">{children}</p>}
         {action && <button type="button" className="banner__action t-12-semibold" onClick={action.onClick}>{action.label}</button>}
       </div>
+      {onClose && <button type="button" className="banner__close" aria-label="Close" onClick={onClose}><CloseIcon /></button>}
     </div>
   )
 }

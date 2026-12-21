@@ -24,12 +24,12 @@ export function DeviceDetail() {
   const { kind } = useParams()
   const data = useDevices()
   if (!s.user) return <Navigate to="/sign-in" replace />
-  const d = data.list.find((x) => x.kind === kind)
+  const d = data.list.find((x) => x.id === kind) // the route param is the device id (`battery`, `battery-2`, …)
   if (!d) return <Navigate to="/devices" replace />
 
   const back = () => (loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
 
-  const info = (tab: 'info' | 'settings') => nav(`/devices/${d.kind}/info${loc.search}`, { state: { fromDetail: true, tab } })
+  const info = (tab: 'info' | 'settings') => nav(`/devices/${d.id}/info${loc.search}`, { state: { fromDetail: true, tab } })
 
   return (
     <div className="screen devices-detail">

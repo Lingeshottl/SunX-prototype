@@ -1,0 +1,197 @@
+import { expect, test } from 'vitest'
+import { batteriesOf, batteryErrors, canCreate, fileError, luminousBattery, inverterCategoryOf, loggerTypeOf, otherSerials, plantDetailsErrors, plantFrom, classifySerial, serialListError, solarErrors, solarsOf, solarTotals, capacityWarning, luminousPanel, addSerials, wrongKindError } from './onboarding'
+import { DEMO_SERIAL, type BatteryInfo, type SolarInfo } from './plant'
+
+const BAT: BatteryInfo = { brand: 'Luminous', type: 'Lithium', count: 2, capacity: 150, serials: [], images: [] }
+const SOL: SolarInfo = { count: 10, capacityKwp: 5.4, serials: [], images: [] }
+
+test('classifySerial: kind from the serial alone', () => {
+  expect(classifySerial(DEMO_SERIAL.inverter)).toMatchObject({ kind: 'inverter', luminous: true })
+  expect(classifySerial(DEMO_SERIAL.datalogger)).toMatchObject({ kind: 'datalogger', loggerType: 'wifi' })
+  expect(classifySerial(' sxdl 2026a1b2c3d4e5f6 ').kind).toBe('datalogger') // label spaces and lower case are fine
+  expect(classifySerial('ABC123XYZ')).toEqual({ kind: null, luminous: false }) // unknown: another brand, or a typo
+  expect(classifySerial('').kind).toBeNull()
+})
+
+test('classifySerial: inverter category from the access code (placeholder table)', () => {
+  expect(classifySerial('12ABCDEF123456').category).toBe('hybrid')
+  expect(classifySerial('12BBCDEF123456').category).toBe('on-grid')
+  expect(classifySerial('12CBCDEF123456').category).toBe('off-grid')
+  expect(classifySerial('12DBCDEF123456').category).toBe('non-solar')
+  expect(classifySerial('12ZBCDEF123456')).toEqual({ kind: null, luminous: false }) // code not in the table: not recognised
+})
+
+test('classifySerial: logger type, Luminous battery and panel (placeholder formats)', () => {
+  expect(classifySerial('SXLT2026A1B2C3D4E5F6').loggerType).toBe('lte')
+  expect(classifySerial('LMB1234567890')).toEqual({ kind: 'battery', luminous: true })
+  expect(classifySerial('LMP1234567890123')).toEqual({ kind: 'panel', luminous: true })
+})
+
+test('wrongKindError names the device the serial looks like', () => {
+  expect(wrongKindError(DEMO_SERIAL.datalogger, 'inverter')).toMatch(/data logger/)
+  expect(wrongKindError(DEMO_SERIAL.inverter, 'datalogger')).toMatch(/looks like an inverter serial/)
+  expect(wrongKindError(DEMO_SERIAL.inverter, 'inverter')).toBeUndefined()
+  expect(wrongKindError('ABC123XYZ', 'battery')).toBeUndefined() // unknown serials are another check's job
+})
+
+const BANK = { brand: 'Exide', type: 'Tubular', count: 2, capacity: 5, serials: [] as string[] }
+
+test('batteryErrors: brand, type, count and capacity are required; the rest is optional', () => {
+  expect(batteryErrors(BANK)).toEqual({})
+  expect(batteryErrors({ serials: [] })).toEqual({ brand: 'Choose the battery brand', type: 'Choose the battery type',
+    count: 'Enter the number of batteries', capacity: 'Enter the total capacity in kWh' })
+  expect(batteryErrors({ ...BANK, brand: '  ' }).brand).toBe('Choose the battery brand')
+  expect(batteryErrors({ ...BANK, count: 1.5 }).count).toBe('Enter the number of batteries')
+  expect(batteryErrors({ ...BANK, capacity: 0 }).capacity).toBe('Enter the total capacity in kWh')
+})
+
+test('batteryErrors: serials never outnumber batteries', () => {
+  expect(batteryErrors({ ...BANK, serials: ['A', 'B', 'C'] }).serials).toMatch(/more serial numbers than batteries/i)
+  expect(batteryErrors({ ...BANK, serials: ['A', 'B'] })).toEqual({})
+})
+
+test('batteryErrors: backup capacity, when given, is above 0 and not more than the total', () => {
+  expect(batteryErrors({ ...BANK, backupCapacity: 4 })).toEqual({})
+  expect(batteryErrors({ ...BANK, backupCapacity: 6 }).backup).toMatch(/more than the total/)
+  expect(batteryErrors({ ...BANK, backupCapacity: 0 }).backup).toMatch(/above 0/)
+})
+
+test('batteryErrors: purchase date cannot be in the future', () => {
+  const now = new Date(2026, 11, 18)
+  expect(batteryErrors({ ...BANK, purchased: '2026-12-19' }, now).purchased).toMatch(/future/)
+  expect(batteryErrors({ ...BANK, purchased: '2026-12-18' }, now)).toEqual({})
+})
+
+test('fileError: bill is an image or PDF, photos are images, 10 MB each', () => {
+  const MB = 1024 * 1024
+  expect(fileError({ type: 'application/pdf', size: 2 * MB }, 'bill')).toBeUndefined()
+  expect(fileError({ type: 'image/jpeg', size: 2 * MB }, 'bill')).toBeUndefined()
+  expect(fileError({ type: 'application/pdf', size: 2 * MB }, 'image')).toMatch(/photo/i)
+  expect(fileError({ type: 'text/plain', size: 10 }, 'bill')).toMatch(/image or PDF/)
+  expect(fileError({ type: 'image/png', size: 10 * MB + 1 }, 'image')).toMatch(/10 MB/)
+  expect(fileError({ type: 'image/png', size: 10 * MB }, 'image')).toBeUndefined()
+})
+
+test('luminousBattery: a recognised Luminous serial fills in brand and type', () => {
+  expect(luminousBattery('LMB1234567890')).toEqual({ brand: 'Luminous', type: 'Lithium-ion' })
+  expect(luminousBattery('EX12345')).toBeNull()
+})
+
+test('solarErrors: count and capacity required; more than 20 panels is fine', () => {
+  expect(solarErrors({ count: 24, capacityKwp: 13, serials: [] })).toEqual({})
+  expect(solarErrors({ serials: [] })).toEqual({ count: 'Enter the number of panels', capacity: 'Enter the total installed capacity in kWp' })
+  expect(solarErrors({ count: 1, capacityKwp: 0.5, serials: ['A', 'B'] }).serials).toMatch(/more serial numbers than panels/i)
+  expect(solarErrors({ count: 10, capacityKwp: 5.4, serials: [], specs: { wp: '0' } }).wp).toMatch(/above 0/)
+  expect(solarErrors({ count: 10, capacityKwp: 5.4, serials: [], specs: { wp: '540' } })).toEqual({})
+})
+
+test('capacityWarning: count x Wp more than 10% off the total kWp', () => {
+  expect(capacityWarning(10, 540, 5.4)).toBeUndefined()
+  expect(capacityWarning(10, 540, 5.9)).toBeUndefined() // within 10%
+  expect(capacityWarning(10, 540, 7)).toMatch(/10 panels of 540 Wp make 5.4 kWp/)
+  expect(capacityWarning(10, undefined, 7)).toBeUndefined() // nothing to compare
+})
+
+test('luminousPanel: a recognised Luminous panel serial fills in its specs', () => {
+  expect(luminousPanel('LMP1234567890123')).toEqual({ brand: 'Luminous', model: 'Mono PERC 540 Wp', wp: '540', tech: 'Mono PERC' })
+  expect(luminousPanel('WR12345')).toBeNull()
+})
+
+test('addSerials: a pasted list, one per line or comma-separated; bad ones are reported, not added', () => {
+  const check = (v: string, list: string[]) => serialListError(v, list, ['INV'])
+  expect(addSerials('P1, p2\n\nP3 ;P1\nINV', ['P0'], check)).toEqual({
+    list: ['P0', 'P1', 'P2', 'P3'],
+    rejected: [{ serial: 'P1', error: 'This serial number is already added' }, { serial: 'INV', error: 'This serial number is already added' }] })
+  expect(addSerials('   ', [], check)).toEqual({ list: [], rejected: [] })
+})
+
+test('serialListError: no duplicates in the list or across devices', () => {
+  expect(serialListError('X1', ['X1'], [])).toMatch(/already added/)
+  expect(serialListError(' x1 ', ['X1'], [])).toMatch(/already added/) // label spaces and case don't hide a duplicate
+  expect(serialListError('INV', [], ['INV'])).toMatch(/already added/)
+  expect(serialListError('X2', ['X1'], ['INV'])).toBeUndefined()
+  expect(serialListError('  ', [], [])).toMatch(/enter/i)
+  expect(serialListError('AB-12!', [], [])).toMatch(/letters and numbers/)
+})
+
+test('another brand\'s serial that only shares a length is not called an inverter or logger', () => {
+  expect(classifySerial('ABXD1234567890')).toEqual({ kind: null, luminous: false }) // 14 chars, 3rd char not an access code
+  expect(classifySerial('PANEL123456789012345')).toEqual({ kind: null, luminous: false }) // 20 chars, unknown prefix
+  expect(wrongKindError('ABXD1234567890', 'battery')).toBeUndefined()
+})
+
+const DETAILS = { name: 'Arjun Home', type: 'residential' as const,
+  address: { house: '12', pin: '560038', city: 'Bengaluru', state: 'Karnataka', line: '4th Cross, Indiranagar', lat: 12.97, lng: 77.64 } }
+
+test('plantDetailsErrors: every field is required', () => {
+  expect(plantDetailsErrors(DETAILS, [])).toEqual({})
+  expect(plantDetailsErrors({}, [])).toEqual({
+    name: 'Enter a plant name', type: 'Choose the plant type', location: "Add your plant's location", house: 'Enter the house number',
+    pin: 'Enter a 6-digit PIN code', city: 'Enter the city', state: 'Enter the state', line: 'Enter the address' })
+  expect(plantDetailsErrors({ ...DETAILS, address: { ...DETAILS.address, lat: undefined } }, [])).toEqual({ location: "Add your plant's location" })
+  expect(plantDetailsErrors({ ...DETAILS, address: { ...DETAILS.address, city: '  ' } }, [])).toEqual({ city: 'Enter the city' })
+})
+
+test('plantDetailsErrors: PIN is 6 digits not starting with 0; spaces are fine', () => {
+  expect(plantDetailsErrors({ ...DETAILS, address: { ...DETAILS.address, pin: '560 038' } }, [])).toEqual({})
+  expect(plantDetailsErrors({ ...DETAILS, address: { ...DETAILS.address, pin: '56003' } }, []).pin).toMatch(/6-digit/)
+  expect(plantDetailsErrors({ ...DETAILS, address: { ...DETAILS.address, pin: '060038' } }, []).pin).toMatch(/6-digit/)
+})
+
+test('plantDetailsErrors: duplicate plant names are blocked, whatever the case or spaces', () => {
+  expect(plantDetailsErrors({ ...DETAILS, name: ' arjun HOME ' }, ['Arjun Home']).name).toBe('You already have a plant with this name')
+  expect(plantDetailsErrors(DETAILS, ['Farm House'])).toEqual({})
+})
+
+test('inverterCategoryOf: the category, or null when the code is not recognised', () => {
+  expect(inverterCategoryOf('12ABCDEF123456')).toBe('hybrid')
+  expect(inverterCategoryOf(' 12bbcdef 123456')).toBe('on-grid')
+  expect(inverterCategoryOf('34GHIJKL789012')).toBeNull() // accepted on the inverter step, category unknown
+})
+
+test('loggerTypeOf: Wi-Fi or LTE from the prefix; unknown counts as Wi-Fi', () => {
+  expect(loggerTypeOf('SXDL2026A1B2C3D4E5F6')).toBe('wifi')
+  expect(loggerTypeOf('sxlt2026a1b2c3d4e5f6')).toBe('lte')
+  expect(loggerTypeOf('ABCD2026A1B2C3D4E5F6')).toBe('wifi')
+})
+
+
+const LOGGER = { datalogger: 'SXDL2026A1B2C3D4E5F6', loggerType: 'wifi' as const, ssid: 'Home', sections: { logger: 'done' as const } }
+
+test('canCreate: valid plant details are enough; every device is optional', () => {
+  const s = { startIdx: 0, ...DETAILS }
+  expect(canCreate(s)).toBe(true) // no devices at all
+  expect(canCreate({ ...s, ...LOGGER })).toBe(true)
+  expect(canCreate({ ...s, name: '' })).toBe(false)
+  expect(canCreate(s, ['Arjun Home'])).toBe(false)
+})
+
+test('batteriesOf and solarsOf read older single entries as one-entry lists', () => {
+  expect(batteriesOf({ batteryInfo: BAT })).toEqual([BAT])
+  expect(batteriesOf({ batteries: [BAT, BAT], batteryInfo: BAT })).toHaveLength(2)
+  expect(batteriesOf({})).toEqual([])
+  expect(solarsOf({ solar: SOL })).toEqual([SOL])
+})
+
+test('solarTotals adds up every solar entry', () => {
+  expect(solarTotals({ solars: [{ ...SOL, count: 6, capacityKwp: 3.3 }, { ...SOL, count: 4, capacityKwp: 2.2 }] })).toEqual({ count: 10, kwp: 5.5 })
+  expect(solarTotals({})).toEqual({ count: 0, kwp: 0 })
+})
+
+test('plantFrom: saves the device lists, the battery flag Home reads, and no setup-only fields', () => {
+  const p = plantFrom({ startIdx: 3, listIdx: 5, ...DETAILS, ...LOGGER, model: 'Solarverter Pro Eco', inverter: '12ABCDEF123456', category: 'hybrid',
+    batteries: [BAT], solars: [SOL, SOL] })
+  expect(p).toMatchObject({ name: 'Arjun Home', inverter: '12ABCDEF123456', category: 'hybrid', ssid: 'Home', battery: true,
+    batteries: [BAT], solars: [SOL, SOL], sections: { inverter: 'done', logger: 'done' } })
+  expect(p).not.toHaveProperty('startIdx')
+  expect(p).not.toHaveProperty('listIdx')
+  const bare = plantFrom({ startIdx: 0, ...DETAILS, datalogger: 'SXLT2026A1B2C3D4E5F6', loggerType: 'lte', solars: [SOL] })
+  expect(bare).toMatchObject({ model: '', inverter: '', ssid: '', battery: false, sections: { inverter: 'none', logger: 'done' } })
+  expect(plantFrom({ startIdx: 0, ...DETAILS })).toMatchObject({ datalogger: '', sections: { inverter: 'none', logger: 'none' } }) // no data logger
+})
+
+test('otherSerials: every serial on the plant except the entry being edited', () => {
+  const s = { startIdx: 0, inverter: 'INV', datalogger: 'LOG', batteries: [{ ...BAT, serials: ['B1'] }, { ...BAT, serials: ['B2'] }], solars: [{ ...SOL, serials: ['P1'] }] }
+  expect(otherSerials(s, 'battery', 0)).toEqual(['INV', 'LOG', 'B2', 'P1'])
+  expect(otherSerials(s, 'solar', 1)).toEqual(['INV', 'LOG', 'B1', 'B2', 'P1']) // a new solar entry
+})

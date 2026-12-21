@@ -1,5 +1,6 @@
 // Devices page (spec "Device page"). No backend: `demoDevices` builds plausible readings; `null` always means "the device didn't send it".
-import { DEMO_MODEL, type Plant } from './plant'
+import { DEMO_MODEL, type BatteryInfo, type Plant, type SolarInfo } from './plant'
+import { batteriesOf, solarsOf } from './onboarding'
 
 export type DeviceKind = 'inverter' | 'panels' | 'battery' | 'logger'
 export const KINDS: DeviceKind[] = ['inverter', 'panels', 'battery', 'logger']
@@ -75,7 +76,8 @@ export const duration = (from: Date, to: Date) => {
 // Demo state, reachable from the dev page list as ?state=… (no backend can produce these yet).
 export type DemoState = 'normal' | 'night' | 'fault' | 'offline' | 'phone-offline' | 'section-failed' | 'loading'
 
-type Base = { kind: DeviceKind; name: string; model: string; status: string; reason?: string; failed?: string }
+// id: route and custom-name key (`battery`, `battery-2`, …). entry: index in the plant's battery or solar list. title: the card name.
+type Base = { kind: DeviceKind; id: string; entry?: number; title: string; name: string; model: string; status: string; reason?: string; failed?: string }
 export type Inverter = Base & { kind: 'inverter'; serial: string; capacityKva: number | null; firmware: string | null; installedOn: Date; installer: { name: string; phone: string }
   /** powerKw is the AC output; dcKw the DC input from the panels. */
   /** efficiencyToday: AC out ÷ DC in, %, one reading an hour from 6 AM until now (or 6 PM). */
@@ -109,16 +111,16 @@ export const SUPPORT = { phone: '1800 000 0000', email: 'support@example.com' }
 const at = (now: Date, h: number, m: number, daysAgo = 0) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d }
 
 /** The selected plant's devices, battery only when the plant has one. Times are relative to `now` so the demo reads naturally. */
-export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid' | 'battery' | 'deviceNames'> | undefined, state: DemoState, now: Date) {
+export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid' | 'battery' | 'deviceNames' | 'loggerType' | 'sections' | 'batteryInfo' | 'solar' | 'batteries' | 'solars'> | undefined, state: DemoState, now: Date) {
   const names = plant?.deviceNames ?? {}
-  const name = (k: DeviceKind) => names[k]?.trim() || DEFAULT_NAME[k]
+  const name = (k: string) => names[k]?.trim() || DEFAULT_NAME[k as DeviceKind]
   const night = state === 'night', offline = state === 'offline', fault = state === 'fault'
   const updated = offline ? new Date(now.getTime() - 95 * 60_000) : new Date(now.getTime() - 2 * 60_000)
   const since = `since ${clock(updated)}`
   const failed = state === 'section-failed'
   const installedOn = at(now, 11, 0, 214)
 
-  const inverter: Inverter = { kind: 'inverter', name: name('inverter'), model: DEMO_MODEL, serial: plant?.inverter ?? '12ABCDEF123456',
+  const inverter: Inverter = { kind: 'inverter', id: 'inverter', title: names.inverter?.trim() || DEMO_MODEL, name: name('inverter'), model: DEMO_MODEL, serial: plant?.inverter ?? '12ABCDEF123456',
     status: offline ? 'Offline' : fault ? 'Fault' : night ? 'Standby' : 'Working',
     reason: offline ? `Not sending data ${since}` : fault ? `Grid voltage was too high ${since}. The inverter paused to stay safe and will restart on its own when the grid is normal.` : undefined,
     capacityKva: 5, firmware: null, installedOn, installer: { name: 'SunBright Solar Solutions', phone: '98450 12345' },
@@ -128,28 +130,46 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
     // shortcut: demo curve, lower at dawn and dusk when the input is small; use the inverter's logged readings once the API sends them.
     efficiencyToday: Array.from({ length: Math.max(0, Math.min(now.getHours(), 18) - 6 + 1) }, (_, i) => Math.round((97 - 5 * (1 - Math.sin((Math.PI * i) / 12))) * 10) / 10) } // shortcut: demo DC input at 97% efficiency; read the inverter's DC reading once the API sends it
 
-  const panels: Panels = { kind: 'panels', name: name('panels'), model: 'Mono PERC 540 Wp', count: 10, capacityKwp: 5.4, installedOn,
+  // One device per entry. The first keeps the plain id, so names given before there were several still apply.
+  const idOf = (k: DeviceKind, i: number) => (i ? `${k}-${i + 1}` : k)
+  const titled = (k: DeviceKind, i: number, n: number, model: string) => {
+    const id = idOf(k, i), custom = names[id]?.trim()
+    return { id, entry: i, name: custom || (n > 1 ? `${DEFAULT_NAME[k]} ${i + 1}` : DEFAULT_NAME[k]), title: custom || (n > 1 ? `${DEFAULT_NAME[k]} ${i + 1}` : model) }
+  }
+  const panelsFor = (sol: SolarInfo | undefined, i = 0, n = 1): Panels => {
+  const sp = sol?.specs, model = sp?.model || [sp?.brand, sp?.wp && `${sp.wp} Wp`].filter(Boolean).join(' ') || (sol ? DEFAULT_NAME.panels : 'Mono PERC 540 Wp')
+  return { kind: 'panels', ...titled('panels', i, n, model), installedOn,
+    model,
+    count: sol ? sol.count : 10, capacityKwp: sol ? sol.capacityKwp : 5.4,
     status: offline ? 'Offline' : night ? 'Not Generating (Night)' : 'Generating', reason: offline ? `Not sending data ${since}` : undefined,
     powerKw: night || fault ? 0 : 3.2, todayKwh: 14.2,
-    groups: [
+    groups: sol ? null : [ // shortcut: demo wiring; real groups come from the inverter's string readings
       { name: 'Group A', panels: 5, kw: night ? 0 : 1.7, v: night ? 0 : 205, a: night ? 0 : 8.3 },
       { name: 'Group B', panels: 5, kw: night ? 0 : 1.5, v: night ? 0 : 198, a: null },
     ],
     health: { score: 88, days: 7, belowPct: 12, trend: [3, 4, 6, 7, 9, 10, 12] }, failed: failed ? 'health' : undefined }
+  }
 
-  const battery: Battery = { kind: 'battery', name: name('battery'), model: 'Helios 5 kWh',
+  const batteryFor = (bat: BatteryInfo | undefined, i = 0, n = 1): Battery => {
+  const model = bat ? `${bat.brand} ${bat.type}` : 'Helios 5 kWh'
+  return { kind: 'battery', ...titled('battery', i, n, model), model,
     status: offline ? 'Offline' : night ? 'Discharging' : 'Charging', reason: offline ? `Not sending data ${since}` : undefined,
-    pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, reservePct: 20, loadKw: 0.6, installedOn,
+    pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: bat ? bat.capacity : 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, reservePct: 20, loadKw: 0.6, installedOn,
     healthPct: 97, tempC: null, failed: failed ? 'cuts' : undefined,
     cuts: [...(night ? [{ start: at(now, 20, 20), end: null, coveredMin: Math.max(0, Math.round((now.getTime() - at(now, 20, 20).getTime()) / 60_000)) }] : []),
       { start: at(now, 18, 5, 1), end: at(now, 19, 50, 1), coveredMin: 105 }, { start: at(now, 6, 30, 4), end: at(now, 7, 10, 4), coveredMin: 25 },
       { start: at(now, 14, 0, 9), end: at(now, 14, 20, 9), coveredMin: 0 }] }
+  }
 
-  const logger: Logger = { kind: 'logger', name: name('logger'), model: 'Wi-Fi Data Logger', serial: plant?.datalogger ?? 'SXDL2026A1B2C3D4E5F6', firmware: '2.4.1',
+  const logger: Logger = { kind: 'logger', id: 'logger', title: names.logger?.trim() || 'Wi-Fi Data Logger', name: name('logger'), model: 'Wi-Fi Data Logger', serial: plant?.datalogger ?? 'SXDL2026A1B2C3D4E5F6', firmware: '2.4.1',
     status: offline ? 'Not Connected' : 'Connected', reason: offline ? `Not sending data ${since}` : undefined,
-    lastData: updated, type: 'Wi-Fi', signal: offline ? null : 'Strong', ssid: plant?.ssid ?? null, failed: failed ? 'connection' : undefined }
+    lastData: updated, type: plant?.loggerType === 'lte' ? 'Mobile network' : 'Wi-Fi', signal: offline ? null : 'Strong', ssid: plant?.ssid || null, failed: failed ? 'connection' : undefined }
 
-  const list: Device[] = [inverter, panels, ...(plant?.battery ? [battery] : []), logger]
+  // Plants from Add Plant list only what was added; older demo plants (no `sections`) keep the full demo set.
+  const list: Device[] = plant?.sections
+    ? [...(plant.inverter ? [inverter] : []), ...solarsOf(plant).map((x, i, all) => panelsFor(x, i, all.length)),
+        ...batteriesOf(plant).map((x, i, all) => batteryFor(x, i, all.length)), ...(plant.datalogger ? [logger] : [])]
+    : [inverter, panelsFor(undefined), ...(plant?.battery ? [batteryFor(undefined)] : []), logger]
   return { list, updated }
 }
 

@@ -5,6 +5,7 @@ import type { Plant } from '../lib/plant'
 import type { Schedule } from '../lib/reports'
 import type { DeviceSession } from '../lib/sessions'
 import type { Visit } from '../lib/service'
+import { demoChats, type Chat, type ModelId } from '../lib/lumi'
 import { sampleNotices } from './notices'
 
 export type Notice = { id: number; type: 'info' | 'warning' | 'critical' | 'tip'; title: string; body: string; action?: string; cta?: string; at: number; read: boolean }
@@ -30,7 +31,8 @@ type Session = {
   notify: NotifyPrefs
   prefs: Prefs
   change: { to: Contact; steps: number } | null // pending mobile/email update; steps = screens to pop after OTP
-  setup: Partial<Plant> & { startIdx: number; logger?: number } | null // Add plant in progress; startIdx = history index to return to. logger = plant index when Data Logger Settings is adding a network or changing a password
+  lumi: { model: ModelId | null; installed: ModelId[]; wifiOnly: boolean; chats: Chat[] /* newest first */ } // LumiAI's on-device models (simulated): model is the one chats use; null = none installed yet, so /ai starts with onboarding
+  setup: Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number } | null // Add plant in progress; startIdx = history index to return to. logger = plant index when Data Logger Settings is adding a network or changing a password; edit = plant index when adding devices to an existing plant; listIdx = the device list's history index
 }
 
 const initial: Session = { contact: null, otp: { attempts: 0, lockedUntil: null }, draft: null, users: [], user: null,
@@ -40,6 +42,7 @@ const initial: Session = { contact: null, otp: { attempts: 0, lockedUntil: null 
   prefs: { language: 'en', haptics: true, sound: false }, // Figma defaults
   change: null,
   setup: null,
+  lumi: { model: null, installed: [], wifiOnly: true, chats: demoChats(Date.now()) },
 }
 type Ctx = Session & { update: (patch: Partial<Session>) => void }
 const SessionCtx = createContext<Ctx | null>(null)

@@ -110,6 +110,9 @@ function YGrid({ ticks, unit, height, axisH = X_AXIS_H }: { ticks: number[]; uni
     <div className="chart__ylabels" aria-hidden>
       {ticks.map((v) => <span key={v} style={{ top: y(v) - LABEL_H - LABEL_GAP }}>{tickText(v, unit, big)}</span>)}
     </div>
+    {lo < 0 && <div className="chart__flow" aria-hidden>{/* no minus signs: the zero line names its halves, in above and out below */}
+      <span style={{ top: y(0) - LABEL_H - LABEL_GAP }}>↑ In</span><span style={{ top: y(0) + LABEL_GAP }}>↓ Out</span>
+    </div>}
   </>
 }
 /** False until the frame after mount. A new chart guesses its edges, then measures them; the fades may only ease once
@@ -121,9 +124,9 @@ function useSettled() {
 }
 /** Is the scroller at its left / right end? Drives the edge fades that say there's more to see. */
 const edges = (el: HTMLElement) => ({ start: el.scrollLeft <= 1, end: el.scrollLeft >= el.scrollWidth - el.clientWidth - 1 })
-const tickText = (v: number, unit: string, big: boolean) => { // Figma: below zero reads "-25kW"; lifetime scales read in MWh so they fit the gutter
+const tickText = (v: number, unit: string, big: boolean) => { // below zero reads "25kW" (no negatives in the UI); lifetime scales read in MWh so they fit the gutter
   const n = big ? Math.abs(v) / 1000 : Math.abs(v)
-  return `${v < 0 ? '-' : ''}${fmt(n, n % 1 ? 1 : 0)}${big ? 'M' + unit.slice(1) : unit}`
+  return `${fmt(n, n % 1 ? 1 : 0)}${big ? 'M' + unit.slice(1) : unit}`
 }
 const TICK = { fill: 'var(--texts-secondary)', fontSize: 10 }
 const yAxisProps = (ticks: number[]) => ({ domain: [ticks[0], ticks[ticks.length - 1]], ticks, interval: 0 as const, allowDataOverflow: true })

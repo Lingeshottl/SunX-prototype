@@ -2,9 +2,9 @@ import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
-import { Avatar, HeaderAction } from '../../components/Display'
+import { Avatar, Banner, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
-import { AddPlantSheet, PlantSheet, usePlants } from '../../components/PlantSheet'
+import { PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
@@ -137,7 +137,8 @@ export function Home() {
   const devWeather = useDevWeather()
   const forecast = useMemo(() => demoForecast(new Date(), devWeather ?? undefined), [devWeather, Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
   const [weather, setWeather] = useState(false)
-  const [adding, setAdding] = useState(false)
+  const addPlant = useAddPlant()
+  const unfinished = useResumePlant()
   const [picking, setPicking] = useState(false)
   const { list, current } = usePlants()
   const [monthIdx, setMonthIdx] = useState(MONTHS.length - 1)
@@ -155,7 +156,7 @@ export function Home() {
       <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
       <header className="header header--home">
-        <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else setAdding(true) }}>
+        <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else addPlant() }}>
           <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={current?.photo ?? inverterImg} /> {/* the plant photo from General Information; the inverter until one is added */}
           <span className="header__title t-19-semibold">{current?.name ?? `${user.firstName}'s Home`}</span><AltArrowDownIcon />
         </button>
@@ -166,6 +167,9 @@ export function Home() {
       </header>
 
       <div className="home__body">
+        {unfinished.draft && <Banner title={`Continue Setting Up ${unfinished.draft.name}`} action={{ label: 'Continue', onClick: () => { haptic('tap'); unfinished.resume() } }}>
+          Your plant isn't added yet. Pick up where you left off.
+        </Banner>}
         <section className="home-card home-gen">
           <div className="home-gen__head">
             <div className="home-card__text">
@@ -238,7 +242,6 @@ export function Home() {
       <BottomNav />
 
       <PlantSheet open={picking} onClose={() => setPicking(false)} />
-      <AddPlantSheet open={adding} onClose={() => setAdding(false)} />
       <WeatherSheet open={weather} onClose={() => setWeather(false)} list={forecast} />
     </div>
   )

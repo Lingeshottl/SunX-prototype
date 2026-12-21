@@ -91,3 +91,74 @@
 .plant-pick__item .menu-item__text { flex: 1; min-width: 0; }
 .plant-pick__name { display: flex; align-items: center; gap: var(--gap-8); min-width: 0; }
 .plant-pick__name > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Battery step: photo previews in the Battery Photos list, and the footer's skip choices. */
+.loc-mini { position: relative; flex-shrink: 0; width: 56px; height: 56px; overflow: hidden; border-radius: var(--radius-8); background: var(--bg-surface-secondary); } /* square map in place of the row's icon */
+.loc-mini > .loc-mini__pin { width: 24px; height: 24px; top: 70%; }
+.header__actions > .btn { padding: 2px; } /* a text action (Skip): text lines up with the page edge */
+.setup-progress { height: 4px; flex-shrink: 0; background: var(--bg-muted); }
+.setup-progress > span { display: block; height: 100%; background: var(--bg-brand); transition: width var(--motion-base) var(--ease-out); }
+.attach__file { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-8); padding: var(--gap-8); background: var(--bg-surface); border: var(--border-width-default) solid var(--border-default); color: var(--icon-brand); }
+.attach__file > svg { width: 32px; height: 32px; }
+.attach__name { max-width: 100%; overflow-wrap: anywhere; text-align: center; color: var(--texts-primary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.solar__specs { padding: var(--gap-12); } /* spec fields inside the Panel Specifications card */
+
+/* Add Plant › Plant Location: a drawn, draggable map under a fixed pin (simulated; see Location.tsx). Tiles repeat every 480px. */
+.loc-map { overflow: hidden; } /* stays absolute (.screen), so the canvas and sheet fill the phone */
+.loc-map > .header { position: relative; z-index: 1; }
+.loc-map__canvas { position: absolute; inset: calc(var(--safe-top) + var(--header-height)) 0 0; /* below the status bar and header */ overflow: hidden; touch-action: none; cursor: grab; background-color: var(--bg-surface-secondary); }
+.loc-map__tile { position: absolute; width: 256px; height: 256px; pointer-events: none; user-select: none; }
+.loc-map__canvas:active { cursor: grabbing; }
+.loc-map__canvas--idle { opacity: 0.6; cursor: default; }
+.loc-map__pin { position: absolute; left: 50%; top: 40%; width: 48px; height: 48px; transform: translate(-50%, -100%); color: var(--icon-brand); filter: drop-shadow(0 4px 6px rgb(15 22 36 / 0.3)); pointer-events: none; }
+.loc-map__hint {
+  position: absolute; left: 50%; top: calc(40% - 92px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  padding: var(--gap-4) var(--gap-12); border-radius: var(--radius-20); background: var(--bg-elevated); border: var(--border-width-default) solid var(--border-default);
+}
+.loc-map__sheet {
+  position: absolute; inset: auto 0 0; z-index: 2; display: flex; flex-direction: column; gap: var(--gap-16); max-height: 60%; overflow-y: auto;
+  padding: var(--padding-y-20) var(--padding-x-16) calc(var(--padding-y-20) + var(--safe-bottom));
+  background: var(--bg-page); border-radius: var(--radius-16) var(--radius-16) 0 0; box-shadow: 0 -8px 24px rgb(15 22 36 / 0.16);
+}
+
+/* Flow v2 · the + device menu (AddMenu). The grid grows out of the + (transform-origin bottom centre); motion handles the spring. */
+.add-menu { position: relative; z-index: 3; display: flex; justify-content: center; }
+.add-menu__scrim { position: absolute; inset: 0; z-index: 2; background: var(--bg-scrim); }
+.add-menu__fab {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-full);
+  background: var(--bg-page); color: var(--icon-brand); border: 1.5px solid var(--bg-brand); /* outline: Continue stays the one filled button */
+  box-shadow: 0 6px 16px rgb(15 22 36 / 0.2);
+  transition: transform 160ms var(--ease-out);
+}
+.add-menu__fab:active { transform: scale(0.95); }
+.add-menu__fab svg { width: 28px; height: 28px; transition: rotate 250ms var(--ease-out); }
+.add-menu[data-open] .add-menu__fab svg { rotate: 45deg; } /* + turns into × */
+.add-menu--hero .add-menu__fab { width: 72px; height: 72px; }
+.add-menu--hero .add-menu__fab svg { width: 36px; height: 36px; }
+.add-menu__grid {
+  position: absolute; bottom: calc(100% + var(--gap-12)); left: calc(50% - 136px); width: 272px; transform-origin: 50% 100%;
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); padding: var(--gap-8); border-radius: var(--radius-20);
+  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent); border: var(--border-width-default) solid var(--border-default);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgb(15 22 36 / 0.25);
+}
+.add-menu__tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-8); min-height: 88px;
+  border: 0; border-radius: var(--radius-16); background: var(--bg-surface); color: var(--texts-primary); transition: transform 160ms var(--ease-out);
+}
+.add-menu__tile svg { width: 28px; height: 28px; color: var(--icon-brand); }
+.add-menu__tile:active:not(:disabled) { transform: scale(0.96); }
+.add-menu__tile:disabled { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .add-menu__fab, .add-menu__fab svg, .add-menu__tile { transition-duration: 0s; } }
+
+/* Flow v2 · Devices step */
+.devstep__empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-16); text-align: center; padding: var(--padding-y-32) var(--padding-x-16); }
+.devstep__empty p { max-width: 280px; }
+.devstep__footer { display: flex; flex-direction: column; gap: var(--gap-16); }
+.devstep__body { display: flex; flex-direction: column; }
+.serial-scan { pointer-events: auto; }
+.dev-tile.devstep__card { min-height: 0; align-items: stretch; justify-content: flex-start; }
+.devstep__card .devstep__img { align-self: center; } /* image top centre, text left */
+.devstep__img { width: 96px; height: 96px; object-fit: contain; }
+.devstep__hero { align-self: center; width: 160px; height: 160px; object-fit: contain; }
+.devstep__actions { display: flex; gap: var(--gap-12); } /* Remove and Edit side by side, the main action on the right */
+.devstep__actions > .btn { flex: 1; }

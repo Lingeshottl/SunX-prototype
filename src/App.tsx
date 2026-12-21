@@ -20,6 +20,11 @@ import { PlantInfo } from './screens/devices/PlantInfo'
 import { TariffPage } from './screens/devices/TariffPage'
 import { PowerCutHistory } from './screens/devices/BatteryBody'
 import { Kit } from './screens/kit/Kit'
+import { Dashboard } from './screens/si/Dashboard'
+import { LumiOrb } from './screens/lumi/LumiOrb'
+import { Assistant } from './screens/ai/Assistant'
+import { Models } from './screens/ai/Models'
+import { History as AiHistory } from './screens/ai/History'
 import { Profile } from './screens/profile/Profile'
 import { Family } from './screens/family/Family'
 import { FamilyInvite } from './screens/family/FamilyInvite'
@@ -35,6 +40,11 @@ import { Faq, FaqAnswer } from './screens/faq/Faq'
 import { ServiceHistory } from './screens/service/ServiceHistory'
 import { ReportIssue } from './screens/service/ReportIssue'
 import { Scan } from './screens/addplant/Scan'
+import { PlantDetails } from './screens/addplant/PlantDetails'
+import { PlantAddress, PlantMap } from './screens/addplant/Location'
+import { DeviceDetails, DevicesStep } from './screens/addplant/DevicesStep'
+import { Battery } from './screens/addplant/Battery'
+import { Solar } from './screens/addplant/Solar'
 import { WifiList, WifiOther, WifiPassword, WifiScan } from './screens/addplant/Wifi'
 
 export function App() {
@@ -81,12 +91,24 @@ export function App() {
                 <Route path="/service-history" element={<ServiceHistory />} />
                 <Route path="/report-issue" element={<ReportIssue />} />
                 <Route path="/faq/:id" element={<FaqAnswer />} />
+                <Route path="/add/plant" element={<PlantDetails />} />
+                <Route path="/add/plant/map" element={<PlantMap />} />
+                <Route path="/add/plant/address" element={<PlantAddress />} />
+                <Route path="/add/battery" element={<Battery />} />
+                <Route path="/add/solar" element={<Solar />} />
+                <Route path="/add/devices" element={<DevicesStep />} />
+                <Route path="/add/devices/:key" element={<DeviceDetails />} />
                 <Route path="/add/wifi" element={<WifiList />} />
                 <Route path="/add/wifi/password" element={<WifiPassword />} />
                 <Route path="/add/wifi/other" element={<WifiOther />} />
                 <Route path="/add/wifi/scan" element={<WifiScan />} />
                 <Route path="/add/:device" element={<Scan />} />
+                <Route path="/si/dashboard" element={<Dashboard />} />
                 <Route path="/kit" element={<Kit />} />
+                <Route path="/lumi" element={<LumiOrb />} />
+                <Route path="/ai" element={<Assistant />} />
+                <Route path="/ai/models" element={<Models />} />
+                <Route path="/ai/history" element={<AiHistory />} />
               </Routes>
             </ToastProvider>
           </PhoneFrame>

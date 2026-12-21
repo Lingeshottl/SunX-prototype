@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router'
 import { AddCircleIcon, CheckIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon, WiFiIcon } from '@solar-icons/react/bold'
 import inverterImg from '../assets/device-inverter.png'
-import batteryImg from '../assets/device-battery.png'
 import { Badge } from './Display'
 import { Button } from './Button'
-import { BottomSheet, useToast } from './Overlay'
+import { BottomSheet } from './Overlay'
 import { saveUser, useSession } from '../app/session'
 import { haptic } from '../lib/haptics'
+import { draftOwner, loadDraft, resumeRoute } from '../lib/draft'
 import '../screens/addplant/addplant.css' // .plant-pick
 import '../screens/profile/profile.css' // .option__check, shared with the Language sheet
 
@@ -41,39 +41,48 @@ export function PlantHeader({ actions }: { actions?: ReactNode }) {
   </>
 }
 
-/** "Add Plant" chooser: an inverter starts the setup flow; the battery isn't designed yet. */
-export function AddPlantSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Starts Add Plant at Plant Details. No device chooser: people don't know which device to add first (plan 2026-12-18-add-plant-onboarding §4). */
+/** The Add Plant draft kept on this device (plan Phase 6), and a way to pick it up where it stopped. */
+export function useResumePlant() {
   const s = useSession()
   const nav = useNavigate()
-  const toast = useToast()
-  const addInverter = () => {
+  const draft = s.user ? loadDraft(draftOwner(s.user)) : null
+  const resume = () => {
+    if (!draft) return
+    s.update({ setup: { ...draft, startIdx: (window.history.state?.idx as number | undefined) ?? 0 } })
+    nav(resumeRoute(draft))
+  }
+  return { draft, resume }
+}
+
+/** Adds a device to an existing plant from the Devices page (flow v2): the scan or form saves onto that plant and comes back here. */
+export function useAddDevice() {
+  const s = useSession()
+  const nav = useNavigate()
+  return (own: number, route: string) => {
+    const idx = (window.history.state?.idx as number | undefined) ?? 0
+    s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own } })
+    nav(route)
+  }
+}
+
+export function useAddPlant() {
+  const s = useSession()
+  const nav = useNavigate()
+  return () => {
     // Remember where the flow started so finishing it can pop every setup screen off the history.
     s.update({ setup: { startIdx: (window.history.state?.idx as number | undefined) ?? 0 } })
-    onClose()
-    nav('/add/inverter')
+    nav('/add/plant')
   }
-  return (
-    <BottomSheet open={open} onClose={onClose} title="Add Plant">
-      <div className="device-pick">
-        <button type="button" className="device-pick__item" onClick={() => { haptic('tap'); addInverter() }}>
-          <img src={inverterImg} alt="" className="device-pick__img" /><span className="t-17-medium">Inverter</span>
-        </button>
-        {/* shortcut: Helios battery has no setup designs; a toast stands in until they exist. */}
-        <button type="button" className="device-pick__item" onClick={() => toast({ tone: 'info', message: 'Helios battery setup is coming soon' })}>
-          <img src={batteryImg} alt="" className="device-pick__img" /><span className="t-17-medium">Helios Battery</span>
-        </button>
-      </div>
-    </BottomSheet>
-  )
 }
 
 /** "Your plants" sheet: owned plants, then shared ones marked Guest. Picking one selects it app-wide; Add Plant opens the chooser. */
 export function PlantSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { list, current, choose } = usePlants()
-  const [adding, setAdding] = useState(false)
+  const addPlant = useAddPlant()
   return <>
     <BottomSheet open={open} onClose={onClose} title="Your Plants"
-      footer={<Button block variant="secondary" leadingIcon={AddCircleIcon} onClick={() => { onClose(); setAdding(true) }}>Add Plant</Button>}>
+      footer={<Button block variant="secondary" leadingIcon={AddCircleIcon} onClick={() => { onClose(); addPlant() }}>Add Plant</Button>}>
       <ul className="plant-pick" role="radiogroup" aria-label="Your Plants">
         {list.map((x) => (
           <li key={x.key}>
@@ -91,6 +100,5 @@ export function PlantSheet({ open, onClose }: { open: boolean; onClose: () => vo
         ))}
       </ul>
     </BottomSheet>
-    <AddPlantSheet open={adding} onClose={() => setAdding(false)} />
   </>
 }

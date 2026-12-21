@@ -9,7 +9,11 @@ import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { cleanSerial, DEMO_MODEL, DEMO_SERIAL, SERIAL_LENGTH, serialError, type Device } from '../../lib/plant'
-import { ScanArea } from './ScanArea'
+import { ScanArea, useCamera } from './ScanArea'
+import { inverterCategoryOf, loggerTypeOf, wrongKindError } from '../../lib/onboarding'
+import { useDeviceDone, useKeep } from './finish'
+import type { InverterCategory } from '../../lib/plant'
+import { SetupProgress } from './parts'
 import '../onboarding/onboarding.css'
 import './addplant.css'
 import inverterImg from '../../assets/device-inverter.png'
@@ -21,6 +25,7 @@ const COPY: Record<Device, { title: string; hint: string; manual: string; where:
     manual: 'Add Datalogger Manually', where: 'Find the 20-character serial number on the label on the back or right side of the datalogger.' },
 }
 const SCAN_MS = 900 // simulated decode time after capture
+const CATEGORY: Record<InverterCategory, string> = { 'on-grid': 'On-Grid', 'off-grid': 'Off-Grid', hybrid: 'Hybrid', 'non-solar': 'Non-Solar' }
 
 type Overlay = 'manual' | 'no-qr' | null
 
@@ -33,7 +38,6 @@ export function Scan() {
   if (!s.user) return <Navigate to="/sign-in" replace />
   if (!s.setup) return <Navigate to="/home" replace />
   if (device !== 'inverter' && device !== 'datalogger') return <Navigate to="/home" replace />
-  if (device === 'datalogger' && !s.setup.inverter) return <Navigate to="/add/inverter" replace />
   return <ScanScreen key={device} device={device} />
 }
 
@@ -41,9 +45,10 @@ function ScanScreen({ device }: { device: Device }) {
   const nav = useNavigate()
   const toast = useToast()
   const s = useSession()
+  const done = useDeviceDone()
+  const keep = useKeep()
   const copy = COPY[device]
-  const [camera, setCamera] = useState<'ask' | 'on' | 'off'>('ask')
-  const [stream, setStream] = useState<MediaStream | null>(null)
+  const { camera, stream } = useCamera()
   const [overlay, setOverlay] = useState<Overlay>(null)
   const gallery = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -53,24 +58,19 @@ function ScanScreen({ device }: { device: Device }) {
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  // Asking for the camera makes the browser show the phone's own permission prompt. Needs HTTPS (or localhost).
-  useEffect(() => {
-    let live: MediaStream | null = null, gone = false
-    if (!navigator.mediaDevices?.getUserMedia) { setCamera('off'); return }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-      .then((st) => { if (gone) { st.getTracks().forEach((t) => t.stop()); return } live = st; setStream(st); setCamera('on') })
-      .catch(() => { if (!gone) setCamera('off') })
-    return () => { gone = true; live?.getTracks().forEach((t) => t.stop()) } // turn the camera light off when leaving
-  }, [])
 
   const taken = (s.user!.plants ?? []).map((p) => (device === 'inverter' ? p.inverter : p.datalogger))
+  // A serial from another device gets told so before any length error (a logger serial on the inverter step, say).
+  const check = (value: string) => wrongKindError(value, device) ?? serialError(value, device, taken)
   const accept = (value: string) => {
-    const err = serialError(value, device, taken)
+    const err = check(value)
     if (err) { haptic('error'); toast({ tone: 'error', message: err }); return false }
     haptic('success')
     if (device === 'inverter') { setFound(cleanSerial(value)); return true }
-    s.update({ setup: { ...s.setup!, datalogger: cleanSerial(value) } })
-    nav('/add/wifi')
+    // A new logger starts without Wi-Fi: its setup (Wi-Fi screens) marks `sections.logger` done.
+    const next = { ...s.setup!, datalogger: cleanSerial(value), loggerType: loggerTypeOf(value), ssid: undefined, sections: { ...s.setup!.sections, logger: undefined } }
+    if (next.loggerType === 'wifi') { keep(next); nav('/add/wifi', { replace: true }); return true } // Wi-Fi returns to the device list
+    done(next, 'Data logger added') // LTE uses the mobile network: no Wi-Fi to set up
     return true
   }
 
@@ -81,22 +81,23 @@ function ScanScreen({ device }: { device: Device }) {
   }
 
   const submitManual = () => {
-    const err = serialError(serial, device, taken)
+    const err = check(serial)
     if (err) { setError(err); haptic('error'); return }
     setOverlay(null)
     accept(serial)
   }
 
   const confirmInverter = () => {
-    s.update({ setup: { ...s.setup!, model: DEMO_MODEL, inverter: found! } })
     setFound(null)
-    nav('/add/datalogger')
+    done({ ...s.setup!, model: DEMO_MODEL, inverter: found!, category: inverterCategoryOf(found!) ?? undefined }, 'Inverter added')
   }
+  const category = found ? inverterCategoryOf(found) : null
 
   return (
     <div className="screen scan">
       <Header center title={copy.title} onBack={() => nav(-1)}
         actions={[{ icon: QuestionCircleIcon, label: 'Where Is the QR Code?', filled: false, onClick: () => toast({ tone: 'info', message: copy.where }) }]} />
+      <SetupProgress step="devices" />
       <ScanArea stream={stream} active={camera === 'on' && !busy}
         status={camera === 'off' ? 'Camera access is off. Allow it in your browser settings, or enter the serial number manually.' : busy ? 'Reading QR code…' : undefined}>
         {copy.hint}
@@ -136,6 +137,7 @@ function ScanScreen({ device }: { device: Device }) {
           <dl className="device-card__facts">
             <div><dt className="t-12-regular text-secondary">Model</dt><dd className="t-14-medium">{DEMO_MODEL}</dd></div>
             <div><dt className="t-12-regular text-secondary">Serial Number</dt><dd className="t-14-medium">{found}</dd></div>
+            <div><dt className="t-12-regular text-secondary">Category</dt><dd className="t-14-medium">{category ? CATEGORY[category] : 'Not Identified'}</dd></div>
           </dl>
         </div>
       </Dialog>

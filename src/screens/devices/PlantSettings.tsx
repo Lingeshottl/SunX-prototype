@@ -22,7 +22,7 @@ export function PlantSettings() {
         <MenuList>
           <MenuItem icon={InfoCircleIcon} label="General Information" onClick={() => nav('/devices/general')} />
           <MenuItem icon={BillListIcon} label="Tariff" onClick={() => nav('/devices/tariff')} />
-          <MenuItem icon={WiFiRouterIcon} label="Wi-Fi Configuration" onClick={wifi} />
+          {d.plant.loggerType !== 'lte' && <MenuItem icon={WiFiRouterIcon} label="Wi-Fi Configuration" onClick={wifi} />} {/* LTE loggers use the mobile network */}
           <MenuItem icon={UsersGroupRoundedIcon} label="Plant Access" onClick={() => nav(`/family?plant=${d.own}`)} />
         </MenuList>
       </div>

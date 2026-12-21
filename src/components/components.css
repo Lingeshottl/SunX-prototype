@@ -218,6 +218,8 @@
 .header__action:active { transform: scale(0.94); }
 .header[data-center] .header__title { text-align: center; }
 .header[data-center] .header__actions { min-width: var(--header-actions-size); }
+.header[data-center][data-end] { display: grid; grid-template-columns: 1fr auto 1fr; } /* a wide text action on the right keeps the title centred */
+.header[data-center][data-end] .header__actions { justify-self: end; }
 .header__spacer { width: var(--header-actions-size); flex-shrink: 0; } /* empty left slot so a centred title with no back button stays centred (Figma 1931:29457) */
 .header:has(> .header__spacer):has(.header__actions .header__action[data-filled]) { padding-left: var(--padding-x-16); } /* mirror the filled action's 16px inset */
 .header--sheet .header__action { color: var(--bottom-sheet-close-icon); }
@@ -294,6 +296,8 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 .banner__title { color: var(--_title); }
 .banner__text { color: var(--_text); }
 .banner__action { color: var(--_action); margin-top: var(--gap-4); }
+.banner__close { margin-left: auto; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--_icon); cursor: pointer; }
+.banner__close svg { width: var(--banner-icon-size); height: var(--banner-icon-size); }
 .banner[data-fill="subtle"][data-tone="info"] { --_bg: var(--banner-subtle-info-bg); --_border: var(--banner-subtle-info-border); --_icon: var(--banner-subtle-info-icon); --_title: var(--banner-subtle-info-title); --_text: var(--banner-subtle-info-text); --_action: var(--banner-subtle-info-action); }
 .banner[data-fill="subtle"][data-tone="success"] { --_bg: var(--banner-subtle-success-bg); --_border: var(--banner-subtle-success-border); --_icon: var(--banner-subtle-success-icon); --_title: var(--banner-subtle-success-title); --_text: var(--banner-subtle-success-text); --_action: var(--banner-subtle-success-action); }
 .banner[data-fill="subtle"][data-tone="warning"] { --_bg: var(--banner-subtle-warning-bg); --_border: var(--banner-subtle-warning-border); --_icon: var(--banner-subtle-warning-icon); --_title: var(--banner-subtle-warning-title); --_text: var(--banner-subtle-warning-text); --_action: var(--banner-subtle-warning-action); }

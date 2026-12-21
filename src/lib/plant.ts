@@ -1,6 +1,6 @@
 // Add plant (Figma "Add plant" section). Scanning is simulated: these demo values stand in for a real QR read.
 import type { Invite } from './family'
-import type { BatterySettings, DeviceKind } from './devices'
+import type { BatterySettings } from './devices'
 import type { Tariff } from './tariff'
 
 export type Device = 'inverter' | 'datalogger'
@@ -13,9 +13,26 @@ export const WIFI_MIN = 8 // WPA2 minimum
 // Sharing is per plant and view-only; `family` holds this plant's invites. `name` is optional until plants can be renamed.
 // `ssid` is the network the data logger is on now; `networks` every network it has saved (Data Logger Settings).
 export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; networks?: string[]; name?: string; photo?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
-  deviceNames?: Partial<Record<DeviceKind, string>> // custom names, e.g. "Rooftop inverter"
+  deviceNames?: Partial<Record<string, string>> // custom names by device id (demoDevices), e.g. "Rooftop inverter"
   batterySettings?: BatterySettings
-  info?: Partial<Record<InfoField, string>> }
+  info?: Partial<Record<InfoField, string>>
+  // Add Plant onboarding (plan 2026-12-18-add-plant-onboarding §9.1). All optional so older plants keep working.
+  type?: PlantType; address?: Address; category?: InverterCategory; loggerType?: LoggerType
+  batteries?: BatteryInfo[]; solars?: SolarInfo[] // one entry per battery bank / panel set (flow v2)
+  batteryInfo?: BatteryInfo; solar?: SolarInfo // flow v1 single entries: read through batteriesOf / solarsOf
+  sections?: Partial<Record<Section, SectionState>> }
+
+export type InverterCategory = 'on-grid' | 'off-grid' | 'hybrid' | 'non-solar'
+export type PlantType = 'residential' | 'commercial' | 'industrial'
+export type LoggerType = 'wifi' | 'lte'
+export type Section = 'inverter' | 'logger' | 'battery' | 'solar'
+/** pending: skipped, add later · none: not installed · na: the inverter category rules it out · done */
+export type SectionState = 'pending' | 'none' | 'na' | 'done'
+export type Address = { house?: string; pin: string; city: string; state: string; line: string; lat?: number; lng?: number }
+export type BatteryInfo = { brand: string; type: string; count: number; capacity: number; backupCapacity?: number
+  serials: string[]; purchased?: string /* ISO date */; bill?: string; images: string[] }
+export type SolarInfo = { count: number; capacityKwp: number; serials: string[]; specs?: Partial<Record<'brand' | 'model' | 'wp' | 'tech', string>>
+  orientation?: string; earthing?: boolean; arresters?: boolean; installation?: string; tracking?: 'none' | 'single' | 'dual'; bill?: string; images: string[] }
 
 export const MAX_NETWORKS = 3 // a data logger saves up to 3 Wi-Fi networks
 

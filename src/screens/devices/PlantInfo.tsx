@@ -36,7 +36,7 @@ export function PlantInfo() {
   if (!s.user) return <Navigate to="/sign-in" replace />
   if (d.guest || !d.plant) return <Navigate to="/devices" replace /> // family plants are view-only
 
-  const p = d.plant
+  const p = d.plant, a = p.address
   const inv = d.list.find((x) => x.kind === 'inverter'), panels = d.list.find((x) => x.kind === 'panels')
   const integrator = inv?.kind === 'inverter' ? inv.installer : undefined
   const saved = (f: Field) => (f === 'name' ? p.name ?? p.model : p.info?.[f] ?? (f === 'integratorPhone' ? integrator?.phone ?? '' : ''))
@@ -69,12 +69,13 @@ export function PlantInfo() {
           }} /></div>
         <MenuList title="Plant">
           {row('name')}
-          <MenuItem label="Location" value={DEMO_PLACE.location} />
-          <MenuItem label="Pincode" value={DEMO_PLACE.pincode} />
+          {p.type && <MenuItem label="Plant Type" value={p.type[0]!.toUpperCase() + p.type.slice(1)} />}
+          <MenuItem label="Location" value={a ? [a.house, a.line, a.city, `${a.state} ${a.pin}`, 'India'].filter(Boolean).join(', ') : DEMO_PLACE.location} />
+          <MenuItem label="Pincode" value={a?.pin ?? DEMO_PLACE.pincode} />
           <MenuItem label="Time Zone" value={DEMO_PLACE.timeZone} />
           <MenuItem label="Currency" value={DEMO_PLACE.currency} />
           <MenuItem label="Installed On" value={inv ? day(inv.installedOn) : 'Not available'} />
-          <MenuItem label="System Size" value={panels?.kind === 'panels' ? na(panels.capacityKwp, 'kWp') : 'Not available'} />
+          <MenuItem label="System Size" value={panels?.kind === 'panels' ? na(d.list.reduce((t, x) => t + (x.kind === 'panels' ? x.capacityKwp ?? 0 : 0), 0), 'kWp') : 'Not available'} />
           {row('investment')}
           <MenuItem label="Device Names" onClick={() => nav('/devices/rename')} />
         </MenuList>

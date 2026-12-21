@@ -64,3 +64,25 @@ test('time to full: straight-line, rounded to 5 min, unknown without data', () =
   expect(fullInMin(null, 50, 1)).toBeNull()
   expect(fullInMin(5, 50, 0)).toBeNull()
 })
+
+test('a plant added through Add Plant shows only the devices it has, with the entered details', () => {
+  const kinds = (p: Parameters<typeof demoDevices>[0]) => demoDevices(p, 'normal', NOW).list.map((d) => d.kind)
+  expect(kinds({ ...plant, inverter: '', battery: false, sections: { inverter: 'none', logger: 'done' } })).toEqual(['logger'])
+  expect(kinds({ ...plant, inverter: '', datalogger: '', battery: false, sections: { inverter: 'none', logger: 'none' } })).toEqual([]) // no devices added
+  const { list } = demoDevices({ ...plant, sections: { inverter: 'done', logger: 'done' },
+    batteries: [{ brand: 'Exide', type: 'Tubular', count: 2, capacity: 7.2, serials: [], images: [] }],
+    solars: [{ count: 6, capacityKwp: 3.3, serials: [], specs: { brand: 'Luminous', wp: '550' }, images: [] }] }, 'normal', NOW)
+  const panels = list.find((d) => d.kind === 'panels'), battery = list.find((d) => d.kind === 'battery')
+  expect(panels).toMatchObject({ id: 'panels', entry: 0, model: 'Luminous 550 Wp', count: 6, capacityKwp: 3.3, groups: null })
+  expect(battery).toMatchObject({ id: 'battery', model: 'Exide Tubular', capacityKwh: 7.2 })
+})
+
+test('every battery and solar entry is its own device, numbered when there are several', () => {
+  const bank = { brand: 'Exide', type: 'Tubular', count: 2, capacity: 5, serials: [], images: [] }
+  const { list } = demoDevices({ ...plant, sections: { inverter: 'done', logger: 'done' }, batteries: [bank, bank],
+    deviceNames: { 'battery-2': 'Garage Battery' } }, 'normal', NOW)
+  const bats = list.filter((d) => d.kind === 'battery')
+  expect(bats.map((d) => d.id)).toEqual(['battery', 'battery-2'])
+  expect(bats.map((d) => d.title)).toEqual(['Battery 1', 'Garage Battery'])
+  expect(list.filter((d) => d.kind === 'panels')).toEqual([]) // no solar entries
+})

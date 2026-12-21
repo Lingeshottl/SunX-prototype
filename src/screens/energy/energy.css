@@ -65,6 +65,8 @@
 .chart--bars { display: flex; touch-action: pan-x pan-y; }
 .chart__ylabels { position: absolute; inset: 0 auto 0 0; width: 30px; z-index: 2; pointer-events: none; } /* pinned while the plot scrolls */
 .chart__ylabels span { position: absolute; right: 0; white-space: nowrap; font-family: var(--font-family-body); font-size: 10px; line-height: 12px; color: var(--texts-secondary); } /* right edges aligned at 30px */
+.chart__flow { position: absolute; inset: 0 0 0 auto; z-index: 2; pointer-events: none; } /* In / Out, pinned on the right edge */
+.chart__flow span { position: absolute; right: 0; white-space: nowrap; font-family: var(--font-family-body); font-size: 10px; line-height: 12px; color: var(--texts-secondary); }
 .chart__scroll { flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .chart__scroll::-webkit-scrollbar { display: none; }
 /* Edge fades on the data only (gridlines and values are drawn outside the scroller). The left edge always fades out under

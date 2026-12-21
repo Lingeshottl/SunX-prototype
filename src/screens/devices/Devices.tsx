@@ -6,7 +6,9 @@ import type { IconType } from '../../components/Button'
 import { HeaderAction, Banner } from '../../components/Display'
 import { Button } from '../../components/Button'
 import { BottomNav } from '../../components/BottomNav'
-import { PlantHeader, usePlants } from '../../components/PlantSheet'
+import { PlantHeader, useAddDevice, usePlants } from '../../components/PlantSheet'
+import { AddMenu } from '../addplant/AddMenu'
+import { ROUTE, atLimit } from '../addplant/DevicesStep'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { STATUS, clock, demoDevices, sortDevices, type DemoState, type DeviceKind } from '../../lib/devices'
@@ -72,6 +74,7 @@ export function Devices() {
   const nav = useNavigate()
   const s = useSession()
   const d = useDevices()
+  const addDevice = useAddDevice()
   if (!s.user) return <Navigate to="/sign-in" replace />
 
   const devices = sortDevices(d.list)
@@ -89,9 +92,9 @@ export function Devices() {
             const st = STATUS[x.status]!
             const Icon = BADGE_ICON[x.status]
             return (
-              <button key={x.kind} type="button" className="dev-tile" onClick={() => { haptic('tap'); nav(`/devices/${x.kind}${d.state === 'normal' ? '' : `?state=${d.state}`}`, { state: { fromList: true } }) }}>
+              <button key={x.id} type="button" className="dev-tile" onClick={() => { haptic('tap'); nav(`/devices/${x.id}${d.state === 'normal' ? '' : `?state=${d.state}`}`, { state: { fromList: true } }) }}>
                 <span className="dev-tile__body">
-                  <span className="t-17-semibold dev-tile__name">{d.plant?.deviceNames?.[x.kind]?.trim() || x.model}
+                  <span className="t-17-semibold dev-tile__name">{x.title}
                     {x.kind === 'inverter' && <span className="t-17-regular text-secondary"> (Inverter)</span>}</span>
                   <span className="dev-tile__status t-12-medium" data-tone={st.tone}>{Icon && <Icon />}{x.status}</span>
                 </span>
@@ -102,6 +105,8 @@ export function Devices() {
         </div>
 
       </div>
+      {/* Add a device to this plant (flow v2): the same + menu as Add Plant, floating over the list. */}
+      {owner && !d.loading && <div className="dev-add"><AddMenu added={atLimit(owner)} onPick={(k) => addDevice(d.own, ROUTE[k])} /></div>}
       <BottomNav />
 
     </div>

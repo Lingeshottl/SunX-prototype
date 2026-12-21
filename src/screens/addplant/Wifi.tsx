@@ -8,8 +8,10 @@ import { Button, Spinner } from '../../components/Button'
 import { Dialog, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { MAX_NETWORKS, WIFI_MIN, addNetwork, forgetNetwork, savedNetworks, type Plant } from '../../lib/plant'
+import { MAX_NETWORKS, WIFI_MIN, addNetwork, forgetNetwork, savedNetworks } from '../../lib/plant'
 import { ScanArea } from './ScanArea'
+import { useDeviceDone } from './finish'
+import { SetupProgress } from './parts'
 import '../onboarding/onboarding.css'
 import './addplant.css'
 
@@ -19,11 +21,11 @@ const NETWORKS = [{ ssid: 'John Wifi 007', band: '2.4/5Ghz', weak: false }, { ss
 const DEMO_WIFI_QR = 'SunX Home 2.4G' // what the simulated Wi-Fi QR scan "reads"
 const SIMULATED_MS = { refresh: 1200, connect: 2000, scan: 2500 }
 
-// Every Wi-Fi screen needs an inverter and datalogger from the earlier steps, or a plant whose data logger is getting a network (Data Logger Settings).
+// Every Wi-Fi screen needs a scanned data logger, or a plant whose data logger is getting a network (Data Logger Settings).
 function useSetup() {
   const s = useSession()
   const logger = s.setup?.logger !== undefined ? s.user?.plants?.[s.setup.logger] : undefined
-  const ok = !!s.user && (!!logger || (!!s.setup?.inverter && !!s.setup.datalogger))
+  const ok = !!s.user && (!!logger || !!s.setup?.datalogger)
   const saved = logger ? savedNetworks(logger) : []
   return { s, logger, saved, full: saved.length >= MAX_NETWORKS, redirect: ok ? null : <Navigate to={s.user ? '/home' : '/sign-in'} replace /> }
 }
@@ -64,6 +66,7 @@ export function WifiList() {
   return (
     <div className="screen">
       <Header onBack={() => nav(-1)} actions={[{ icon: RefreshIcon, label: 'Refresh Networks', filled: false, onClick: refresh }]} />
+      {!logger && <SetupProgress step="devices" />}
       <div className="screen__body wifi">
         <Intro title="Wi-Fi Setup">Choose the Wi-Fi network your datalogger should use. Only 2.4 GHz networks or above can be used for this setup.</Intro>
         {full && <Banner tone="warning" title={FULL} />}
@@ -89,10 +92,11 @@ export function WifiList() {
   )
 }
 
-// Wi-Fi password (Figma 1904:24259). Connecting saves the plant and returns to where Add plant started.
+// Wi-Fi password (Figma 1904:24259). In Add Plant, connecting finishes the data logger and returns to the device list.
 export function WifiPassword() {
   const nav = useNavigate()
   const toast = useToast()
+  const done = useDeviceDone()
   const { s, logger, saved, redirect } = useSetup()
   const [pw, setPw] = useState('')
   const [show, setShow] = useState(false)
@@ -126,11 +130,7 @@ export function WifiPassword() {
         toast({ tone: 'success', message: changing ? 'Password Updated' : `${setup.ssid} Saved` })
         return back(nav, setup.startIdx + 1) // the list sits one step after where Wi-Fi Configuration started
       }
-      const plant: Plant = { model: setup.model!, inverter: setup.inverter!, datalogger: setup.datalogger!, ssid: setup.ssid! }
-      const u = s.user!
-      s.update(saveUser(s, { ...u, plants: [...(u.plants ?? []), plant] })) // keep `setup`: see the navigation note in Verify.tsx
-      toast({ tone: 'success', message: 'Your plant has been added' })
-      back(nav, setup.startIdx)
+      done({ ...setup, sections: { ...setup.sections, logger: 'done' } }, 'Data logger added') // Wi-Fi connected: the logger can send data
     }, SIMULATED_MS.connect)
   }
 

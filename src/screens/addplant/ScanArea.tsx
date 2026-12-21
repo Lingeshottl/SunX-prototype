@@ -3,6 +3,21 @@ import { FlashlightOffIcon, FlashlightOnIcon } from '@solar-icons/react/bold'
 import { haptic } from '../../lib/haptics'
 import './addplant.css'
 
+/** The back camera while mounted. Asking makes the browser show the phone's own permission prompt. Needs HTTPS (or localhost). */
+export function useCamera() {
+  const [camera, setCamera] = useState<'ask' | 'on' | 'off'>('ask')
+  const [stream, setStream] = useState<MediaStream | null>(null)
+  useEffect(() => {
+    let live: MediaStream | null = null, gone = false
+    if (!navigator.mediaDevices?.getUserMedia) { setCamera('off'); return }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then((st) => { if (gone) { st.getTracks().forEach((t) => t.stop()); return } live = st; setStream(st); setCamera('on') })
+      .catch(() => { if (!gone) setCamera('off') })
+    return () => { gone = true; live?.getTracks().forEach((t) => t.stop()) } // turn the camera light off when leaving
+  }, [])
+  return { camera, stream }
+}
+
 // Camera viewfinder (Figma "Scan Area" 1904:24313): live camera feed, instructions, scan frame with a sweeping line, torch toggle.
 export function ScanArea({ children, active = true, status, stream }: { children: ReactNode; active?: boolean; status?: ReactNode; stream?: MediaStream | null }) {
   const [torch, setTorch] = useState(false)
