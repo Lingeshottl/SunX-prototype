@@ -19,6 +19,7 @@ export type Plant = { model: string; inverter: string; datalogger: string; ssid:
   info?: Partial<Record<InfoField, string>>
   // Add Plant onboarding (plan 2026-12-18-add-plant-onboarding §9.1). All optional so older plants keep working.
   type?: PlantType; address?: Address; category?: InverterCategory; loggerType?: LoggerType
+  inverterBrand?: string; inverterKva?: number // another brand's inverter, typed in: it has no Luminous data logger, so no live data
   batteries?: BatteryInfo[]; solars?: SolarInfo[] // one entry per battery bank / panel set (flow v2)
   batteryInfo?: BatteryInfo; solar?: SolarInfo // flow v1 single entries: read through batteriesOf / solarsOf
   sections?: Partial<Record<Section, SectionState>>

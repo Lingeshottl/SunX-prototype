@@ -1,4 +1,4 @@
-import type { PlantSetup } from './onboarding'
+import { nextStep, type PlantSetup } from './onboarding'
 
 // The unfinished Add Plant setup, kept on the device until it is finished or discarded (plan Phase 6, Q-10). One at a time.
 // Keyed to the user's phone or email: the rest of the prototype session is memory-only, so the account itself doesn't survive a reload.
@@ -25,5 +25,5 @@ export const draftOwner = (u: { phone: string; email: string }) => u.phone || u.
 
 export const clearDraft = (store: Store = localStorage) => store.removeItem(KEY)
 
-/** Where a resumed setup continues: Plant Details until they're filled, then the device list (flow v2). */
-export const resumeRoute = (d: Draft) => (d.name ? '/add/devices' : '/add/plant')
+/** Where a resumed setup continues: Plant Details until they're filled, then the next unfinished step. */
+export const resumeRoute = (d: Draft) => (d.name ? nextStep(d) : '/add/plant')

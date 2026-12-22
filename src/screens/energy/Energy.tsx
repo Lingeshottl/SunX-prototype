@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { MaximizeIcon } from '@solar-icons/react/linear'
-import { PlantHeader } from '../../components/PlantSheet'
+import { NoLiveData, PlantHeader } from '../../components/PlantSheet'
+import { hasLiveData } from '../../lib/onboarding'
 import { Button } from '../../components/Button'
 import { SegmentedControl, SplitButton } from '../../components/Controls'
 import { BottomNav } from '../../components/BottomNav'
@@ -45,6 +46,14 @@ export function Energy() {
   const active = sel?.range === range.label ? sel.i : null // a new period/date drops the selection in the same render
   const setActive = useCallback((i: number | null) => setSel(i === null ? null : { range: range.label, i }), [range.label])
   if (!user) return <Navigate to="/sign-in" replace />
+
+  if (!hasLiveData(plant)) return (
+    <div className="screen energy">
+      <PlantHeader />
+      <div className="screen__body energy__body"><NoLiveData own={own} /></div>
+      <BottomNav />
+    </div>
+  )
 
   const t = data.totals
   const b = breakdown(t)

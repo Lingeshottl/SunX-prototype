@@ -52,7 +52,7 @@ import { ReportIssue } from './screens/service/ReportIssue'
 import { Scan } from './screens/addplant/Scan'
 import { PlantDetails } from './screens/addplant/PlantDetails'
 import { PlantAddress, PlantMap } from './screens/addplant/Location'
-import { DeviceDetails, DevicesStep } from './screens/addplant/DevicesStep'
+import { InverterForm } from './screens/addplant/InverterForm'
 import { Battery } from './screens/addplant/Battery'
 import { Solar } from './screens/addplant/Solar'
 import { WifiList, WifiOther, WifiPassword, WifiScan } from './screens/addplant/Wifi'
@@ -111,8 +111,7 @@ export function App() {
                 <Route path="/add/plant/address" element={<PlantAddress />} />
                 <Route path="/add/battery" element={<Battery />} />
                 <Route path="/add/solar" element={<Solar />} />
-                <Route path="/add/devices" element={<DevicesStep />} />
-                <Route path="/add/devices/:key" element={<DeviceDetails />} />
+                <Route path="/add/inverter-details" element={<InverterForm />} />
                 <Route path="/add/wifi" element={<WifiList />} />
                 <Route path="/add/wifi/password" element={<WifiPassword />} />
                 <Route path="/add/wifi/other" element={<WifiOther />} />

@@ -4,7 +4,7 @@ import { Dialog, useToast } from '../../components/Overlay'
 import { Button } from '../../components/Button'
 import { saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { canCreate, plantFrom, type PlantSetup } from '../../lib/onboarding'
+import { batteriesOf, canCreate, nextStep, plantFrom, supportsBattery, type PlantSetup } from '../../lib/onboarding'
 import { clearDraft, draftOwner, saveDraft } from '../../lib/draft'
 
 const historyIdx = () => (window.history.state?.idx as number | undefined) ?? 0
@@ -18,8 +18,8 @@ export function useKeep() {
   }
 }
 
-/** A device screen is done: store the draft and return to the device list. While adding to an existing plant (`edit`),
- *  the plant is saved at once instead. */
+/** A device screen is done: store the draft and go to the next step. While adding to an existing plant (`edit`),
+ *  the plant is saved at once and the page it was added from comes back. */
 export function useDeviceDone() {
   const s = useSession()
   const nav = useNavigate()
@@ -30,12 +30,31 @@ export function useDeviceDone() {
       const u = s.user!, i = next.edit, old = u.plants![i]!
       s.update({ setup: next, ...saveUser(s, { ...u, plants: u.plants!.map((p, j) => (j === i ? { ...old, ...plantFrom(next) } : p)) }) })
       if (message) toast({ tone: 'success', message })
-    } else keep(next)
-    nav((next.listIdx ?? historyIdx() - 1) - historyIdx())
+      nav((next.listIdx ?? historyIdx() - 1) - historyIdx())
+    } else { keep(next); nav(nextStep(next)) }
   }
 }
 
-/** Continue on the device list: create the plant and pop every setup screen off the history. */
+/** An inverter was confirmed or typed in. One that takes no battery is checked with the customer first if a battery is already added
+ *  (it may be on a separate backup system). A Luminous inverter's data logger is scanned next. */
+export function useInverterDone() {
+  const keep = useKeep()
+  const nav = useNavigate()
+  const done = useDeviceDone()
+  const [clash, setClash] = useState<PlantSetup | null>(null)
+  const go = (next: PlantSetup) => { if (!next.inverterBrand) { keep(next); nav('/add/datalogger') } else done(next, 'Inverter added') }
+  const add = (next: PlantSetup) => (!supportsBattery(next.category) && batteriesOf(next).length ? setClash(next) : go(next))
+  const dialog = (
+    <Dialog open={!!clash} onClose={() => setClash(null)} center title="This Inverter Doesn’t Support a Battery"
+      actions={<><Button block size={40} onClick={() => setClash(null)}>Change Inverter</Button>
+        <Button block size={40} variant="tertiary" onClick={() => { const next = clash!; haptic('tap'); setClash(null); go(next) }}>Keep Both</Button></>}>
+      <p>You’ve already added a battery. Keep both if the battery is on a separate backup system.</p>
+    </Dialog>
+  )
+  return { add, dialog }
+}
+
+/** Continue or Skip on Solar: create the plant and pop every setup screen off the history. */
 export function useCreatePlant() {
   const s = useSession()
   const nav = useNavigate()

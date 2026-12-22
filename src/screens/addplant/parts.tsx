@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AddCircleIcon, CloseIcon, DocumentTextIcon, QrCodeIcon, TrashBinMinimalisticIcon } from '@solar-icons/react/linear'
-import { CameraIcon } from '@solar-icons/react/bold'
 import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button, IconButton } from '../../components/Button'
 import { BottomSheet, useToast } from '../../components/Overlay'
-import { ScanArea, useCamera } from './ScanArea'
+import { ScanArea, ScanControls, useCamera } from './ScanArea'
 import { haptic } from '../../lib/haptics'
 import { useSession } from '../../app/session'
 import { cleanSerial } from '../../lib/plant'
@@ -15,7 +14,7 @@ import '../onboarding/onboarding.css'
 import './addplant.css'
 import '../service/service.css'
 
-const STEPS = ['plant', 'devices'] as const // flow v2: Plant Details, then the device list and its screens
+const STEPS = ['plant', 'devices', 'solar'] as const // flow v3: Plant Details, inverter and battery, solar panels
 
 /** Thin progress bar under the header on each Add Plant step. Hidden when adding a device to an existing plant. */
 export function SetupProgress({ step }: { step: (typeof STEPS)[number] }) {
@@ -29,8 +28,8 @@ export function SetupProgress({ step }: { step: (typeof STEPS)[number] }) {
 type Check = (serial: string, list: string[]) => string | undefined
 
 /** Optional serial numbers for a battery bank or a solar array: scan one, or type one or several separated by commas. */
-export function SerialList({ title, sheetTitle, hint, serials, onChange, check, onAdded, error, demo }: {
-  title: string; sheetTitle: string; hint: string; serials: string[]; onChange: (list: string[]) => void
+export function SerialList({ title, device, hint, serials, onChange, check, onAdded, error, demo }: {
+  title: string; device: 'Battery' | 'Solar Panel'; hint: string; serials: string[]; onChange: (list: string[]) => void
   check: Check; onAdded?: (added: string[]) => void; error?: string
   demo: () => string // what the simulated QR scan "reads"
 }) {
@@ -66,8 +65,8 @@ export function SerialList({ title, sheetTitle, hint, serials, onChange, check, 
     </MenuList>
     {error && <p className="terms__error t-12-regular" role="alert" tabIndex={-1}>{error}</p>}
 
-    {sheet === 'scan' && <SerialScanner title={sheetTitle.replace(/^Add/, 'Scan')} hint={hint} demo={demo} onScan={scanned} onClose={() => setSheet(null)} />}
-    <BottomSheet open={sheet === 'one'} onClose={() => setSheet(null)} title={sheetTitle} footer={<Button block onClick={add}>Add</Button>}>
+    {sheet === 'scan' && <SerialScanner device={device} onType={open} demo={demo} onScan={scanned} onClose={() => setSheet(null)} />}
+    <BottomSheet open={sheet === 'one'} onClose={() => setSheet(null)} title={`Enter ${device} Serial Number`} footer={<Button block onClick={add}>Add</Button>}>
       <form className="onb__form" onSubmit={(e) => { e.preventDefault(); add() }} noValidate>
         <p className="t-14-regular text-secondary">{hint} Add several at once by separating them with commas.</p>
         <Input aria-label="Serial Numbers" placeholder="e.g. SN0001, SN0002" autoCapitalize="characters" autoComplete="off" spellCheck={false}
@@ -129,33 +128,32 @@ export function Attachments({ bill, photos, onBill, onPhotos, photosTitle }: {
 }
 
 const SCAN_MS = 900 // simulated decode time after capture
-/** A made-up Luminous serial (prefix + random characters) for the simulated scan: LMB + 10 for a battery, LMP + 13 for a panel. */
-export const demoSerial = (prefix: 'LMB' | 'LMP') => () =>
-  prefix + Array.from({ length: prefix === 'LMB' ? 10 : 13 }, () => '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 34)]).join('')
+/** A made-up Luminous serial (prefix + random characters) for the simulated scan: LMB + 10 for a battery, LMP + 13 for a panel, 12A + 11 for a hybrid inverter,
+ *  SXDL + 16 for a Wi-Fi data logger. */
+export const demoSerial = (prefix: 'LMB' | 'LMP' | '12A' | 'SXDL') => () =>
+  prefix + Array.from({ length: { LMB: 10, LMP: 13, '12A': 11, SXDL: 16 }[prefix] }, () => '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 34)]).join('')
 
 /** Full-screen QR scanner for one serial on the Battery and Solar forms. shortcut: capture "reads" `demo()` (no QR decoding);
  *  add a decoder library to read real codes. */
-function SerialScanner({ title, hint, demo, onScan, onClose }: { title: string; hint: string; demo: () => string; onScan: (serial: string) => void; onClose: () => void }) {
+function SerialScanner({ device, demo, onScan, onType, onClose }: { device: 'Battery' | 'Solar Panel'; demo: () => string; onScan: (serial: string) => void; onType: () => void; onClose: () => void }) {
   const { camera, stream } = useCamera()
   const [busy, setBusy] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.dialog')) onClose() }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [onClose])
-  const capture = () => { haptic('tap'); setBusy(true); timer.current = window.setTimeout(() => { setBusy(false); onScan(demo()) }, SCAN_MS) }
+  const capture = () => { setBusy(true); timer.current = window.setTimeout(() => { setBusy(false); onScan(demo()) }, SCAN_MS) }
   const root = document.getElementById('overlay-root')
   return root && createPortal(
-    <div className="screen scan serial-scan" role="dialog" aria-modal="true" aria-label={title}>
-      <Header center title={title} onBack={onClose} />
+    <div className="screen scan serial-scan" role="dialog" aria-modal="true" aria-label="Scan Serial Number">
+      <Header center title="Scan Serial Number" onClose={onClose} /> {/* closes back to the form: not a setup step, so no Back or progress bar */}
       <ScanArea stream={stream} active={camera === 'on' && !busy}
-        status={camera === 'off' ? 'Camera access is off. Allow it in your browser settings, or add the serial number manually.' : busy ? 'Reading QR code…' : undefined}>
-        {hint}
+        status={camera === 'off' ? 'Camera access is off. Allow it in your browser settings, or enter the serial number manually.' : busy ? 'Reading QR code…' : undefined}>
+        Scan the QR code on the {device.toLowerCase()} (or) enter the serial number manually by selecting input button near capture button
       </ScanArea>
-      <div className="scan__controls">
-        <button type="button" className="scan__capture" aria-label="Capture" disabled={camera !== 'on' || busy} onClick={capture}><span><CameraIcon /></span></button>
-      </div>
+      <ScanControls disabled={camera !== 'on' || busy} onCapture={capture} onType={onType} />
     </div>, root)
 }

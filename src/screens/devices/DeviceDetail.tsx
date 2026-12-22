@@ -7,6 +7,7 @@ import { useSession } from '../../app/session'
 import { SUPPORT, na, type Logger, type Panels } from '../../lib/devices'
 import { DeviceHero } from './DeviceHero'
 import { IMAGE, Section, Skeleton, StateBanners, useDevices } from './Devices'
+import { NoLiveData } from '../../components/PlantSheet'
 import { BatteryBody } from './BatteryBody'
 import { settings } from './DeviceInfo'
 import '../onboarding/onboarding.css'
@@ -34,7 +35,7 @@ export function DeviceDetail() {
   return (
     <div className="screen devices-detail">
       {/* Settings stay a header button (only devices that have them); the device's details are a row at the end of the page. */}
-      <Header center title={d.name} onBack={back} actions={settings(d) ? [{ icon: SettingsIcon, label: 'Settings', onClick: () => info('settings') }] : undefined} />
+      <Header center title={d.name} onBack={back} actions={data.live && settings(d) ? [{ icon: SettingsIcon, label: 'Settings', onClick: () => info('settings') }] : undefined} />
       <div className="screen__body dev__body">
         {d.status === 'Fault' && (
           <Banner tone="error" title={`Your ${d.name.toLowerCase()} has a problem`} action={{ label: `Call support · ${SUPPORT.phone}`, onClick: call }}>{d.reason}</Banner>
@@ -42,8 +43,10 @@ export function DeviceDetail() {
         <StateBanners updated={data.updated} phoneOffline={data.phoneOffline} plantOffline={data.state === 'offline'} />
 
         {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : <>
-          <DeviceHero image={IMAGE[d.kind]} charge={d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} />
+          <DeviceHero image={IMAGE[d.kind]} charge={data.live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} />
 
+          {!data.live && <NoLiveData own={data.own} />}
+          {data.live && <>
           {d.kind === 'inverter' && <InverterPower dc={d.dcKw} ac={d.powerKw} today={d.efficiencyToday} />}
           {(d.kind === 'inverter' || d.kind === 'panels') && <>
             {/* Same pair of cards as the battery page: power now, energy today. */}
@@ -59,9 +62,10 @@ export function DeviceDetail() {
           {d.kind === 'panels' && <PanelsBody d={d} />}
           {d.kind === 'battery' && <BatteryBody d={d} data={data} />}
           {d.kind === 'logger' && <LoggerBody d={d} />}
+          </>}
 
           <div className="menu-list">
-            {d.kind === 'battery' && <MenuItem icon={HistoryIcon} label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />}
+            {data.live && d.kind === 'battery' && <MenuItem icon={HistoryIcon} label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />}
             <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} />
           </div>
         </>}

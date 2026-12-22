@@ -35,7 +35,7 @@ type Session = {
   prefs: Prefs
   change: { to: Contact; steps: number } | null // pending mobile/email update; steps = screens to pop after OTP
   lumi: { model: ModelId | null; installed: ModelId[]; wifiOnly: boolean; chats: Chat[] /* newest first */ } // LumiAI's on-device models (simulated): model is the one chats use; null = none installed yet, so /ai starts with onboarding
-  setup: Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number } | null // Add plant in progress; startIdx = history index to return to. logger = plant index when Data Logger Settings is adding a network or changing a password; edit = plant index when adding devices to an existing plant; listIdx = the device list's history index
+  setup: Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number } | null // Add plant in progress; startIdx = history index to return to. logger = plant index when Data Logger Settings is adding a network or changing a password; edit = plant index when adding devices to an existing plant; listIdx = the history index of the page they are added from
 }
 
 const initial: Session = { contact: null, otp: { attempts: 0, lockedUntil: null }, draft: null, users: [], user: null,

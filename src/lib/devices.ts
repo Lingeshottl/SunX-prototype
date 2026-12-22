@@ -1,6 +1,6 @@
 // Devices page (spec "Device page"). No backend: `demoDevices` builds plausible readings; `null` always means "the device didn't send it".
 import { DEMO_MODEL, type BatteryInfo, type Plant, type SolarInfo } from './plant'
-import { batteriesOf, solarsOf } from './onboarding'
+import { batteriesOf, hasInverter, hasLiveData, solarsOf } from './onboarding'
 
 export type DeviceKind = 'inverter' | 'panels' | 'battery' | 'logger'
 export const KINDS: DeviceKind[] = ['inverter', 'panels', 'battery', 'logger']
@@ -13,7 +13,7 @@ export const STATUS: Record<string, { tone: Tone; issue?: boolean }> = {
   Generating: { tone: 'success' }, 'Low Sunlight': { tone: 'info' }, 'Not Generating (Night)': { tone: 'neutral' }, 'Check Needed': { tone: 'warning', issue: true },
   Charging: { tone: 'success' }, Discharging: { tone: 'info' }, Idle: { tone: 'neutral' }, Low: { tone: 'warning', issue: true },
   Connected: { tone: 'success' }, 'Weak Signal': { tone: 'warning', issue: true }, 'Not Connected': { tone: 'error', issue: true },
-  Offline: { tone: 'neutral', issue: true },
+  Offline: { tone: 'neutral', issue: true }, 'No Live Data': { tone: 'neutral' }, // no Luminous data logger on the plant
 }
 
 /** "3.2 kW", or "Not available" when the device didn't report it. Never 0 in place of a missing value. */
@@ -111,7 +111,7 @@ export const SUPPORT = { phone: '1800 000 0000', email: 'support@example.com' }
 const at = (now: Date, h: number, m: number, daysAgo = 0) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d }
 
 /** The selected plant's devices, battery only when the plant has one. Times are relative to `now` so the demo reads naturally. */
-export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid' | 'battery' | 'deviceNames' | 'loggerType' | 'sections' | 'batteryInfo' | 'solar' | 'batteries' | 'solars'> | undefined, state: DemoState, now: Date) {
+export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid' | 'battery' | 'deviceNames' | 'loggerType' | 'sections' | 'batteryInfo' | 'solar' | 'batteries' | 'solars'> & Partial<Pick<Plant, 'model' | 'inverterBrand' | 'inverterKva'>> | undefined, state: DemoState, now: Date) {
   const names = plant?.deviceNames ?? {}
   const name = (k: string) => names[k]?.trim() || DEFAULT_NAME[k as DeviceKind]
   const night = state === 'night', offline = state === 'offline', fault = state === 'fault'
@@ -120,10 +120,11 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
   const failed = state === 'section-failed'
   const installedOn = at(now, 11, 0, 214)
 
-  const inverter: Inverter = { kind: 'inverter', id: 'inverter', title: names.inverter?.trim() || DEMO_MODEL, name: name('inverter'), model: DEMO_MODEL, serial: plant?.inverter ?? '12ABCDEF123456',
+  const invModel = plant?.inverterBrand ? `${plant.inverterBrand} ${plant.model ?? ''}`.trim() : DEMO_MODEL
+  const inverter: Inverter = { kind: 'inverter', id: 'inverter', title: names.inverter?.trim() || invModel, name: name('inverter'), model: invModel, serial: plant?.inverter ?? '12ABCDEF123456',
     status: offline ? 'Offline' : fault ? 'Fault' : night ? 'Standby' : 'Working',
     reason: offline ? `Not sending data ${since}` : fault ? `Grid voltage was too high ${since}. The inverter paused to stay safe and will restart on its own when the grid is normal.` : undefined,
-    capacityKva: 5, firmware: null, installedOn, installer: { name: 'SunBright Solar Solutions', phone: '98450 12345' },
+    capacityKva: plant?.inverterKva ?? 5, firmware: null, installedOn, installer: { name: 'SunBright Solar Solutions', phone: '98450 12345' },
     powerKw: fault || night ? 0 : 3.2, toHomeKw: night || fault ? 0 : 0.6, toBatteryKw: plant?.battery && !night && !fault ? 1.1 : 0, toGridKw: night || fault ? 0 : plant?.battery ? 1.5 : 2.6,
     grid: night ? 'Power cut' : 'Grid on', todayKwh: 14.2,
     dcKw: fault || night ? 0 : 3.2 / 0.97,
@@ -167,10 +168,11 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
 
   // Plants from Add Plant list only what was added; older demo plants (no `sections`) keep the full demo set.
   const list: Device[] = plant?.sections
-    ? [...(plant.inverter ? [inverter] : []), ...solarsOf(plant).map((x, i, all) => panelsFor(x, i, all.length)),
+    ? [...(hasInverter(plant) ? [inverter] : []), ...solarsOf(plant).map((x, i, all) => panelsFor(x, i, all.length)),
         ...batteriesOf(plant).map((x, i, all) => batteryFor(x, i, all.length)), ...(plant.datalogger ? [logger] : [])]
     : [inverter, panelsFor(undefined), ...(plant?.battery ? [batteryFor(undefined)] : []), logger]
-  return { list, updated }
+  const live = hasLiveData(plant)
+  return { list: live ? list : list.map((d) => ({ ...d, status: 'No Live Data', reason: undefined }) as Device), updated, live }
 }
 
 /** Issue devices first, the rest in the spec's order. */

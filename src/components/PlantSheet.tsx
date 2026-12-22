@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router'
 import { AddCircleIcon, CheckIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon, WiFiIcon } from '@solar-icons/react/bold'
 import inverterImg from '../assets/device-inverter.png'
-import { Badge } from './Display'
+import { Badge, Banner } from './Display'
 import { Button } from './Button'
 import { BottomSheet } from './Overlay'
 import { saveUser, useSession } from '../app/session'
 import { haptic } from '../lib/haptics'
+import { hasInverter } from '../lib/onboarding'
 import { draftOwner, loadDraft, resumeRoute } from '../lib/draft'
 import '../screens/addplant/addplant.css' // .plant-pick
 import '../screens/profile/profile.css' // .option__check, shared with the Language sheet
@@ -64,6 +65,22 @@ export function useAddDevice() {
     s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own } })
     nav(route)
   }
+}
+
+/** In place of readings on a plant with no Luminous data logger: a battery (or nothing) without an inverter, a skipped data logger, or another brand's inverter. */
+export function NoLiveData({ own }: { own: number }) {
+  const s = useSession()
+  const addDevice = useAddDevice()
+  const p = s.user!.plants![own]!
+  const add = (route: string) => () => { haptic('tap'); addDevice(own, route) }
+  if (p.inverter && !p.inverterBrand) return (
+    <Banner title="Add Your Data Logger to See Live Data" action={{ label: 'Scan Data Logger', onClick: add('/add/datalogger') }}>
+      It sends your inverter’s readings to the app.</Banner>
+  )
+  return hasInverter(p)
+    ? <Banner title="Live Data Isn’t Available">Your {p.inverterBrand} inverter can’t send readings to this app.</Banner>
+    : <Banner title="Add Your Inverter to See Live Data" action={{ label: 'Scan Inverter', onClick: add('/add/inverter') }}>
+        This plant’s readings come from your inverter and its data logger.</Banner>
 }
 
 export function useAddPlant() {

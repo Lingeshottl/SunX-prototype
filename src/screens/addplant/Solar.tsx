@@ -1,20 +1,19 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { AltArrowDownIcon } from '@solar-icons/react/linear'
+import { useRef, useState } from 'react'
+import { Navigate } from 'react-router'
 import { Header, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { OptionSheet } from '../settings/OptionSheet'
+import { Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import type { SolarInfo } from '../../lib/plant'
 import { capacityWarning, luminousPanel, otherSerials, serialListError, solarErrors, solarsOf, wrongKindError, type SolarField } from '../../lib/onboarding'
-import { useDeviceDone } from './finish'
+import { useCreatePlant, useDeviceDone, useLeave } from './finish'
 import { Attachments, SerialList, SetupProgress, demoSerial } from './parts'
 import '../onboarding/onboarding.css'
 import './addplant.css'
 
-const opts = (xs: string[]) => xs.map((x) => ({ id: x, label: x }))
+const opts = (xs: string[]) => xs.map((x) => ({ value: x, label: x }))
 // Q-18 lists (user decision, Phase 5). Tracking: one picker for "tracking system" and its type.
 const PICKERS = {
   tech: { label: 'Technology', options: opts(['Mono PERC', 'TOPCon', 'Bifacial', 'Polycrystalline', 'Thin Film', 'Other']) },
@@ -38,11 +37,12 @@ export function Solar() {
 
 function SolarForm() {
   const s = useSession()
-  const nav = useNavigate()
   const done = useDeviceDone()
+  const create = useCreatePlant()
+  const leave = useLeave()
   const setup = s.setup!, list = solarsOf(setup)
-  // ?i= edits that entry (a device card); without it the form adds a new one.
-  const at = Number(useSearchParams()[0].get('i') ?? NaN), idx = Number.isInteger(at) && list[at] ? at : list.length, p = list[idx]
+  const setupStep = setup.edit === undefined // the last step of Add Plant; on the Devices page the form adds another entry
+  const idx = setupStep ? 0 : list.length, p = list[idx]
   const form = useRef<HTMLFormElement>(null)
   const [v, setV] = useState({ count: p ? String(p.count) : '', capacity: p ? String(p.capacityKwp) : '',
     brand: p?.specs?.brand ?? '', model: p?.specs?.model ?? '', wp: p?.specs?.wp ?? '' })
@@ -52,7 +52,6 @@ function SolarForm() {
   const [serials, setSerials] = useState<string[]>(p?.serials ?? [])
   const [bill, setBill] = useState(p?.bill ?? '')
   const [photos, setPhotos] = useState<string[]>(p?.images ?? [])
-  const [sheet, setSheet] = useState<Picker | null>(null)
   const [errors, setErrors] = useState<Partial<Record<SolarField, string>>>({})
   const clear = (k: SolarField) => setErrors((e) => ({ ...e, [k]: undefined }))
   const set = (k: keyof typeof v, val: string) => { setV((x) => ({ ...x, [k]: val })); if (k === 'count' || k === 'capacity' || k === 'wp') clear(k) }
@@ -75,7 +74,8 @@ function SolarForm() {
       return
     }
     haptic('tap')
-    done({ ...setup, solar: undefined, solars: list.map((x, i) => (i === idx ? info as SolarInfo : x)).concat(p ? [] : [info as SolarInfo]) }, p ? 'Solar panels updated' : 'Solar panels added')
+    const next = { ...setup, solar: undefined, solars: list.map((x, i) => (i === idx ? info as SolarInfo : x)).concat(p ? [] : [info as SolarInfo]) }
+    if (setupStep) create(next); else done(next, 'Solar panels added')
   }
 
   const check = (serial: string, list: string[]) => {
@@ -91,14 +91,15 @@ function SolarForm() {
     clear('serials')
   }
   const picker = (k: Picker) => (
-    <Input label={`${PICKERS[k].label} (Optional)`} placeholder="Choose" readOnly value={pick[k]} trailing={<AltArrowDownIcon />} aria-haspopup="dialog"
-      onClick={() => setSheet(k)} onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSheet(k) } }} />
+    <Select label={`${PICKERS[k].label} (Optional)`} placeholder="Choose" options={PICKERS[k].options} value={pick[k] || null}
+      onChange={(x: string) => setPick((p) => ({ ...p, [k]: x }))} />
   )
 
   return (
     <div className="screen">
-      <Header center title="Solar Panel Details" onBack={() => nav(-1)} />
-      <SetupProgress step="devices" />
+      <Header center title="Solar Panel Details" onBack={leave.back}
+        end={setupStep && <Button variant="tertiary" size={40} onClick={() => { haptic('tap'); create({ ...setup, solar: undefined, solars: [] }) }}>Skip</Button>} />
+      <SetupProgress step="solar" />
       <form ref={form} className="screen__body" id="solar-form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
         <div className="onb__content">
           <div className="onb__form">
@@ -122,7 +123,7 @@ function SolarForm() {
             {picker('arresters')}
             {picker('tracking')}
           </div>
-          <SerialList title="Serial Numbers (Optional)" sheetTitle="Add Panel Serial Number" serials={serials} onChange={setSerials}
+          <SerialList title="Serial Numbers (Optional)" device="Solar Panel" serials={serials} onChange={setSerials}
             hint="Find the serial number on the label on the back of each panel. Luminous panels fill in their specifications." check={check} onAdded={onAdded} error={errors.serials} demo={demoSerial('LMP')} />
           <Attachments bill={bill} photos={photos} onBill={setBill} onPhotos={setPhotos} photosTitle="Panel Photos" />
         </div>
@@ -130,8 +131,7 @@ function SolarForm() {
       <div className="screen__footer">
         <Button type="submit" form="solar-form" block>Continue</Button>
       </div>
-      {sheet && <OptionSheet open onClose={() => setSheet(null)} title={PICKERS[sheet].label} options={PICKERS[sheet].options} value={pick[sheet]}
-        onPick={(x) => { setPick((p) => ({ ...p, [sheet]: x })); setSheet(null) }} />}
+      {leave.dialog}
     </div>
   )
 }

@@ -4,8 +4,9 @@ import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRi
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
 import { Avatar, Banner, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
-import { PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
+import { NoLiveData, PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
 import { partnerView, useSession } from '../../app/session'
+import { hasLiveData } from '../../lib/onboarding'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
@@ -144,6 +145,7 @@ export function Home() {
   const [monthIdx, setMonthIdx] = useState(MONTHS.length - 1)
   const own = s.user?.current?.startsWith('own:') ? Number(s.user.current.slice(4)) : 0 // same plant lookup as Energy
   const battery = !s.user?.current?.startsWith('guest:') && !!s.user?.plants?.[own]?.battery
+  const readings = !!s.user?.current?.startsWith('guest:') || hasLiveData(s.user?.plants?.[own])
   const monthKwh = useMemo(() => Math.round(energyFor(periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
@@ -166,10 +168,12 @@ export function Home() {
         </div>
       </header>
 
-      <div className="home__body">
+      <div className="home__body" data-no-data={!readings || undefined}>
         {unfinished.draft && <Banner title={`Continue Setting Up ${unfinished.draft.name}`} action={{ label: 'Continue', onClick: () => { haptic('tap'); unfinished.resume() } }}>
           Your plant isn't added yet. Pick up where you left off.
         </Banner>}
+        {!readings && <NoLiveData own={own} />}
+        {readings && <>
         <section className="home-card home-gen">
           <div className="home-gen__head">
             <div className="home-card__text">
@@ -236,6 +240,7 @@ export function Home() {
           </div>
           <MonthDial months={MONTHS} value={monthIdx} onChange={setMonthIdx} />
         </section>}
+        </>}
       </div>
       </div>
 

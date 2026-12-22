@@ -579,3 +579,17 @@ Implementation: `Plant.batteries` / `Plant.solars` lists; older plants' single `
 - Removed: `sectionsFor`, `applyCategory`, `nextStep`, `toComplete`, `useCompleteSection`, `hideComplete`, the Home "Complete Your Plant Details" banner, Skip, and "I Don't Have an Inverter".
 - Every device is optional (decisions of 2026-12-21): Continue needs only valid Plant Details. The list has no title and no hint.
 - Side effect: adding a device to an older demo plant (no `sections`) gives it `sections`. Its Devices page then lists only the real entries, and the demo panels drop off.
+
+## Flow v3: as built (2026-12-22)
+
+Replaces the device list of flow v2. Three steps: Plant Details, Scan Inverter or Battery, Solar.
+
+- `/add/devices` is one scanner; `readScan` tells an inverter from a battery. `/add/inverter` and `/add/battery-scan` are the same screen asking for one of them. `nextStep(draft)` decides what comes next, also when a draft is resumed.
+- After a Luminous inverter, its data logger is scanned (`/add/datalogger`), then Wi-Fi setup (not for LTE). Skipping it saves `sections.logger: 'none'`; Home, Energy and Devices then offer Scan Data Logger.
+- An inverter that takes a battery (all but on-grid) leads to the battery scanner, which has Skip. A battery first leads to "Is This Battery Connected to an Inverter?", with Add Only the Battery.
+- Battery first, then an on-grid inverter: a warning offers Change Inverter or Keep Both.
+- The first scanner has no Skip: a plant needs an inverter or a battery. Another brand's QR code shows a popup, and the serial number sheet has "Add It Manually"; both open the battery form or `/add/inverter-details`. Another brand's inverter has `inverterBrand` and `inverterKva`, no data logger and no Wi-Fi step.
+- Solar is unchanged apart from Skip; Continue or Skip creates the plant.
+- A plant with no data logger (`hasLiveData`) shows a message instead of readings on Home, Energy and Devices.
+- The device cards and their details page (`DevicesStep`) are gone. More batteries and panels are added from the + on Devices.
+- Placeholder: battery support is read from the made-up access codes in `classifySerial` until Luminous supplies the real format.

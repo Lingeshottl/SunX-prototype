@@ -86,3 +86,12 @@ test('every battery and solar entry is its own device, numbered when there are s
   expect(bats.map((d) => d.title)).toEqual(['Battery 1', 'Garage Battery'])
   expect(list.filter((d) => d.kind === 'panels')).toEqual([]) // no solar entries
 })
+
+test('a plant without a data logger shows no live status, and another brand\'s inverter its own details', () => {
+  const { list, live } = demoDevices({ ...plant, inverter: '', datalogger: '', inverterBrand: 'Microtek', model: 'E2+', inverterKva: 2,
+    sections: { inverter: 'done', logger: 'none' } }, 'normal', NOW)
+  expect(live).toBe(false)
+  expect(list).toHaveLength(1)
+  expect(list[0]).toMatchObject({ kind: 'inverter', title: 'Microtek E2+', status: 'No Live Data', capacityKva: 2, serial: '' })
+  expect(demoDevices(plant, 'normal', NOW).live).toBe(true)
+})

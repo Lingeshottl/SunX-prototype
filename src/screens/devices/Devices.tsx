@@ -6,9 +6,9 @@ import type { IconType } from '../../components/Button'
 import { HeaderAction, Banner } from '../../components/Display'
 import { Button } from '../../components/Button'
 import { BottomNav } from '../../components/BottomNav'
-import { PlantHeader, useAddDevice, usePlants } from '../../components/PlantSheet'
+import { NoLiveData, PlantHeader, useAddDevice, usePlants } from '../../components/PlantSheet'
 import { AddMenu } from '../addplant/AddMenu'
-import { ROUTE, atLimit } from '../addplant/DevicesStep'
+import { hasInverter } from '../../lib/onboarding'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { STATUS, clock, demoDevices, sortDevices, type DemoState, type DeviceKind } from '../../lib/devices'
@@ -85,11 +85,13 @@ export function Devices() {
   return (
     <div className="screen dev-list">
       <PlantHeader actions={owner && <>
-        <AddMenu header added={atLimit(owner)} onPick={(k) => addDevice(d.own, ROUTE[k])} />
+        <AddMenu hasInverter={hasInverter(owner)} onPick={(to) => addDevice(d.own, to)} />
         <HeaderAction filled icon={SettingsIcon} label="Plant Settings" onClick={() => nav('/devices/settings')} />
       </>} />
       <div className="screen__body dev__body">
         <StateBanners updated={d.updated} phoneOffline={d.phoneOffline} plantOffline={plantOffline} />
+
+        {!d.live && !d.loading && <NoLiveData own={d.own} />}
 
         <div className="dev-grid">
           {d.loading ? <Skeleton heights={[248, 248, 248, 248]} /> : devices.map((x) => {

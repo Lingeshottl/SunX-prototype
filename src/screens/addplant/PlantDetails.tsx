@@ -1,10 +1,10 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { AltArrowDownIcon, GpsIcon, MapPointIcon, PenIcon } from '@solar-icons/react/linear'
+import { GpsIcon, MapPointIcon, PenIcon } from '@solar-icons/react/linear'
 import { Header, MenuItem } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button, IconButton } from '../../components/Button'
-import { OptionSheet } from '../settings/OptionSheet'
+import { Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { plantDetailsErrors, type PlantField } from '../../lib/onboarding'
@@ -14,8 +14,8 @@ import { SetupProgress } from './parts'
 import { currentPosition } from './Location'
 import '../onboarding/onboarding.css'
 
-const TYPES: { id: PlantType; label: string }[] = [
-  { id: 'residential', label: 'Residential' }, { id: 'commercial', label: 'Commercial' }, { id: 'industrial', label: 'Industrial' },
+const TYPES: { value: PlantType; label: string }[] = [
+  { value: 'residential', label: 'Residential' }, { value: 'commercial', label: 'Commercial' }, { value: 'industrial', label: 'Industrial' },
 ]
 
 // Add Plant, step 1 (plan 2026-12-18-add-plant-onboarding, Phase 2). Every field is required; the name must be new for this user.
@@ -35,7 +35,6 @@ function PlantForm() {
   const [name, setName] = useState(setup.name ?? '')
   const [type, setType] = useState<PlantType | undefined>(setup.type)
   const [locating, setLocating] = useState(false)
-  const [picking, setPicking] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<PlantField, string>>>({})
   const keep = useKeep()
   const leave = useLeave(!!name.trim() || !!type || !!a)
@@ -66,7 +65,6 @@ function PlantForm() {
     keep({ ...setup, name: name.trim(), type })
     nav('/add/devices')
   }
-  const sheetKey = (open: () => void) => (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }
 
   return (
     <div className="screen">
@@ -76,8 +74,8 @@ function PlantForm() {
         <div className="onb__content">
           <div className="onb__form">
             <Input label="Plant Name" placeholder="e.g. Arjun Home" autoComplete="off" maxLength={40} value={name} error={errors.name} onChange={(e) => { setName(e.target.value); clear('name') }} />
-            <Input label="Plant Type" placeholder="Choose Plant Type" readOnly value={TYPES.find((t) => t.id === type)?.label ?? ''} error={errors.type}
-              trailing={<AltArrowDownIcon />} aria-haspopup="dialog" onClick={() => setPicking(true)} onKeyDown={sheetKey(() => setPicking(true))} />
+            <Select label="Plant Type" placeholder="Choose Plant Type" options={TYPES} value={type ?? null} error={errors.type}
+              onChange={(t: PlantType) => { setType(t); clear('type') }} />
             <div className="field" data-error={!!errors.location || undefined}>
               <span className="field__label t-14-semibold">Location</span>
               <div className="menu-list">
@@ -97,8 +95,6 @@ function PlantForm() {
       <div className="screen__footer">
         <Button type="submit" form="plant-form" block>Continue</Button>
       </div>
-      <OptionSheet open={picking} onClose={() => setPicking(false)} title="Plant Type" options={TYPES} value={type ?? ('' as PlantType)}
-        onPick={(t) => { setType(t); clear('type'); setPicking(false) }} />
       {leave.dialog}
     </div>
   )

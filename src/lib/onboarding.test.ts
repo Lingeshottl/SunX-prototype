@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { batteriesOf, batteryErrors, canCreate, fileError, luminousBattery, inverterCategoryOf, loggerTypeOf, otherSerials, plantDetailsErrors, plantFrom, classifySerial, serialListError, solarErrors, solarsOf, solarTotals, capacityWarning, luminousPanel, addSerials, wrongKindError } from './onboarding'
+import { loggerTypeOf, hasInverter, hasLiveData, inverterErrors, nextStep, readScan, supportsBattery, batteriesOf, batteryErrors, canCreate, fileError, luminousBattery, inverterCategoryOf, otherSerials, plantDetailsErrors, plantFrom, classifySerial, serialListError, solarErrors, solarsOf, solarTotals, capacityWarning, luminousPanel, addSerials, wrongKindError } from './onboarding'
 import { DEMO_SERIAL, type BatteryInfo, type SolarInfo } from './plant'
 
 const BAT: BatteryInfo = { brand: 'Luminous', type: 'Lithium', count: 2, capacity: 150, serials: [], images: [] }
@@ -149,13 +149,6 @@ test('inverterCategoryOf: the category, or null when the code is not recognised'
   expect(inverterCategoryOf('34GHIJKL789012')).toBeNull() // accepted on the inverter step, category unknown
 })
 
-test('loggerTypeOf: Wi-Fi or LTE from the prefix; unknown counts as Wi-Fi', () => {
-  expect(loggerTypeOf('SXDL2026A1B2C3D4E5F6')).toBe('wifi')
-  expect(loggerTypeOf('sxlt2026a1b2c3d4e5f6')).toBe('lte')
-  expect(loggerTypeOf('ABCD2026A1B2C3D4E5F6')).toBe('wifi')
-})
-
-
 const LOGGER = { datalogger: 'SXDL2026A1B2C3D4E5F6', loggerType: 'wifi' as const, ssid: 'Home', sections: { logger: 'done' as const } }
 
 test('canCreate: valid plant details are enough; every device is optional', () => {
@@ -194,4 +187,59 @@ test('otherSerials: every serial on the plant except the entry being edited', ()
   const s = { startIdx: 0, inverter: 'INV', datalogger: 'LOG', batteries: [{ ...BAT, serials: ['B1'] }, { ...BAT, serials: ['B2'] }], solars: [{ ...SOL, serials: ['P1'] }] }
   expect(otherSerials(s, 'battery', 0)).toEqual(['INV', 'LOG', 'B2', 'P1'])
   expect(otherSerials(s, 'solar', 1)).toEqual(['INV', 'LOG', 'B1', 'B2', 'P1']) // a new solar entry
+})
+
+const D = { startIdx: 0, ...DETAILS }
+const INV = { inverter: '12ABCDEF123456', category: 'hybrid' as const }
+
+test('nextStep: scan, data logger and Wi-Fi for a Luminous inverter, then whichever of battery and inverter is missing, then solar', () => {
+  expect(nextStep(D)).toBe('/add/devices')
+  expect(nextStep({ ...D, ...INV })).toBe('/add/datalogger')
+  expect(nextStep({ ...D, ...INV, datalogger: 'SXDL2026A1B2C3D4E5F6', loggerType: 'wifi' })).toBe('/add/wifi')
+  expect(nextStep({ ...D, ...INV, datalogger: 'SXLT2026A1B2C3D4E5F6', loggerType: 'lte' })).toBe('/add/battery-scan') // mobile network: no Wi-Fi
+  expect(nextStep({ ...D, ...INV, sections: { logger: 'none' } })).toBe('/add/battery-scan') // data logger skipped: not asked again
+  expect(nextStep({ ...D, ...INV, ...LOGGER })).toBe('/add/battery-scan')
+  expect(nextStep({ ...D, ...INV, ...LOGGER, category: 'on-grid' })).toBe('/add/solar') // takes no battery
+  expect(nextStep({ ...D, ...INV, ...LOGGER, batteries: [BAT] })).toBe('/add/solar')
+  expect(nextStep({ ...D, batteries: [BAT] })).toBe('/add/inverter') // battery scanned first
+  expect(nextStep({ ...D, inverterBrand: 'Microtek', inverter: '' })).toBe('/add/battery-scan') // another brand: no Luminous logger, no Wi-Fi
+})
+
+test('supportsBattery: every type but on-grid; an unknown type is asked', () => {
+  expect((['hybrid', 'off-grid', 'non-solar', undefined] as const).map(supportsBattery)).toEqual([true, true, true, true])
+  expect(supportsBattery('on-grid')).toBe(false)
+})
+
+test('readScan: one scanner takes an inverter or a battery and explains anything else', () => {
+  expect(readScan(' 12abcdef 123456', 'devices')).toEqual({ kind: 'inverter' })
+  expect(readScan('LMB1234567890', 'devices')).toEqual({ kind: 'battery' })
+  expect(readScan('EX12345', 'devices')).toEqual({ kind: null }) // another brand, or a typo
+  expect(readScan('', 'devices').error).toMatch(/enter/i)
+  expect(readScan(DEMO_SERIAL.datalogger, 'devices').error).toMatch(/Scan your inverter first/)
+  expect(readScan('LMP1234567890123', 'devices').error).toMatch(/solar panel/)
+  expect(readScan(DEMO_SERIAL.datalogger, 'datalogger')).toEqual({ kind: 'datalogger' })
+  expect(readScan('12ABCDEF123456', 'datalogger').error).toMatch(/looks like an inverter/)
+  expect(readScan('LMB1234567890', 'inverter').error).toMatch(/looks like a battery/)
+  expect(readScan('12ABCDEF123456', 'battery-scan').error).toMatch(/looks like an inverter/)
+})
+
+test('inverterErrors: the serial is optional, the rest is required', () => {
+  const ok = { brand: 'Microtek', model: 'E2+', type: 'Off-Grid', kva: 2, serial: '' }
+  expect(inverterErrors(ok, [])).toEqual({})
+  expect(Object.keys(inverterErrors({ brand: '', model: ' ', type: '', kva: undefined, serial: '' }, []))).toEqual(['brand', 'model', 'type', 'kva'])
+  expect(inverterErrors({ ...ok, serial: 'ab 1' }, ['AB1']).serial).toMatch(/already added/)
+})
+
+test('loggerTypeOf: Wi-Fi or LTE from the prefix; unknown counts as Wi-Fi', () => {
+  expect(['SXDL2026A1B2C3D4E5F6', 'sxlt2026a1b2c3d4e5f6', 'ABCD2026A1B2C3D4E5F6'].map(loggerTypeOf)).toEqual(['wifi', 'lte', 'wifi'])
+})
+
+test('live data needs a data logger; older plants have one', () => {
+  const p = plantFrom({ ...D, batteries: [BAT] })
+  expect([hasInverter(p), hasLiveData(p)]).toEqual([false, false])
+  const other = plantFrom({ ...D, inverterBrand: 'Microtek', model: 'E2+' })
+  expect([hasInverter(other), hasLiveData(other), other.sections?.inverter]).toEqual([true, false, 'done'])
+  expect(hasLiveData(plantFrom({ ...D, ...INV, ...LOGGER }))).toBe(true)
+  expect(hasLiveData({})).toBe(true)
+  expect(hasLiveData(undefined)).toBe(true)
 })

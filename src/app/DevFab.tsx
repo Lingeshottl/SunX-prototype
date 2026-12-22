@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { SunIcon, MoonIcon, SmartphoneIcon, CodeIcon, CloseIcon } from '@solar-icons/react/linear'
+import { SunIcon, MoonIcon, SmartphoneIcon, CodeIcon, CloseIcon, MagicWandIcon } from '@solar-icons/react/linear'
 import { useTheme, type ThemePref } from './theme'
 import { haptic } from '../lib/haptics'
 import { saveUser, useSession, type User } from './session'
 import { INVITE_DAYS } from '../lib/family'
 import { setDevHour, useDevHour } from '../lib/daylight'
 import { CONDITION_LABEL, setDevWeather, useDevWeather, type Condition } from '../lib/weather'
+import { fillForm } from './fillForm'
 import './dev-fab.css'
 
 const THEMES: { id: ThemePref; label: string; Icon: typeof SunIcon }[] = [
@@ -21,6 +22,13 @@ export function DevFab() {
   const family = (session.user?.plants ?? []).flatMap((p) => p.family ?? [])
   const pending = family.filter((m) => !m.accepted)
   const demo = (patch: Partial<User>) => { session.update(saveUser(session, { ...session.user!, ...patch })); setOpen(false) }
+  const fill = async () => {
+    haptic(); setOpen(false)
+    await fillForm()
+    // Plant Details' location is set on the map screens, not in a field, so it goes straight onto the draft.
+    if (location.hash === '#/add/plant' && session.setup && !session.setup.address)
+      session.update({ setup: { ...session.setup, address: { house: '12', line: '4th Cross, Indiranagar', city: 'Bengaluru', state: 'Karnataka', pin: '560038', lat: 12.9784, lng: 77.6408 } } })
+  }
   const { pref, setPref } = useTheme()
   const skyHour = useDevHour()
   const weather = useDevWeather()
@@ -81,6 +89,7 @@ export function DevFab() {
           </div>
         </>}
       </div>
+      <button className="dev-fab__btn" aria-label="Fill Form" title="Fill Form" onClick={fill}><MagicWandIcon size={24} /></button>
       <button className="dev-fab__btn" aria-label={open ? 'Close Dev Tools' : 'Open Dev Tools'} aria-expanded={open}
         onClick={() => { setOpen(o => !o); haptic() }}>
         {open ? <CloseIcon size={24} /> : <CodeIcon size={24} />}

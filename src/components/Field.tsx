@@ -1,4 +1,4 @@
-import { useEffect, useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, type InputHTMLAttributes, type MouseEventHandler, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { useAnimate, useReducedMotion } from 'motion/react'
 import type { IconType } from './Button'
 
@@ -11,13 +11,14 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'prefix'>
   trailing?: ReactNode // icon or small action (e.g. clear, show password)
 }
 
-export function Input({ label, helper, error, size = 48, leadingIcon: L, prefix, trailing, id, disabled, className = '', ...rest }: InputProps) {
+export function Input({ label, helper, error, size = 48, leadingIcon: L, prefix, trailing, id, disabled, className = '', onClick, ...rest }: InputProps) {
   const auto = useId(), fid = id ?? auto
   const note = error || helper
   return (
     <div className={`field ${className}`} data-error={!!error || undefined} data-disabled={disabled || undefined}>
       {label && <label htmlFor={fid} className="field__label t-14-semibold">{label}</label>}
-      <div className={`field__box field__box--${size}`}>
+      {/* on the box, not the input, so tapping the icon of a field that opens a picker works too */}
+      <div className={`field__box field__box--${size}`} onClick={onClick as MouseEventHandler | undefined}>
         {L && <L />}
         {prefix}
         <input id={fid} disabled={disabled} aria-invalid={!!error || undefined} aria-describedby={note ? `${fid}-note` : undefined}

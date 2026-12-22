@@ -10,7 +10,7 @@ import { saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { MAX_NETWORKS, WIFI_MIN, addNetwork, forgetNetwork, savedNetworks } from '../../lib/plant'
 import { ScanArea } from './ScanArea'
-import { useDeviceDone } from './finish'
+import { useDeviceDone, useLeave } from './finish'
 import { SetupProgress } from './parts'
 import '../onboarding/onboarding.css'
 import './addplant.css'
@@ -49,6 +49,7 @@ export function WifiList() {
   const nav = useNavigate()
   const { s, logger, saved, full, redirect } = useSetup()
   const toast = useToast()
+  const leave = useLeave() // a resumed setup can start here
   const [refreshing, setRefreshing] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -65,7 +66,7 @@ export function WifiList() {
   const refresh = () => { setRefreshing(true); timer.current = window.setTimeout(() => setRefreshing(false), SIMULATED_MS.refresh) }
   return (
     <div className="screen">
-      <Header onBack={() => nav(-1)} actions={[{ icon: RefreshIcon, label: 'Refresh Networks', filled: false, onClick: refresh }]} />
+      <Header onBack={leave.back} actions={[{ icon: RefreshIcon, label: 'Refresh Networks', filled: false, onClick: refresh }]} />
       {!logger && <SetupProgress step="devices" />}
       <div className="screen__body wifi">
         <Intro title="Wi-Fi Setup">Choose the Wi-Fi network your datalogger should use. Only 2.4 GHz networks or above can be used for this setup.</Intro>
@@ -88,11 +89,12 @@ export function WifiList() {
           </button>
         </div>
       </div>
+      {leave.dialog}
     </div>
   )
 }
 
-// Wi-Fi password (Figma 1904:24259). In Add Plant, connecting finishes the data logger and returns to the device list.
+// Wi-Fi password (Figma 1904:24259). In Add Plant, connecting finishes the data logger and goes to the next step.
 export function WifiPassword() {
   const nav = useNavigate()
   const toast = useToast()

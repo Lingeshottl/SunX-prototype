@@ -22,7 +22,7 @@ export function PlantSettings() {
         <MenuList>
           <MenuItem icon={InfoCircleIcon} label="General Information" onClick={() => nav('/devices/general')} />
           <MenuItem icon={BillListIcon} label="Tariff" onClick={() => nav('/devices/tariff')} />
-          {d.plant.loggerType !== 'lte' && <MenuItem icon={WiFiRouterIcon} label="Wi-Fi Configuration" onClick={wifi} />} {/* LTE loggers use the mobile network */}
+          {d.live && d.plant.loggerType !== 'lte' && <MenuItem icon={WiFiRouterIcon} label="Wi-Fi Configuration" onClick={wifi} />} {/* LTE loggers use the mobile network */}
           {/* hidden: SX-066 Plant Files <MenuItem icon={FolderIcon} label="Plant Files" onClick={() => nav('/devices/files')} /> */}
           <MenuItem icon={UsersGroupRoundedIcon} label="Plant Access" onClick={() => nav(`/family?plant=${d.own}`)} />
         </MenuList>

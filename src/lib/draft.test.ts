@@ -24,8 +24,9 @@ test('clearDraft removes it; a broken entry reads as no draft', () => {
   expect(loadDraft('a@b.com', s)).toBeNull()
 })
 
-test('resumeRoute: Plant Details until they are filled, then the device list', () => {
+test('resumeRoute: Plant Details until they are filled, then the next unfinished step', () => {
   expect(resumeRoute({ type: 'residential' })).toBe('/add/plant')
   expect(resumeRoute({ ...details })).toBe('/add/devices')
-  expect(resumeRoute({ ...details, datalogger: 'SXDL2026A1B2C3D4E5F6', loggerType: 'wifi' })).toBe('/add/devices') // the list shows Wi-Fi as not set up
+  expect(resumeRoute({ ...details, datalogger: 'SXDL2026A1B2C3D4E5F6', loggerType: 'wifi', inverter: '12ABCDEF123456' })).toBe('/add/wifi')
+  expect(resumeRoute({ ...details, inverter: '12ABCDEF123456' })).toBe('/add/datalogger')
 })

@@ -2,7 +2,7 @@
 import { cleanSerial, type Address, type BatteryInfo, type InverterCategory, type LoggerType, type Plant, type PlantType, type SolarInfo } from './plant'
 
 /** The add-plant draft. Same shape as `Session.setup`, plus `edit` (a plant index: adding devices to an existing plant) and
- *  `listIdx` (the history index of the device list, where device screens return). */
+ *  `listIdx` (the history index of the page they are added from, where device screens return). */
 export type PlantSetup = Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number }
 
 /** Battery banks and panel sets. Plants from flow v1 kept one of each in `batteryInfo` / `solar`. */
@@ -17,6 +17,24 @@ export const solarTotals = (p: Pick<Plant, 'solars' | 'solar'>) => solarsOf(p).r
  *  (`sections.logger` done; `ssid` alone is only the network picked before the password). */
 export const loggerReady = (s: Partial<Plant>) => !!s.datalogger && (s.loggerType === 'lte' || s.sections?.logger === 'done')
 
+/** Any inverter: a Luminous one has its serial, another brand's its brand (its serial is optional). */
+export const hasInverter = (s: Partial<Plant>) => !!s.inverter || !!s.inverterBrand
+
+/** Readings come through the data logger on a Luminous inverter. Plants from before Add Plant (no `sections`) all have one. */
+export const hasLiveData = (p: Partial<Plant> | undefined) => !p?.sections || !!p.datalogger
+
+/** Only on-grid inverters take no battery. An unknown type counts as taking one, so the customer is asked. */
+export const supportsBattery = (c: InverterCategory | undefined) => c !== 'on-grid'
+
+/** Where setup goes next, from what the draft already has (flow v3). A skipped data logger is `sections.logger: 'none'`; Skip on the
+ *  other scanners goes to Solar itself. */
+export function nextStep(s: Partial<Plant>) {
+  const battery = batteriesOf(s).length > 0
+  if (!hasInverter(s) && !battery) return '/add/devices'
+  if (s.inverter && !s.inverterBrand && !loggerReady(s) && s.sections?.logger !== 'none') return s.datalogger ? '/add/wifi' : '/add/datalogger'
+  if (!hasInverter(s)) return '/add/inverter'
+  return !battery && supportsBattery(s.category) ? '/add/battery-scan' : '/add/solar'
+}
 
 export type SerialKind = 'inverter' | 'datalogger' | 'battery' | 'panel'
 export type SerialInfo = { kind: SerialKind | null; category?: InverterCategory; loggerType?: LoggerType; luminous: boolean }
@@ -47,6 +65,24 @@ export function wrongKindError(raw: string, expected: SerialKind) {
   return kind && kind !== expected ? `This looks like ${KIND_NAME[kind]} serial. Scan the ${LABEL[expected]} label.` : undefined
 }
 
+/** The scanner's uses, named by route: an inverter or a battery, only an inverter, its data logger, only a battery. */
+export type ScanTarget = 'devices' | 'inverter' | 'datalogger' | 'battery-scan'
+
+/** What a scanned or typed serial leads to: a device, a reason it can't be used here, or kind null when it isn't recognised. */
+export function readScan(raw: string, target: ScanTarget): { kind?: 'inverter' | 'datalogger' | 'battery' | null; error?: string } {
+  if (!cleanSerial(raw)) return { error: 'Enter a serial number' }
+  const { kind } = classifySerial(raw)
+  if (target === 'datalogger') { // an unknown prefix still counts: only its length is checked, by the screen (user decision, Phase 3)
+    const error = wrongKindError(raw, 'datalogger')
+    return error ? { error } : { kind: 'datalogger' }
+  }
+  if (kind === null) return { kind }
+  if (kind === 'datalogger') return { error: 'This is a data logger serial. Scan your inverter first, then its data logger.' }
+  if (kind === 'panel') return { error: 'This is a solar panel serial. You can add panels separately.' }
+  const error = target === 'devices' ? undefined : wrongKindError(raw, target === 'inverter' ? 'inverter' : 'battery')
+  return error ? { error } : { kind }
+}
+
 const count = (n: number | undefined) => Number.isInteger(n) && n! >= 1
 const positive = (n: number | undefined) => typeof n === 'number' && n > 0
 // Local calendar date as YYYY-MM-DD, the same form as BatteryInfo.purchased.
@@ -69,6 +105,16 @@ export function batteryErrors(b: Partial<BatteryInfo>, now = new Date()) {
     serials: count(b.count) && (b.serials?.length ?? 0) > b.count! ? "You've added more serial numbers than batteries" : undefined,
   })
 }
+
+export type InverterField = 'brand' | 'model' | 'type' | 'kva' | 'serial'
+/** Another brand's inverter, typed in. Only the serial is optional. */
+export const inverterErrors = (d: { brand: string; model: string; type: string; kva?: number; serial: string }, others: string[]) => compact<InverterField>({
+  brand: d.brand.trim() ? undefined : 'Choose the inverter brand',
+  model: d.model.trim() ? undefined : 'Enter the inverter model',
+  type: d.type ? undefined : 'Choose the inverter type',
+  kva: positive(d.kva) ? undefined : 'Enter the capacity in kVA',
+  serial: d.serial.trim() ? serialListError(d.serial, [], others) : undefined,
+})
 
 const MAX_FILE_MB = 10
 /** Why a picked file can't be attached (Q-12): the bill is an image or PDF, photos are images; 10 MB each. */
@@ -163,7 +209,7 @@ export function plantFrom(s: PlantSetup): Plant {
   const batteries = batteriesOf(s), solars = solarsOf(s)
   return { ...p, model: s.model ?? '', inverter: s.inverter ?? '', datalogger: s.datalogger ?? '', ssid: s.ssid ?? '',
     batteries, solars, battery: batteries.length > 0, // the flag Home and Energy read
-    sections: { inverter: s.inverter ? 'done' : 'none', logger: s.datalogger ? 'done' : 'none' } }
+    sections: { inverter: hasInverter(s) ? 'done' : 'none', logger: s.datalogger ? 'done' : 'none' } }
 }
 
 /** Serials already on the plant (inverter, logger, every battery and solar entry) except the entry being edited: a form's duplicates check. */

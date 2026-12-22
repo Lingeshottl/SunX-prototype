@@ -22,7 +22,7 @@ const PAGES: [group: string, pages: [path: string, label: string][]][] = [
   ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & Conditions'],
     ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/report?tab=schedule', 'Report (Schedule)'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ Answer'], ['/service-history', 'Service History'], ['/report-issue', 'Report an Issue']]],
   ['SI / CIP', [['/si/dashboard', 'Dashboard'], ['/si/menu', 'Menu'], ['/si/profile', 'Partner Profile'], ['/si/customer', 'Add Customer'], ['/si/customer/verify', 'Customer Approval Code'], ['/si/requests', 'Onboarding Requests'], ['/si/layout', 'Panel Layout'], ['/si/layout?rights=none', 'Panel Layout (No Permission)']]],
-  ['Add Plant', [['/add/plant', 'Plant Details'], ['/add/devices', 'Add Devices'], ['/add/inverter', 'Scan Inverter'], ['/add/datalogger', 'Scan Datalogger'], ['/add/wifi', 'Wi-Fi Setup'],
+  ['Add Plant', [['/add/plant', 'Plant Details'], ['/add/devices', 'Scan Inverter or Battery'], ['/add/devices?scan=other', 'Not a Luminous Device Popup'], ['/add/inverter-details', 'Inverter Details'], ['/add/datalogger', 'Scan Datalogger'], ['/add/battery-scan', 'Scan Battery'], ['/add/wifi', 'Wi-Fi Setup'],
     ['/add/wifi/password', 'Wi-Fi Password'], ['/add/wifi/other', 'Add Other Network'], ['/add/wifi/scan', 'Scan Wi-Fi'], ['/add/battery', 'Battery Details'], ['/add/solar', 'Solar Panel Details']]],
   ['LumiAI', [['/ai?step=onboarding', 'Onboarding'], ['/ai?step=install', 'Install Model'], ['/ai', 'Chat Home'], ['/ai?flow=diagnostics', 'Health Check'],
     ['/ai?flow=diagnostics&state=fault', 'Health Check (Fault)'], ['/ai?flow=service', 'Service Request'], ['/ai?flow=query', 'Query'], ['/ai/history', 'Chat History'], ['/ai/models', 'LumiAI Settings']]],
@@ -71,8 +71,8 @@ export function PageJump() {
     if (path === '/family/invite') path += '?plant=0'
     if (path === '/account/restore') patch.user = { ...(patch.user ?? user), deletedAt: Date.now() - 2 * 86_400_000 } // deleted 2 days ago
     if (path === '/account/verify') patch.change = { to: { kind: 'email', value: user.email }, steps: 1 }
-    if (path.startsWith('/add/')) patch.setup = path === '/add/plant' ? { startIdx: 0 } : { startIdx: 0, model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007',
-      name: 'Rooftop Home', type: 'residential', address: { house: '12', pin: '560038', city: 'Bengaluru', state: 'Karnataka', line: '4th Cross, Indiranagar', lat: 12.9719, lng: 77.6412 } }
+    if (path.startsWith('/add/')) patch.setup = path === '/add/plant' ? { startIdx: 0 } : { startIdx: 0, ...(!['/add/devices', '/add/inverter-details'].includes(path.split('?')[0]!) && { category: 'hybrid', loggerType: 'wifi', sections: { logger: 'done' }, model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007' }),
+      name: user.plants?.length ? `Rooftop Home ${user.plants.length + 1}` : 'Rooftop Home', type: 'residential', address: { house: '12', pin: '560038', city: 'Bengaluru', state: 'Karnataka', line: '4th Cross, Indiranagar', lat: 12.9719, lng: 77.6412 } }
     s.update(patch)
     nav(path)
     setOpen(false)

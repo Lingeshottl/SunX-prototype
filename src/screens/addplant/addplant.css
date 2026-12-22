@@ -101,6 +101,7 @@
 .attach__file { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-8); padding: var(--gap-8); background: var(--bg-surface); border: var(--border-width-default) solid var(--border-default); color: var(--icon-brand); }
 .attach__file > svg { width: 32px; height: 32px; }
 .attach__name { max-width: 100%; overflow-wrap: anywhere; text-align: center; color: var(--texts-primary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.menu-list:has(> .solar__specs) { overflow: visible; } /* a field's dropdown reaches past the card */
 .solar__specs { padding: var(--gap-12); } /* spec fields inside the Panel Specifications card */
 
 /* Add Plant › Plant Location: a drawn, draggable map under a fixed pin (simulated; see Location.tsx). Tiles repeat every 480px. */
@@ -121,23 +122,12 @@
   background: var(--bg-page); border-radius: var(--radius-16) var(--radius-16) 0 0; box-shadow: 0 -8px 24px rgb(15 22 36 / 0.16);
 }
 
-/* Flow v2 · the + device menu (AddMenu). The grid grows out of the + (transform-origin bottom centre); motion handles the spring. */
-.add-menu { position: relative; z-index: 3; display: flex; justify-content: center; }
+/* The + device menu on Devices (AddMenu): the grid drops from under the + toward the left; motion handles the spring. */
+.add-menu { position: relative; z-index: 3; }
 .add-menu__scrim { position: absolute; inset: 0; z-index: 2; background: var(--bg-scrim); }
-.add-menu__fab {
-  display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-full);
-  background: var(--bg-page); color: var(--icon-brand); border: 1.5px solid var(--bg-brand); /* outline: Continue stays the one filled button */
-  box-shadow: 0 6px 16px rgb(15 22 36 / 0.2);
-  transition: transform 160ms var(--ease-out);
-}
-.add-menu__fab:active { transform: scale(0.95); }
-.add-menu__fab svg { width: 28px; height: 28px; transition: rotate 250ms var(--ease-out); }
-.add-menu[data-open] .add-menu__fab svg { rotate: 45deg; } /* + turns into × */
-.add-menu--hero .add-menu__fab { width: 72px; height: 72px; }
-.add-menu--hero .add-menu__fab svg { width: 36px; height: 36px; }
 .add-menu__grid {
-  position: absolute; bottom: calc(100% + var(--gap-12)); left: calc(50% - 136px); width: 272px; transform-origin: 50% 100%;
-  display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); padding: var(--gap-8); border-radius: var(--radius-20);
+  position: absolute; top: calc(100% + var(--gap-8)); right: 0; width: 304px; transform-origin: calc(100% - 18px) 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-8); padding: var(--gap-8); border-radius: var(--radius-20);
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent); border: var(--border-width-default) solid var(--border-default);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgb(15 22 36 / 0.25);
 }
@@ -148,21 +138,9 @@
 .add-menu__tile svg { width: 28px; height: 28px; color: var(--icon-brand); }
 .add-menu__tile:active:not(:disabled) { transform: scale(0.96); }
 .add-menu__tile:disabled { cursor: default; }
-/* Header variant: the grid drops from under the + toward the left, origin at the button. */
-.add-menu--header .add-menu__grid { top: calc(100% + var(--gap-8)); bottom: auto; left: auto; right: 0; transform-origin: calc(100% - 18px) 0; }
-.add-menu--header .header__action svg { transition: rotate 250ms var(--ease-out); }
-.add-menu--header[data-open] .header__action svg { rotate: 45deg; }
-@media (prefers-reduced-motion: reduce) { .add-menu__fab, .add-menu__fab svg, .add-menu__tile { transition-duration: 0s; } }
+.add-menu .header__action svg { transition: rotate 250ms var(--ease-out); }
+.add-menu[data-open] .header__action svg { rotate: 45deg; } /* + turns into × */
+@media (prefers-reduced-motion: reduce) { .add-menu .header__action svg, .add-menu__tile { transition-duration: 0s; } }
 
-/* Flow v2 · Devices step */
-.devstep__empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-16); text-align: center; padding: var(--padding-y-32) var(--padding-x-16); }
-.devstep__empty p { max-width: 280px; }
-.devstep__footer { display: flex; flex-direction: column; gap: var(--gap-16); }
-.devstep__body { display: flex; flex-direction: column; }
 .serial-scan { pointer-events: auto; }
-.dev-tile.devstep__card { min-height: 0; align-items: stretch; justify-content: flex-start; }
-.devstep__card .devstep__img { align-self: center; } /* image top centre, text left */
-.devstep__img { width: 96px; height: 96px; object-fit: contain; }
-.devstep__hero { align-self: center; width: 160px; height: 160px; object-fit: contain; }
-.devstep__actions { display: flex; gap: var(--gap-12); } /* Remove and Edit side by side, the main action on the right */
-.devstep__actions > .btn { flex: 1; }
+.app-viewport:has(.serial-scan) > :is(.status-bar, .gesture-bar) { z-index: 61; } /* a full screen inside #overlay-root (60), not a sheet over one */

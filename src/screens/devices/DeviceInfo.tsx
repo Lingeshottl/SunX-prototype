@@ -5,7 +5,7 @@ import { useSession } from '../../app/session'
 import { day, na, type Device } from '../../lib/devices'
 import type { Plant } from '../../lib/plant'
 import { useDevices } from './Devices'
-import { batteriesOf, solarsOf } from '../../lib/onboarding'
+import { batteriesOf, hasLiveData, solarsOf } from '../../lib/onboarding'
 import './devices.css'
 
 
@@ -54,7 +54,7 @@ function Details({ d, p }: { d: Device; p?: Plant }) {
   switch (d.kind) {
     case 'inverter': return <>
       <MenuItem label="Model" value={d.model} />
-      <MenuItem label="Serial Number" value={d.serial} />
+      <MenuItem label="Serial Number" value={na(d.serial)} />
       <MenuItem label="Capacity" subtext="Most power it can handle at once" value={na(d.capacityKva, 'kVA')} />
       {firmware}
       <MenuItem label="Installed On" value={day(d.installedOn)} />
@@ -80,7 +80,7 @@ function Details({ d, p }: { d: Device; p?: Plant }) {
         <MenuItem label="Backup Capacity" value={na(bat.backupCapacity, 'kWh')} />
         <MenuItem label="Serial Numbers" value={serials(bat.serials)} />
       </>}
-      {d.healthPct !== null && <MenuItem label="Battery Health" subtext="Capacity it still holds vs. new" value={`${d.healthPct}%`} />}
+      {(!p || hasLiveData(p)) && d.healthPct !== null && <MenuItem label="Battery Health" subtext="Capacity it still holds vs. new" value={`${d.healthPct}%`} />}
       {d.tempC !== null && <MenuItem label="Temperature" value={`${d.tempC} °C`} />}
       <MenuItem label="Installed On" value={day(d.installedOn)} />
     </>

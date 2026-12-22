@@ -4,6 +4,7 @@
 .home__scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding-top: var(--safe-top); }
 .home__scroll > .header, .home__body { position: relative; } /* above the sky */
 .home__body { display: flex; flex-direction: column; gap: var(--gap-8); padding: 650px 20px 0; } /* Figma: first card at y=746, under the empty "3D space" window */
+.home__body[data-no-data] { padding-top: 320px; } /* nothing to show below: the message sits in view, under the sky */
 .home__body > * { flex-shrink: 0; } /* the body scrolls; nothing should squash to fit */
 
 /* ---- Sky ---- */

@@ -93,10 +93,11 @@
 
 .select__trigger { cursor: pointer; }
 .select__trigger .field__input { display: flex; align-items: center; }
+.select__results { height: 360px; overflow-y: auto; } /* fixed, so the sheet doesn't jump as a search narrows the list */
 .select__chevron { transition: rotate var(--motion-base) var(--ease-out); }
 .select__chevron[data-open] { rotate: 180deg; }
 .select__menu {
-  position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + var(--gap-4)); transform-origin: top center; /* grows out of the field */
+  position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + var(--gap-4)); transform-origin: top center; /* grows out of the field */ scroll-margin-block: var(--gap-16);
   list-style: none; padding: var(--padding-y-4); overflow: hidden;
   background: var(--dropdown-menu-bg); border: var(--border-width-default) solid var(--border-default);
   border-radius: var(--dropdown-menu-radius); transform-origin: top center;
