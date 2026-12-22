@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { CameraIcon, GalleryAddIcon, TrashBinMinimalisticIcon } from '@solar-icons/react/linear'
 import { MenuItem, MenuList } from '../../components/Display'
 import { BottomSheet, useToast } from '../../components/Overlay'
@@ -6,7 +6,8 @@ import { Button } from '../../components/Button'
 import { PhotoCrop } from './PhotoCrop'
 
 // "Edit Image" button with its options sheet (take, upload, delete) and the crop step. Used for the Account avatar and the plant photo.
-export function EditPhoto({ title, photo, onChange }: { title: string; photo?: string; onChange: (photo: string | undefined) => void }) {
+// trigger: render your own opener (e.g. a list row) instead of the "Edit Image" button.
+export function EditPhoto({ title, photo, onChange, trigger }: { title: string; photo?: string; onChange: (photo: string | undefined) => void; trigger?: (open: () => void) => ReactNode }) {
   const toast = useToast()
   const noun = title[0] + title.slice(1).toLowerCase() // toasts in sentence case: "Profile picture updated"
   const [photoSheet, setPhotoSheet] = useState(false)
@@ -14,7 +15,7 @@ export function EditPhoto({ title, photo, onChange }: { title: string; photo?: s
   const camera = useRef<HTMLInputElement>(null), upload = useRef<HTMLInputElement>(null)
   return (
     <>
-      <Button size={28} variant="tertiary" onClick={() => setPhotoSheet(true)}>Edit Image</Button>
+      {trigger ? trigger(() => setPhotoSheet(true)) : <Button size={28} variant="tertiary" onClick={() => setPhotoSheet(true)}>Edit Image</Button>}
       <BottomSheet open={photoSheet} onClose={() => setPhotoSheet(false)} title={title}>
         <MenuList>
           <MenuItem icon={CameraIcon} label="Take Picture" onClick={() => camera.current?.click()} />

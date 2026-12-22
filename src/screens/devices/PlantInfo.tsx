@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
+import { InfoCircleIcon } from '@solar-icons/react/linear'
 import { Avatar, Header, MenuItem, MenuList } from '../../components/Display'
+import { PartnerRequestSheet } from './PartnerRequest'
 import { EditPhoto } from '../profile/EditPhoto'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { BottomSheet } from '../../components/Overlay'
+import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { day, na } from '../../lib/devices'
@@ -33,6 +35,9 @@ export function PlantInfo() {
   const [editing, setEditing] = useState<Field | null>(null)
   const [draft, setDraft] = useState('')
   const [tried, setTried] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [request, setRequest] = useState(false)
+  const toast = useToast()
   if (!s.user) return <Navigate to="/sign-in" replace />
   if (d.guest || !d.plant) return <Navigate to="/devices" replace /> // family plants are view-only
 
@@ -55,19 +60,26 @@ export function PlantInfo() {
       : editing === 'name' ? { ...x, name: v } : { ...x, info: { ...x.info, [editing]: v } })) }))
     setEditing(null)
   }
-  const row = (f: Field) => <MenuItem label={FIELD[f].label} value={shown(f)} onClick={() => open(f)} />
+  // SX-078. shortcut: demo partner (the installer) until the plant API sends the real association.
+  const partner = p.partner === undefined ? { name: integrator?.name ?? 'SunPower Solutions', since: inv ? new Date(inv.installedOn).getTime() : Date.now() } : p.partner
+  const removePartner = () => {
+    const user = s.user!
+    s.update(saveUser(s, { ...user, plants: user.plants!.map((x, i) => (i === d.own ? { ...x, partner: null } : x)) }))
+    setRemoving(false)
+    toast({ tone: 'success', message: 'System integrator removed' })
+  }
+  const row = (f: Field, label = FIELD[f].label) => <MenuItem label={label} value={shown(f)} onClick={() => open(f)} />
 
   return (
     <div className="screen">
       <Header center title="General Information" onBack={() => nav(-1)} />
       <div className="screen__body profile plant-info">
-        {/* The plant's photo: shown in Home's header ring. */}
-        <div className="account__avatar"><Avatar name={p.name ?? p.model} size={88} src={p.photo} />
+        <MenuList title="Plant">
+          {/* The plant's photo: shown in Home's header ring. */}
           <EditPhoto title="Plant Photo" photo={p.photo} onChange={(photo) => {
             const user = s.user!
             s.update(saveUser(s, { ...user, plants: user.plants!.map((x, i) => (i === d.own ? { ...x, photo } : x)) }))
-          }} /></div>
-        <MenuList title="Plant">
+          }} trigger={(open) => <MenuItem label="Plant Photo" trailing={<Avatar name={p.name ?? p.model} size={48} src={p.photo} />} onClick={open} />} />
           {row('name')}
           {p.type && <MenuItem label="Plant Type" value={p.type[0]!.toUpperCase() + p.type.slice(1)} />}
           <MenuItem label="Location" value={a ? [a.house, a.line, a.city, `${a.state} ${a.pin}`, 'India'].filter(Boolean).join(', ') : DEMO_PLACE.location} />
@@ -79,13 +91,38 @@ export function PlantInfo() {
           {row('investment')}
           <MenuItem label="Device Names" onClick={() => nav('/devices/rename')} />
         </MenuList>
-        <MenuList title="System Integrator">
-          <MenuItem label="System Integrator" value={integrator?.name ?? 'Not available'} />
-          {row('integratorPhone')}
-          {row('thirdPartyId')}
-          {row('integratorId')}
-        </MenuList>
+        {/* One place for the installer: who they are, how to reach them, their access. The number comes from them, so it isn't editable.
+            Built by hand rather than MenuList so a pending request can sit under the title, above the rows. */}
+        <section className="menu-section">
+          <h2 className="menu-section__title t-14-medium text-secondary">System Integrator</h2>
+          {partner && <div className="banner" data-tone="info" data-fill="subtle" role="status">
+            <InfoCircleIcon className="banner__icon" aria-hidden />
+            <div className="banner__content">
+              <p className="banner__title t-14-semibold">{partner.name} Wants to Make Changes</p>
+              <p className="banner__text t-12-regular">They're asking for permission to change settings on this plant.</p>
+              <Button size={32} variant="secondary" className="banner__btn" onClick={() => setRequest(true)}>Review Request</Button>
+            </div>
+          </div>}
+          <div className="menu-list">
+          {partner ? <>
+            <MenuItem label={partner.name} subtext={`Can see this plant since ${day(new Date(partner.since))}`} />
+            <MenuItem label="Phone Number" value={shown('integratorPhone')} /> {/* the section title already says whose */}
+            {row('integratorId', 'ID')}
+            <MenuItem label="Remove System Integrator" tone="danger" onClick={() => setRemoving(true)} />
+          </> : <>
+            <MenuItem label="No system integrator has access to this plant" />
+            {row('integratorId', 'ID')}
+          </>}
+          </div>
+        </section>
       </div>
+      <PartnerRequestSheet open={request} onClose={() => setRequest(false)} partner={partner?.name ?? ''} plant={p.name ?? p.model} />
+
+      <Dialog open={removing} onClose={() => setRemoving(false)} title="Remove System Integrator?"
+        actions={<><Button block size={40} variant="destructive-primary" onClick={removePartner}>Remove</Button>
+          <Button block size={40} variant="tertiary" onClick={() => setRemoving(false)}>Cancel</Button></>}>
+        <p>{partner?.name} will lose access to this plant and your contact details straight away, on every device.</p>
+      </Dialog>
 
       <BottomSheet open={editing !== null} onClose={() => setEditing(null)} title={editing ? FIELD[editing].label : ''}
         footer={<Button block disabled={editing !== null && draft.trim() === saved(editing).trim()} onClick={save}>Save</Button>}>

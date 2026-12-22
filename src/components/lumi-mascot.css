@@ -1,23 +1,23 @@
 /* LumiAI mascot, drawn on a 200-unit grid: --lumi-s is one unit (1px at 200px wide, 0.1px at 20px).
-   A pearly sphere: soft colour blobs (brand yellow leading, warmed by orange) slowly swirl under a glossy highlight. */
+   A pearly sphere: soft colour blobs (all brand yellow, no orange) slowly swirl under a glossy highlight. */
 .lumi__orb { --lumi-s: 1px; position: relative; display: block; width: calc(200 * var(--lumi-s)); height: calc(200 * var(--lumi-s)); border-radius: 50%; overflow: hidden; isolation: isolate;
-  background: radial-gradient(circle at 45% 40%, #fff4bf, var(--energy-solar) 55%, #ffb21f 100%); }
+  background: radial-gradient(circle at 45% 40%, #fff4bf, var(--energy-solar) 55%, #f5c400 100%); }
 .lumi__swirl { position: absolute; inset: -20%; filter: blur(calc(16 * var(--lumi-s)));
   background:
     radial-gradient(circle at 30% 30%, #fffbe6 0%, transparent 32%),
     radial-gradient(circle at 74% 30%, var(--energy-solar) 0%, transparent 38%),
-    radial-gradient(circle at 70% 76%, var(--energy-home) 0%, transparent 40%),
+    radial-gradient(circle at 70% 76%, #ffd000 0%, transparent 40%),
     radial-gradient(circle at 24% 74%, #ffe27a 0%, transparent 34%);
   animation: lumi-swirl 9s linear infinite; }
 /* Gloss: a bright sheen top-left, a soft rim, a little shade at the bottom so it reads as a sphere. */
 .lumi__orb::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse 46% 34% at 34% 24%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 100%);
-  box-shadow: inset 0 0 0 calc(1 * var(--lumi-s)) rgb(255 255 255 / 0.5), inset 0 calc(-18 * var(--lumi-s)) calc(36 * var(--lumi-s)) rgb(196 92 0 / 0.28); }
+  box-shadow: inset 0 0 0 calc(1 * var(--lumi-s)) rgb(255 255 255 / 0.5), inset 0 calc(-18 * var(--lumi-s)) calc(36 * var(--lumi-s)) rgb(170 135 0 / 0.22); }
 
 .lumi__face { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; }
 .lumi__star { display: block; width: calc(92 * var(--lumi-s)); height: calc(92 * var(--lumi-s)); }
 .lumi__star svg { display: block; width: 100%; height: 100%; fill: #fff;
-  filter: drop-shadow(0 0 calc(8 * var(--lumi-s)) rgb(255 255 255 / 0.9)) drop-shadow(0 calc(1 * var(--lumi-s)) calc(3 * var(--lumi-s)) rgb(244 123 32 / 0.4)); }
+  filter: drop-shadow(0 0 calc(8 * var(--lumi-s)) rgb(255 255 255 / 0.9)) drop-shadow(0 calc(1 * var(--lumi-s)) calc(3 * var(--lumi-s)) rgb(190 150 0 / 0.35)); }
 
 @keyframes lumi-swirl { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .lumi__swirl { animation: none; } }

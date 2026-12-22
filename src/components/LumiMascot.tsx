@@ -1,5 +1,3 @@
-import { useEffect } from 'react'
-import { useAnimate } from 'motion/react'
 import './lumi-mascot.css'
 
 const Star = () => (
@@ -9,18 +7,11 @@ const Star = () => (
 )
 
 /** The LumiAI mascot: a pearly yellow orb with colours swirling inside and one still star at the centre.
- * Size it with --lumi-s (1px = 200px wide); bump `pokes` to play the tap reaction.
+ * Size it with --lumi-s (1px = 200px wide).
  * The earlier two-eyed version is kept as LumiEyes. */
-export function LumiMascot({ pokes = 0 }: { pokes?: number }) {
-  const [scope, animate] = useAnimate<HTMLSpanElement>()
-  // Tap: squash-and-stretch of the orb; the star itself never moves.
-  useEffect(() => {
-    if (!pokes) return
-    animate(scope.current, { scaleX: [1, 1.12, 0.94, 1.03, 1], scaleY: [1, 0.88, 1.08, 0.98, 1] }, { duration: 0.6, ease: 'easeOut' })
-  }, [pokes, animate, scope])
-
+export function LumiMascot() {
   return (
-    <span ref={scope} className="lumi__orb" aria-hidden="true">
+    <span className="lumi__orb" aria-hidden="true">
       <span className="lumi__swirl" />
       <span className="lumi__face">
         <span className="lumi__star"><Star /></span>

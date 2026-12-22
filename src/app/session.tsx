@@ -14,11 +14,14 @@ export type NotifyPrefs = { push: boolean; alerts: boolean; general: boolean; ti
 
 export type User = { firstName: string; lastName: string; email: string; phone: string; dob: Date | null; emailVerified: boolean; photo?: string; plants?: Plant[]
   // Plants other people shared with this user (view-only). shortcut: demo data until invites can be accepted from another account.
-  guestOf?: { name: string; owner: string }[]
+  guestOf?: { name: string; owner: string; partner?: boolean }[] // partner: an installer viewing a customer's plant (SX-072)
   current?: string // selected plant: `own:<i>` or `guest:<i>`
   reportSchedules?: Schedule[] // emailed reports set up on the Report page's Schedule tab
   sessions?: DeviceSession[] // signed-in devices; unset = the demo set (Account › Signed-In Devices)
   requests?: Visit[] // sent from Report an Issue; shown in Service History
+  deletedAt?: number // set by Delete Account; restorable for 15 days (lib/account)
+  invites?: { id: number; plant: string; owner: string; sentAt: number }[] // family invitations waiting for this account; unset = the demo set
+  consent?: Partial<Record<string, boolean>> // optional purposes by id (Account › Privacy & Consent); unset = not given
 }
 
 type Session = {
@@ -54,6 +57,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 }
 
 export const useSession = () => useContext(SessionCtx)!
+
+/** An installer looking at a customer's plant: monitoring only, so no savings, tariff, environmental equivalents or files. */
+export const partnerView = (u: User | null) => !!u?.current?.startsWith('guest:') && !!u.guestOf?.[Number(u.current.slice(6))]?.partner
 
 // Replace the signed-in user in both places (users holds the same object reference).
 export const saveUser = (s: Session, next: User): Partial<Session> =>

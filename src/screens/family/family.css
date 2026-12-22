@@ -35,3 +35,29 @@ button.people__item:active { transform: scale(0.97); }
 .member__info > div:last-child { border-bottom: 0; }
 .member__info dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; color: var(--texts-primary); }
 .member__info dd:has(.badge) { display: flex; align-items: center; }
+
+/* Invitations: each waiting invite is a row with its actions under it. */
+.invite:not(:last-child) { border-bottom: var(--divider-thickness) solid var(--divider-default); }
+.invite .menu-item { border-bottom: 0; }
+.invite__actions { display: flex; justify-content: flex-end; gap: var(--gap-8); padding: 0 var(--padding-x-16) var(--padding-y-12); }
+
+/* Invitations list (Family Sharing › Invitations): an updates feed, not a menu. */
+.invites { display: flex; flex-direction: column; gap: var(--gap-16); }
+.invites h2 { margin: 0; }
+.invites ul { display: flex; flex-direction: column; gap: var(--gap-24, 24px); margin: 0; padding: 0; list-style: none; }
+.invites__row { display: flex; align-items: flex-start; gap: var(--gap-16); }
+.invites__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-4); min-width: 0; }
+.invites__text p { margin: 0; color: var(--texts-primary); }
+.invites__text b { font-weight: var(--font-weight-semibold); }
+.invites__row[data-expired] .avatar, .invites__row[data-expired] p { opacity: 0.6; }
+.invites__link { margin-top: var(--gap-12); padding: 0; border: 0; background: none; color: var(--link-text-default); cursor: pointer; }
+.invites__empty { margin: 0; }
+
+/* You Were Invited!: centred intro, the invitation as a raised card. */
+.invited__body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-32, 32px); text-align: center; }
+.invited__intro { display: flex; flex-direction: column; gap: var(--gap-8); }
+.invited__intro h1 { margin: 0; color: var(--texts-primary); }
+.invited__card { display: flex; flex-direction: column; align-items: center; gap: var(--gap-16); width: 100%; padding: var(--gap-32, 32px) var(--padding-x-16) var(--padding-x-16);
+  border-radius: var(--radius-24, 24px); background: var(--bg-surface); box-shadow: 0 12px 32px rgb(15 22 36 / 0.12); }
+.invited__card p { margin: 0; color: var(--texts-primary); }
+.invited__card .text-secondary { color: var(--texts-secondary); }

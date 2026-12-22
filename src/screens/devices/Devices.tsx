@@ -18,6 +18,7 @@ import '../onboarding/onboarding.css'
 import '../home/home.css' // .home-card
 import './devices.css'
 
+
 // shortcut: only the inverter has a product image; every device uses it until the others arrive.
 export const IMAGE: Record<DeviceKind, string> = { inverter: inverterImg, panels: inverterImg, battery: batteryImg, logger: inverterImg }
 
@@ -83,7 +84,10 @@ export function Devices() {
 
   return (
     <div className="screen dev-list">
-      <PlantHeader actions={owner && <HeaderAction filled icon={SettingsIcon} label="Plant Settings" onClick={() => nav('/devices/settings')} />} />
+      <PlantHeader actions={owner && <>
+        <AddMenu header added={atLimit(owner)} onPick={(k) => addDevice(d.own, ROUTE[k])} />
+        <HeaderAction filled icon={SettingsIcon} label="Plant Settings" onClick={() => nav('/devices/settings')} />
+      </>} />
       <div className="screen__body dev__body">
         <StateBanners updated={d.updated} phoneOffline={d.phoneOffline} plantOffline={plantOffline} />
 
@@ -105,8 +109,6 @@ export function Devices() {
         </div>
 
       </div>
-      {/* Add a device to this plant (flow v2): the same + menu as Add Plant, floating over the list. */}
-      {owner && !d.loading && <div className="dev-add"><AddMenu added={atLimit(owner)} onPick={(k) => addDevice(d.own, ROUTE[k])} /></div>}
       <BottomNav />
 
     </div>

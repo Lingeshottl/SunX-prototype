@@ -18,6 +18,8 @@
 .option:active { background: var(--list-item-bg-selected); }
 .option > svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); color: var(--menu-item-icon); flex-shrink: 0; }
 .option__label { flex: 1; }
+.option-sheet--plain .option-list { background: none; border-radius: 0; }
+.option-sheet--plain .option { padding-inline: 0; }
 .option__check { display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--checkbox-bg-checked); color: var(--checkbox-check); }
 .option__check svg { width: 16px; height: 16px; }
 
@@ -56,3 +58,23 @@ img.avatar { object-fit: cover; }
 .crop__actions { display: flex; gap: var(--gap-12); }
 .crop__actions > .btn { flex: 1 1 0; min-width: 0; }
 .account__avatar { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }
+
+/* Restore Account (SX-055): one centred column, the person first, Restore as the one filled action. */
+.restore__body { display: flex; flex-direction: column; align-items: center; gap: var(--gap-20, 20px); padding-top: 48px; text-align: center; }
+.restore__body > h1 { margin: 0; color: var(--texts-primary); }
+.restore__who { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }
+.restore__who p { margin: 0; color: var(--texts-primary); }
+.restore__who .text-secondary { color: var(--texts-secondary); }
+.restore__body > p { margin: 0; }
+.restore__or { display: flex; align-items: center; gap: var(--gap-12); width: 100%; }
+.restore__or::before, .restore__or::after { content: ''; flex: 1; height: 1px; background: var(--divider-default); }
+
+/* Permission request sheet (SX-064) */
+.request { display: flex; flex-direction: column; gap: var(--gap-16); }
+.request p { margin: 0; }
+.request ul { display: flex; flex-direction: column; gap: var(--gap-12); margin: 0; padding: 0; list-style: none; }
+.request li { display: flex; align-items: center; gap: var(--gap-8); color: var(--texts-primary); }
+.request li svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--badge-subtle-success-text); }
+/* A banner inside a list section, under its title: content, then an outline button with room above it. */
+.menu-section > .banner { margin-bottom: var(--gap-8); }
+.banner .banner__btn { margin-top: var(--gap-8); }

@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router'
+import { AnimatePresence, motion } from 'motion/react'
 import {
-  AddCircleIcon, BellIcon, CalendarMarkIcon, CheckCircleIcon, ClipboardCheckIcon, CloseIcon, CloudCrossIcon, CupStarIcon,
-  CopyIcon, DangerTriangleIcon, HamburgerMenuIcon, InfoCircleIcon, Logout2Icon, MagnifierIcon, MenuDotsIcon,
-  PhoneIcon, QuestionCircleIcon, SortVerticalIcon, TrashBinMinimalisticIcon, UserCircleIcon,
+  CalendarMarkIcon, CheckCircleIcon, ClipboardCheckIcon, CloseIcon, CloudCrossIcon, CupStarIcon,
+  AddIcon, AltArrowDownIcon, CopyIcon, DangerTriangleIcon, HamburgerMenuIcon, MagnifierIcon, MenuDotsIcon,
+  PhoneIcon, Widget4Icon, SortVerticalIcon, TrashBinMinimalisticIcon,
 } from '@solar-icons/react/linear'
 import { LetterIcon, MapPointIcon, PhoneCallingIcon, UserIcon } from '@solar-icons/react/bold'
 import { HeaderAction } from '../../components/Display'
 import { Input } from '../../components/Field'
-import { Button, IconButton, type IconType } from '../../components/Button'
+import { Button, type IconType } from '../../components/Button'
 import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
 import { OptionSheet } from '../settings/OptionSheet'
-import { useSession } from '../../app/session'
+import { saveUser, useSession } from '../../app/session'
+import { Chip } from '../../components/Controls'
 import { haptic } from '../../lib/haptics'
 import { na } from '../../lib/devices'
-import { SI_PLANTS, searchPlants, sortPlants, type Insight, type SiPlant, type SortKey } from '../../lib/siPlants'
+import { SI_ID, SI_PLANTS, searchPlants, sortPlants, type Insight, type SiPlant, type SortKey } from '../../lib/siPlants'
 import photo from '../../assets/rooftop-solar.png'
 import '../onboarding/onboarding.css'
+import '../addplant/addplant.css' // .add-menu__fab: the same elevated + as Add Devices
 import './si.css'
 
 const SORTS: { id: SortKey; label: string }[] = [
@@ -28,7 +31,6 @@ const STATUS_ICON = { Normal: CheckCircleIcon, Fault: DangerTriangleIcon, Offlin
 const INSIGHT_ICON: Record<Insight['kind'], IconType> = { service: CalendarMarkIcon, amc: ClipboardCheckIcon, goal: CupStarIcon }
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const phone = (n: string) => `+91 ${n.slice(0, 5)} ${n.slice(5)}`
-const SI_ID = 'SI-KA-20481' // demo: the installer's own System Integrator ID
 
 /** Status as coloured text with its icon, no pill: the same treatment as the Devices list. */
 const Status = ({ p }: { p: SiPlant }) => { const I = STATUS_ICON[p.status]; return <span className="si-status t-12-medium" data-tone={TONE[p.status]}><I aria-hidden />{p.status}</span> }
@@ -39,13 +41,21 @@ export function Dashboard() {
   const s = useSession()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('newest')
+  const [status, setStatus] = useState<SiPlant['status'] | null>(null)
   const toast = useToast()
   const [sorting, setSorting] = useState(false)
   const [open, setOpen] = useState<SiPlant | null>(null)
   const [deleting, setDeleting] = useState<SiPlant | null>(null)
   const [gone, setGone] = useState<string[]>([]) // shortcut: deletes last until reload, no backend to persist them
 
-  const shown = sortPlants(searchPlants(SI_PLANTS.filter((p) => !gone.includes(p.id)), query), sort)
+  const mine = SI_PLANTS.filter((p) => !gone.includes(p.id))
+  const shown = sortPlants(searchPlants(mine.filter((p) => !status || p.status === status), query), sort)
+  // SX-072: open the customer's plant as a monitoring-only view (the guest path, flagged as a partner).
+  const view = (p: SiPlant) => {
+    const u = s.user!, guestOf = [...(u.guestOf ?? []).filter((g) => !g.partner), { name: p.name, owner: p.customer, partner: true }]
+    s.update(saveUser(s, { ...u, guestOf, current: `guest:${guestOf.length - 1}` }))
+    nav('/home')
+  }
   const copyId = () => { navigator.clipboard?.writeText(SI_ID); toast({ tone: 'success', message: 'ID Copied' }) }
 
   return (
@@ -57,8 +67,7 @@ export function Dashboard() {
             ID: <span className="t-12-semibold">{SI_ID}</span><CopyIcon aria-hidden />
           </button>
         </div>
-        <IconButton variant="primary" size={32} icon={AddCircleIcon} label="Add Customer Plant" onClick={() => nav('/add/inverter')} />
-        <MenuPopover />
+        <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/si/menu')} />
       </div>
       <div className="screen__body si">
         <div className="si__search">
@@ -66,20 +75,28 @@ export function Dashboard() {
           <HeaderAction icon={SortVerticalIcon} label="Sort" onClick={() => setSorting(true)} />
         </div>
 
+        <div className="si__fleet" role="group" aria-label="Filter by status">
+          <Chip selected={!status} onClick={() => setStatus(null)}>All {mine.length}</Chip>
+          {(['Normal', 'Fault', 'Offline'] as const).map((k) => (
+            <Chip key={k} selected={status === k} onClick={() => setStatus(status === k ? null : k)}>{k === 'Normal' ? 'Online' : k} {mine.filter((p) => p.status === k).length}</Chip>
+          ))}
+        </div>
         {shown.length === 0
           ? <div className="si__empty">
               <p className="t-17-semibold">No Plants Match</p>
-              <Button variant="secondary" onClick={() => setQuery('')}>Clear Search</Button>
+              <Button variant="secondary" onClick={() => { setQuery(''); setStatus(null) }}>Clear Filters</Button>
             </div>
           : shown.map((p) => <PlantCard key={p.id} p={p} onOpen={() => setOpen(p)} />)}
       </div>
 
-      <OptionSheet open={sorting} onClose={() => setSorting(false)} title="Sort By" options={SORTS} value={sort} onPick={(v) => { setSort(v); setSorting(false) }} />
+      <div className="si-fab"><button type="button" className="add-menu__fab" aria-label="Add Customer" onClick={() => { haptic('tap'); nav('/si/customer') }}><AddIcon /></button></div>
+
+      <OptionSheet plain open={sorting} onClose={() => setSorting(false)} title="Sort By" options={SORTS} value={sort} onPick={(v) => { setSort(v); setSorting(false) }} />
 
       <BottomSheet open={open !== null} onClose={() => setOpen(null)} label={open?.name ?? 'Plant'} className="si-plant"
         footer={open && <>
           <Button variant="secondary" leadingIcon={PhoneIcon} onClick={() => { window.location.href = `tel:+91${open.phone}` }}>Call</Button>
-          <Button onClick={() => { setOpen(null); nav('/home') }}>View Plant</Button>
+          <Button onClick={() => { view(open); setOpen(null) }}>View Plant</Button>
         </>}>
         {open && <PlantInfo p={open} onClose={() => setOpen(null)} onDelete={() => { setDeleting(open); setOpen(null) }} />}
       </BottomSheet>
@@ -91,29 +108,6 @@ export function Dashboard() {
         </>}>
         <p>This removes it from your list.</p>
       </Dialog>
-    </div>
-  )
-}
-
-/** The installer's own menu, dropped from the hamburger: profile and help only, none of the homeowner's settings. */
-function MenuPopover() {
-  const nav = useNavigate()
-  const s = useSession()
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useDismiss(open, box, () => setOpen(false))
-  const item = menuItem(() => setOpen(false))
-  return (
-    <div className="si-menu" ref={box}>
-      <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => setOpen(!open)} />
-      {open && <ul className="si-menu__list" role="menu">
-        {item(UserCircleIcon, 'Edit Profile', () => nav('/account'))}
-        {item(BellIcon, 'Notifications', () => nav('/notifications/settings'))}
-        {item(QuestionCircleIcon, 'Support & FAQ', () => nav('/faq'))}
-        {item(InfoCircleIcon, 'About', () => nav('/about'))}
-        <li className="si-menu__sep" role="separator" />
-        {item(Logout2Icon, 'Sign Out', () => { s.update({ user: null }); nav('/sign-in', { replace: true }) }, true)}
-      </ul>}
     </div>
   )
 }
@@ -172,7 +166,9 @@ const menuItem = (close: () => void) => (I: IconType, label: string, onClick: ()
 
 /** Laid out like a stay's detail page: photo, big name, a map, then who and where as icon rows. */
 function PlantInfo({ p, onClose, onDelete }: { p: SiPlant; onClose: () => void; onDelete: () => void }) {
+  const nav = useNavigate()
   const [more, setMore] = useState(false)
+  const [devices, setDevices] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useDismiss(more, box, () => setMore(false))
   const item = menuItem(() => setMore(false))
@@ -185,6 +181,7 @@ function PlantInfo({ p, onClose, onDelete }: { p: SiPlant; onClose: () => void; 
           <button type="button" className="si-plant__round" aria-label="More" aria-expanded={more} onClick={() => setMore(!more)}><MenuDotsIcon /></button>
           <button type="button" className="si-plant__round" aria-label="Close" onClick={onClose}><CloseIcon /></button>
           {more && <ul className="si-menu__list" role="menu">
+            {item(Widget4Icon, 'Panel Layout', () => nav('/si/layout'))}
             {item(TrashBinMinimalisticIcon, 'Delete Plant', onDelete, true)}
           </ul>}
         </div>
@@ -212,15 +209,25 @@ function PlantInfo({ p, onClose, onDelete }: { p: SiPlant; onClose: () => void; 
           <a className="si-plant__row" href={`mailto:${p.email}`}><LetterIcon className="si-plant__ico" aria-hidden />{p.email}</a>
         </span>
 
-        {/* Devices: a small heading over its models, kept to one line. */}
-        <span className="si-plant__devices" aria-label="Devices">
-          {([['Inverter', [p.inverterModel]], ['Battery', p.batteryModels.length ? p.batteryModels : ['No Battery']]] as const).map(([label, models]) => (
-            <span key={label} className="si-plant__kv">
-              <span className="t-12-regular text-secondary">{label}</span>
-              <ModelList items={models} />
-            </span>
-          ))}
-        </span>
+        {/* Devices sit behind a divider that doubles as the accordion header. */}
+        <div className="si-plant__acc">
+          <button type="button" className="si-plant__acc-head t-14-semibold" aria-expanded={devices} aria-controls="si-plant-devices" onClick={() => { haptic('tap'); setDevices(!devices) }}>
+            <AltArrowDownIcon className="select__chevron" data-open={devices || undefined} aria-hidden />Device Information
+          </button>
+          <AnimatePresence initial={false}>
+            {devices && <motion.div id="si-plant-devices" className="si-plant__acc-body" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}>
+              <span className="si-plant__devices" aria-label="Devices">
+                {([['Inverter', [p.inverterModel]], ['Battery', p.batteryModels.length ? p.batteryModels : ['No Battery']]] as const).map(([label, models]) => (
+                  <span key={label} className="si-plant__kv">
+                    <span className="t-12-regular text-secondary">{label}</span>
+                    <ModelList items={models} />
+                  </span>
+                ))}
+              </span>
+            </motion.div>}
+          </AnimatePresence>
+        </div>
 
         {p.insight && <span className="si-nudge si-nudge--flat t-12-medium" data-kind={p.insight.kind}>
           {(() => { const I = INSIGHT_ICON[p.insight.kind]; return <I aria-hidden /> })()}{p.insight.text}</span>}

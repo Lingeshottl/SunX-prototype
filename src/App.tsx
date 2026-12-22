@@ -32,6 +32,16 @@ import { Account } from './screens/account/Account'
 import { ContactUpdate } from './screens/account/ContactUpdate'
 import { DeleteAccount } from './screens/account/DeleteAccount'
 import { SignedInDevices } from './screens/account/SignedInDevices'
+import { RestoreAccount } from './screens/account/RestoreAccount'
+import { AcceptInvite } from './screens/family/AcceptInvite'
+import { Invited } from './screens/family/Invitations'
+// hidden: import { Consent } from './screens/account/Consent'
+// hidden: import { PlantFiles } from './screens/devices/PlantFiles'
+import { SiProfile } from './screens/si/Profile'
+import { SiMenu } from './screens/si/Menu'
+import { SiCustomer, SiCustomerVerify } from './screens/si/Customer'
+import { SiRequests } from './screens/si/Requests'
+import { SiLayout } from './screens/si/Layout'
 import { Notifications } from './screens/notifications/Notifications'
 import { NotificationSettings } from './screens/notifications/NotificationSettings'
 import { About, Blogs, Feedback, Policy } from './screens/about/About'
@@ -68,18 +78,23 @@ export function App() {
                 <Route path="/devices/general" element={<PlantInfo />} />
                 <Route path="/devices/rename" element={<DeviceNames />} />
                 <Route path="/devices/tariff" element={<TariffPage />} />
+                {/* hidden: <Route path="/devices/files" element={<PlantFiles />} /> */}
                 <Route path="/devices/:kind" element={<DeviceDetail />} />
                 <Route path="/devices/:kind/info" element={<DeviceInfo />} />
                 <Route path="/devices/battery/power-cuts" element={<PowerCutHistory />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/family" element={<Family />} />
                 <Route path="/family/invite" element={<FamilyInvite />} />
+                <Route path="/invite" element={<AcceptInvite />} />
+                <Route path="/invited" element={<Invited />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/account/mobile" element={<ContactUpdate key="phone" kind="phone" />} />
                 <Route path="/account/email" element={<ContactUpdate key="email" kind="email" />} />
                 <Route path="/account/verify" element={<Verify mode="update" />} />
                 <Route path="/account/delete" element={<DeleteAccount />} />
                 <Route path="/account/devices" element={<SignedInDevices />} />
+                <Route path="/account/restore" element={<RestoreAccount />} />
+                {/* hidden: <Route path="/account/privacy" element={<Consent />} /> */}
                 <Route path="/notifications" element={<Notifications />} />
                 <Route path="/notifications/settings" element={<NotificationSettings />} />
                 <Route path="/about" element={<About />} />
@@ -104,6 +119,12 @@ export function App() {
                 <Route path="/add/wifi/scan" element={<WifiScan />} />
                 <Route path="/add/:device" element={<Scan />} />
                 <Route path="/si/dashboard" element={<Dashboard />} />
+                <Route path="/si/profile" element={<SiProfile />} />
+                <Route path="/si/menu" element={<SiMenu />} />
+                <Route path="/si/customer" element={<SiCustomer />} />
+                <Route path="/si/customer/verify" element={<SiCustomerVerify />} />
+                <Route path="/si/requests" element={<SiRequests />} />
+                <Route path="/si/layout" element={<SiLayout />} />
                 <Route path="/kit" element={<Kit />} />
                 <Route path="/lumi" element={<LumiOrb />} />
                 <Route path="/ai" element={<Assistant />} />

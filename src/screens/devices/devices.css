@@ -107,3 +107,5 @@
 /* Flow v2: the + device menu floats bottom centre, above the tab bar */
 .dev-add { position: absolute; left: 0; right: 0; bottom: calc(var(--bottom-nav-height) + var(--safe-bottom, 0px) + var(--gap-16)); display: flex; justify-content: center; pointer-events: none; z-index: 3; }
 .dev-add > .add-menu { pointer-events: auto; }
+/* Plant Photo row: a landscape thumbnail rather than a round avatar (it's a picture of the site, not a person). */
+.plant-info .menu-item > .avatar { width: 72px; height: 48px; border-radius: var(--radius-8); object-fit: cover; }

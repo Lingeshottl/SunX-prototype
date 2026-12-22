@@ -19,8 +19,9 @@ export function DeleteAccount() {
   if (!s.user) return <Navigate to="/sign-in" replace />
 
   const remove = () => {
-    s.update({ users: s.users.filter((u) => u !== s.user), user: null, contact: null })
-    toast({ tone: 'success', message: 'Your account has been deleted' })
+    const gone = { ...s.user!, deletedAt: Date.now() } // kept for the 15-day grace period; signing in offers to restore it
+    s.update({ users: s.users.map((u) => (u === s.user ? gone : u)), user: null, contact: null })
+    toast({ tone: 'success', message: 'Your account will be deleted in 15 days' })
     nav('/sign-in', { replace: true })
   }
   const close = () => { setConfirm(false); setTyped('') }
@@ -42,7 +43,7 @@ export function DeleteAccount() {
       <Dialog open={confirm} onClose={close} title="Delete Your Account?"
         actions={<><Button block size={40} variant="destructive-primary" disabled={typed !== 'DELETE'} onClick={remove}>Delete Account</Button>
           <Button block size={40} variant="tertiary" onClick={close}>Cancel</Button></>}>
-        <p>This will permanently delete all your plant data and preferences. This action cannot be undone.</p>
+        <p>Your account will be permanently deleted after 15 days, with all your plant data and preferences. Sign in before then to restore it.</p>
         <Input className="delete__type" label="Type DELETE to Confirm" placeholder="DELETE" autoComplete="off" autoCapitalize="characters" spellCheck={false}
           value={typed} onChange={(e) => setTyped(e.target.value)} />
       </Dialog>

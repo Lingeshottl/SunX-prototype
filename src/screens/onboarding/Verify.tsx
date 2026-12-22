@@ -11,6 +11,8 @@ import { contactTitle, phoneField, type Contact } from '../../lib/validate'
 import { verify, mmss, MAX_ATTEMPTS, RESEND_SECONDS } from '../../lib/otp'
 import { useCountdown } from '../../lib/useCountdown'
 import { haptic } from '../../lib/haptics'
+import { graceDaysLeft } from '../../lib/account'
+import { liveInvites } from '../family/Invitations'
 import './onboarding.css'
 
 type Mode = 'signin' | 'email' | 'update'
@@ -66,14 +68,19 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
       s.update({ users: [...s.users, user], user })
       return nav('/home', { replace: true })
     }
-    const existing = findUser(s.users, target)
+    let existing = findUser(s.users, target)
+    if (existing?.deletedAt) {
+      if (graceDaysLeft(existing.deletedAt) > 0) { s.update({ user: existing }); return nav('/account/restore', { replace: true }) }
+      const gone = existing // past the grace period: the account is gone, so this sign-in starts fresh
+      s.update({ users: s.users.filter((x) => x !== gone) }); existing = undefined
+    }
     if (existing && atLimit(existing)) return setFull(existing)
     if (existing) {
       const list = existing.sessions
       const user = list && !list.some((x) => x.current) // signed out everywhere before: this phone joins the list again
         ? { ...existing, sessions: [...list, thisDevice(new Date(), Math.max(0, ...list.map((x) => x.id)) + 1)] } : existing
       s.update({ users: s.users.map((x) => (x === existing ? user : x)), user })
-      return nav('/home', { replace: true })
+      return nav(liveInvites(user).length ? '/invited' : '/home', { replace: true }) // family invitations waiting: show them first
     }
     nav('/register', { replace: true })
   }

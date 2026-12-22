@@ -60,6 +60,7 @@ export function Account() {
             <MenuItem icon={LetterIcon} label="Email Address" value={u.email} onClick={() => nav('/account/email')} />
           </MenuList>
           <MenuList>
+            {/* hidden: SX-065 Privacy & Consent <MenuItem icon={ShieldUserIcon} label="Privacy & Consent" onClick={() => nav('/account/privacy')} /> */}
             <MenuItem icon={DevicesIcon} label="Signed-In Devices" value={devices === 1 ? '1 Device' : `${devices} Devices`} onClick={() => nav('/account/devices')} />
           </MenuList>
           <MenuList><MenuItem icon={TrashBinMinimalisticIcon} label="Delete Account" tone="danger" onClick={() => nav('/account/delete')} /></MenuList>

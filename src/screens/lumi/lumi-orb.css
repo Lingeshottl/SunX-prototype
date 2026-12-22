@@ -5,24 +5,13 @@
   animation: lumi-float 4.5s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
 .lumi__float:focus-visible { outline: 2px solid var(--energy-solar); outline-offset: 8px; }
 
-/* Soft solar-yellow halo, breathing out of step with the float so it feels alive rather than looped. */
-.lumi__glow { position: absolute; inset: -55%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgb(255 212 59 / 0.55) 0%, rgb(255 212 59 / 0.2) 35%, transparent 68%);
-  animation: lumi-breathe 3.2s ease-in-out infinite; transition: filter 0.3s ease; }
-.lumi__float .lumi__orb { box-shadow: inset 0 0 0 1px rgb(255 248 210 / 0.45), inset -10px -14px 30px rgb(255 248 210 / 0.3), 0 0 60px rgb(255 212 59 / 0.5); transition: box-shadow 0.3s ease; }
-
-/* Hovered: the glow brightens, like it noticed you. */
-@media (hover: hover) and (pointer: fine) {
-  .lumi__float:hover .lumi__glow { filter: brightness(1.35); }
-  .lumi__float:hover .lumi__orb { box-shadow: inset 0 0 0 1px rgb(255 248 210 / 0.6), inset -10px -14px 30px rgb(255 248 210 / 0.4), 0 0 100px rgb(255 212 59 / 0.75); }
-}
+.lumi__float .lumi__orb { box-shadow: inset 0 0 0 1px rgb(255 248 210 / 0.45), inset -10px -14px 30px rgb(255 248 210 / 0.3); }
 
 .lumi__saved { display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); }
 .lumi__saved .lumi-eyes__orb { --lumi-s: 0.4px; }
 
 @keyframes lumi-float { 0%, 100% { translate: 0 -6px; } 50% { translate: 0 8px; } }
-@keyframes lumi-breathe { 0%, 100% { opacity: 0.75; scale: 0.94; } 50% { opacity: 1; scale: 1.06; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .lumi__float, .lumi__glow { animation: none; }
+  .lumi__float { animation: none; }
 }

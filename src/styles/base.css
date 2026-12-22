@@ -15,6 +15,12 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: var(--border-width-focus) solid var(--border-brand); outline-offset: 2px; }
 
+/* No single word left alone on a last line. Short text (titles, labels, buttons) is balanced so its lines come out even;
+   running text is "pretty", which only reflows the last few lines. :where() keeps both at zero specificity, so any screen can override. */
+:where(p, li, dd, dt, span, b, strong, em, label, figcaption, blockquote, td, th) { text-wrap: pretty; }
+:where(h1, h2, h3, h4, h5, h6, button, .btn, .header__title, .menu-item__label, .menu-item__value, .badge, [class*="-semibold"]) { text-wrap: balance; } /* semibold text is always a title or name */
+.banner__title { text-wrap: pretty; } /* a sentence-length title: balancing it leaves a narrow block and a gap on the right */
+
 /* Figma text styles: <size>/<weight>. Display family for 19+ (matches Figma). */
 .t-10-regular  { font: var(--font-weight-regular) var(--font-size-10)/var(--line-height-10) var(--font-family-body); letter-spacing: var(--letter-spacing-10); }
 .t-10-medium   { font: var(--font-weight-medium) var(--font-size-10)/var(--line-height-10) var(--font-family-body); letter-spacing: var(--letter-spacing-10); }

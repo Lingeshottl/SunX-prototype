@@ -218,8 +218,8 @@
 .header__action:active { transform: scale(0.94); }
 .header[data-center] .header__title { text-align: center; }
 .header[data-center] .header__actions { min-width: var(--header-actions-size); }
-.header[data-center][data-end] { display: grid; grid-template-columns: 1fr auto 1fr; } /* a wide text action on the right keeps the title centred */
-.header[data-center][data-end] .header__actions { justify-self: end; }
+.header[data-center]:is([data-end], :has(.header__actions > :nth-child(2))) { display: grid; grid-template-columns: 1fr auto 1fr; } /* a wide text action, or two icons, on the right keeps the title centred */
+.header[data-center]:is([data-end], :has(.header__actions > :nth-child(2))) .header__actions { justify-self: end; }
 .header__spacer { width: var(--header-actions-size); flex-shrink: 0; } /* empty left slot so a centred title with no back button stays centred (Figma 1931:29457) */
 .header:has(> .header__spacer):has(.header__actions .header__action[data-filled]) { padding-left: var(--padding-x-16); } /* mirror the filled action's 16px inset */
 .header--sheet .header__action { color: var(--bottom-sheet-close-icon); }

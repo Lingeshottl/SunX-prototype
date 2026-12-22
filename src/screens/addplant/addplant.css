@@ -148,6 +148,10 @@
 .add-menu__tile svg { width: 28px; height: 28px; color: var(--icon-brand); }
 .add-menu__tile:active:not(:disabled) { transform: scale(0.96); }
 .add-menu__tile:disabled { cursor: default; }
+/* Header variant: the grid drops from under the + toward the left, origin at the button. */
+.add-menu--header .add-menu__grid { top: calc(100% + var(--gap-8)); bottom: auto; left: auto; right: 0; transform-origin: calc(100% - 18px) 0; }
+.add-menu--header .header__action svg { transition: rotate 250ms var(--ease-out); }
+.add-menu--header[data-open] .header__action svg { rotate: 45deg; }
 @media (prefers-reduced-motion: reduce) { .add-menu__fab, .add-menu__fab svg, .add-menu__tile { transition-duration: 0s; } }
 
 /* Flow v2 · Devices step */

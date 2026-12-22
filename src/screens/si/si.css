@@ -6,7 +6,11 @@
 .si__empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-16); padding: 48px 0; text-align: center; }
 
 /* Header row: greeting and the installer's copyable ID, the add button, then the menu that drops from the hamburger. */
-.si__head { display: flex; align-items: center; gap: var(--gap-8); padding: var(--padding-y-12) var(--padding-x-16) 0; }
+.si__head { display: flex; align-items: center; gap: var(--gap-8); padding: var(--padding-y-12) var(--padding-x-16); } /* bottom padding: the greeting and ID make it two rows */
+/* Add Customer: the elevated + from Add Devices, filled as the primary action, floating bottom right; the list ends clear of it. */
+.si-fab { position: absolute; right: var(--padding-x-16); bottom: calc(24px + var(--safe-bottom, 0px)); z-index: 3; }
+.si-fab .add-menu__fab { background: var(--button-primary-bg-default); border-color: var(--button-primary-border-default); color: var(--button-primary-icon-default); }
+.screen__body.si { padding-bottom: 104px; }
 .si__hello { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; min-width: 0; color: var(--texts-primary); }
 .si__hello h1 { margin: 0; }
 .si__id { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--texts-secondary); cursor: pointer; }
@@ -80,7 +84,40 @@
 .si-plant__map iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
 .si-plant__who { display: flex; flex-direction: column; gap: var(--gap-12); }
 .si-plant__devices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-16); } /* inverter and battery side by side */
+.si-plant__acc { border-top: var(--border-width-default) solid var(--border-default); }
+.si-plant__acc-head { display: flex; align-items: center; gap: var(--gap-8); width: 100%; padding: var(--gap-16) 0; border: 0; background: none; color: var(--texts-primary); cursor: pointer; }
+.si-plant__acc-head svg { width: 16px; height: 16px; }
+.si-plant__acc-body { overflow: hidden; }
+.si-plant__acc-body > .si-plant__devices { padding-bottom: var(--gap-8); }
 .si-plant__kv { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--texts-primary); }
 .si-plant__models { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .si-plant__models > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* each model on one line; a long one ends in … */
 .si-plant .sheet__footer { border-top: 1px solid var(--border-default); }
+
+/* Onboarding request timeline (SX-076) */
+.si-steps { display: flex; flex-direction: column; gap: var(--gap-20, 20px); }
+.si-steps__field { display: flex; flex-direction: column; gap: var(--gap-8); }
+.si-steps__field > p { margin: 0; color: var(--texts-primary); }
+.si-steps ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.si-steps li { position: relative; display: flex; align-items: flex-start; gap: var(--gap-12); padding-bottom: var(--gap-20, 20px); color: var(--texts-secondary); }
+.si-steps li:last-child { padding-bottom: 0; }
+.si-steps li > span { display: flex; flex-direction: column; gap: 2px; }
+.si-steps li[data-done] { color: var(--texts-primary); }
+.si-steps li svg { width: 20px; height: 20px; flex-shrink: 0; }
+/* the rail joining each step to the next */
+.si-steps li:not(:last-child)::before { content: ''; position: absolute; left: 9.5px; top: 22px; bottom: 2px; width: 1px; background: var(--border-default); }
+.si-steps li[data-done]:not(:last-child)::before { background: var(--badge-subtle-success-text); }
+.si-steps li[data-cancelled] svg { color: var(--badge-subtle-error-text); }
+.si-steps li[data-done] svg { color: var(--badge-subtle-success-text); }
+
+/* Panel layout editor (SX-077) */
+.si-layout { display: grid; gap: 6px; padding: var(--padding-x-12); border-radius: var(--radius-12, 12px); background: var(--bg-surface); }
+.si-layout__slot { aspect-ratio: 3 / 5; border-radius: 4px; border: 1.5px dashed var(--border-default); background: transparent; transition: background-color 150ms ease; }
+.si-layout__slot[aria-pressed='true'] { border-style: solid; border-color: #1d3a6b; background: linear-gradient(160deg, #2c5aa0, #173463); }
+.si-layout__slot:disabled { cursor: default; }
+.si-layout__step { display: flex; align-items: center; gap: var(--gap-12); }
+.si-layout__step > :first-child { flex: 1; }
+.si-layout__step .t-17-semibold { min-width: 2ch; text-align: center; }
+
+/* Fleet counts as a status filter (SX-070) */
+.si__fleet { display: flex; flex-wrap: wrap; gap: var(--gap-8); }

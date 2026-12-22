@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { AddIcon, AltArrowDownIcon, RefreshIcon, TrashBinMinimalisticIcon, UserRoundedIcon } from '@solar-icons/react/linear'
 import { Avatar, Badge, Header } from '../../components/Display'
+import { SegmentedControl } from '../../components/Controls'
+import { InviteList, liveInvites } from './Invitations'
 import { Button } from '../../components/Button'
 import { BottomSheet, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
@@ -18,7 +20,9 @@ export function Family() {
   const nav = useNavigate()
   const toast = useToast()
   const s = useSession()
-  const opened = useSearchParams()[0].get('plant') // Plant Settings opens this page on its plant
+  const [params, setParams] = useSearchParams()
+  const opened = params.get('plant') // Plant Settings opens this page on its plant
+  const tab = params.get('tab') === 'invites' ? 'invites' : 'plants' // in the URL so the invited page can come back to this tab
   const [at, setAt] = useState<number | null>(opened === null ? null : Number(opened)) // index of the expanded plant
   const [open, setOpen] = useState<string | null>(null) // email of the member whose sheet is open
   if (!s.user) return <Navigate to="/sign-in" replace />
@@ -37,6 +41,7 @@ export function Family() {
     setFamily(family.filter((x) => x !== m))
     setOpen(null); toast({ tone: 'success', message: `${m.accepted ? nameFromEmail(m.email) : m.email} removed` })
   }
+  const waiting = liveInvites(u).length
   const summary = (f: Invite[] = []) => f.length ? `Shared with ${f.length} · ${FAMILY_SLOTS - f.length} ${FAMILY_SLOTS - f.length === 1 ? 'Invite' : 'Invites'} Left` : 'Not Shared Yet'
 
   return (
@@ -47,49 +52,53 @@ export function Family() {
           <h1 className="t-23-semibold">Family Sharing</h1>
           <p className="t-14-regular text-secondary">Let your family see how much energy each plant makes and how much you're saving together. They can view, but not change anything.</p>
         </div>
-        {plants.length ? (
-          <ul className="plants">
-            {plants.map((p, k) => {
-              const f = p.family ?? [], free = FAMILY_SLOTS - f.length, on = at === k
-              return (
-                <li key={p.inverter} className="plants__item">
-                  <button type="button" className="plants__head" aria-expanded={on} onClick={() => { haptic('tap'); setAt(on ? null : k) }}>
-                    <span className="placeholder-img family__plant" aria-hidden />
-                    <span className="menu-item__text">
-                      <span className="t-14-semibold">{p.name ?? p.model}</span>
-                      <span className="t-12-regular menu-item__subtext">{summary(f)}</span>
-                    </span>
-                    <AltArrowDownIcon className="select__chevron" data-open={on || undefined} />
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {on && <motion.div className="plants__panel" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
-                      <ul className="people__row" aria-label={`People who can view ${p.name ?? p.model}`}>
-                        <li className="people__item">
-                          <Avatar size={56} name={`${u.firstName} ${u.lastName}`} src={u.photo} />
-                          <span className="t-14-semibold people__name">{u.firstName} (You)</span><Badge tone="info" showIcon={false}>Owner</Badge>
-                        </li>
-                        {f.map((m) => (
-                          <li key={m.email}><button type="button" className="people__item" onClick={() => setOpen(m.email)}>
-                            {m.accepted ? <Avatar size={56} name={nameFromEmail(m.email)} /> : <Avatar size={56} name={m.email} icon={UserRoundedIcon} />}
-                            <span className="t-14-semibold people__name">{m.accepted ? nameFromEmail(m.email).split(' ')[0] : m.email.split('@')[0]}</span>
-                            <StatusBadge m={m} />
-                          </button></li>
-                        ))}
-                        {free > 0 && <li><button type="button" className="people__item" onClick={() => nav(`/family/invite?plant=${k}`)}>
-                          <span className="avatar avatar--56 people__add" aria-hidden><AddIcon /></span>
-                          <span className="t-14-semibold">Add Member</span><span className="t-12-regular text-secondary">{free} {free === 1 ? 'invite' : 'invites'} left</span>
-                        </button></li>}
-                      </ul>
-                    </motion.div>}
-                  </AnimatePresence>
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className="t-14-regular text-secondary">Add a plant first, then you can share it with your family.</p>
-        )}
+        <SegmentedControl label="Family Sharing" value={tab} onChange={(v) => setParams(v === 'invites' ? { tab: v } : {}, { replace: true })}
+          options={[{ value: 'plants', label: 'My Plants' }, { value: 'invites', label: waiting ? `Invitations (${waiting})` : 'Invitations' }]} />
+        {tab === 'invites' ? <InviteList /> : <>
+          {plants.length ? (
+            <ul className="plants">
+              {plants.map((p, k) => {
+                const f = p.family ?? [], free = FAMILY_SLOTS - f.length, on = at === k
+                return (
+                  <li key={p.inverter} className="plants__item">
+                    <button type="button" className="plants__head" aria-expanded={on} onClick={() => { haptic('tap'); setAt(on ? null : k) }}>
+                      <span className="placeholder-img family__plant" aria-hidden />
+                      <span className="menu-item__text">
+                        <span className="t-14-semibold">{p.name ?? p.model}</span>
+                        <span className="t-12-regular menu-item__subtext">{summary(f)}</span>
+                      </span>
+                      <AltArrowDownIcon className="select__chevron" data-open={on || undefined} />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {on && <motion.div className="plants__panel" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>
+                        <ul className="people__row" aria-label={`People who can view ${p.name ?? p.model}`}>
+                          <li className="people__item">
+                            <Avatar size={56} name={`${u.firstName} ${u.lastName}`} src={u.photo} />
+                            <span className="t-14-semibold people__name">{u.firstName} (You)</span><Badge tone="info" showIcon={false}>Owner</Badge>
+                          </li>
+                          {f.map((m) => (
+                            <li key={m.email}><button type="button" className="people__item" onClick={() => setOpen(m.email)}>
+                              {m.accepted ? <Avatar size={56} name={nameFromEmail(m.email)} /> : <Avatar size={56} name={m.email} icon={UserRoundedIcon} />}
+                              <span className="t-14-semibold people__name">{m.accepted ? nameFromEmail(m.email).split(' ')[0] : m.email.split('@')[0]}</span>
+                              <StatusBadge m={m} />
+                            </button></li>
+                          ))}
+                          {free > 0 && <li><button type="button" className="people__item" onClick={() => nav(`/family/invite?plant=${k}`)}>
+                            <span className="avatar avatar--56 people__add" aria-hidden><AddIcon /></span>
+                            <span className="t-14-semibold">Add Member</span><span className="t-12-regular text-secondary">{free} {free === 1 ? 'invite' : 'invites'} left</span>
+                          </button></li>}
+                        </ul>
+                      </motion.div>}
+                    </AnimatePresence>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="t-14-regular text-secondary">Add a plant first, then you can share it with your family.</p>
+          )}
+        </>}
       </div>
 
       <BottomSheet open={!!member} onClose={() => setOpen(null)} title="" label={member && (member.accepted ? nameFromEmail(member.email) : member.email)}>

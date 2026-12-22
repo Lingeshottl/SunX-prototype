@@ -7,7 +7,7 @@ import { SegmentedControl, SplitButton } from '../../components/Controls'
 import { BottomNav } from '../../components/BottomNav'
 import { BottomSheet } from '../../components/Overlay'
 import { WheelDatePicker } from '../../components/WheelDatePicker'
-import { useSession } from '../../app/session'
+import { partnerView, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { rangeErrors } from '../../lib/date'
 import { breakdown, energyFor, gridCost, periodRange, savings, startOfDay, step, type Period, type Series } from '../../lib/energy'
@@ -122,7 +122,7 @@ export function Energy() {
         )}
 
         {/* §6 Savings: the ₹ saved now shows in "By appliance"; only the no-tariff prompt remains here */}
-        {saved === null && (
+        {saved === null && !partnerView(user) && (
           <section className="home-card energy__savings" aria-labelledby="energy-savings">
             <h2 id="energy-savings" className="t-17-semibold">Add Your Tariff to See Savings</h2>
             <p className="t-14-regular text-secondary">We use your electricity tariff to estimate what your solar saves you.</p>

@@ -13,14 +13,15 @@ import './dev-fab.css'
 const PAGES: [group: string, pages: [path: string, label: string][]][] = [
   ['Onboarding', [['/', 'Splash'], ['/sign-in', 'Sign In'], ['/verify', 'Verify Code'], ['/verify?full', 'Device Limit Reached'], ['/register', 'Register'], ['/verify-email', 'Verify Email']]],
   ['Home', [['/home', 'Home'], ['/home?goal=reached', 'Goal Reached'], ['/energy', 'Energy'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification Settings']]],
-  ['Devices', [['/devices', 'Devices'], ['/devices/inverter', 'Inverter'], ['/devices/panels', 'Solar Panels'], ['/devices/battery', 'Battery'], ['/devices/logger', 'Data Logger'], ['/devices/battery/info', 'Battery Info'], ['/devices/battery?variant=controls', 'Battery (Controls)'], ['/devices/battery/power-cuts', 'Power Cut History'],
+  ['Devices', [['/devices', 'Devices'], ['/devices/inverter', 'Inverter'], ['/devices/panels', 'Solar Panels'], ['/devices/battery', 'Battery'], ['/devices/logger', 'Data Logger'], ['/devices/battery/info', 'Battery Info'], ['/devices/battery?variant=controls', 'Battery (Controls)'], ['/devices/battery/power-cuts', 'Power Cut History'], ['/devices/general', 'General Information'],
     ['/devices/panels?state=night', 'Night (No Flow)'], ['/devices?state=fault', 'Inverter Fault'], ['/devices?state=offline', 'Plant Offline'], ['/devices?state=phone-offline', 'Phone Offline'],
     ['/devices/battery?state=section-failed', 'Section Failed'], ['/devices?state=loading', 'Loading']]],
   ['Profile', [['/profile', 'Profile'], ['/account', 'Account'], ['/account/mobile', 'Change Mobile'],
-    ['/account/email', 'Change Email'], ['/account/verify', 'Verify Change'], ['/account/delete', 'Delete Account'], ['/account/devices', 'Signed-In Devices'], ['/family', 'Family Sharing'], ['/family/invite', 'Invite Member']]],
+    ['/account/email', 'Change Email'], ['/account/verify', 'Verify Change'], ['/account/delete', 'Delete Account'], ['/account/devices', 'Signed-In Devices'], ['/account/restore', 'Restore Account'], ['/family', 'Family Sharing'], ['/family/invite', 'Invite Member'],
+    ['/family?tab=invites', 'Family Invitations'], ['/invited', 'You Were Invited'], ['/invite', 'Accept Invitation'], ['/invite?state=expired', 'Invitation Expired'], ['/invite?state=wrong', 'Invitation Wrong Account'], ['/invite?state=used', 'Invitation Used']]],
   ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & Conditions'],
     ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/report?tab=schedule', 'Report (Schedule)'], ['/faq', 'Support & FAQ'], ['/faq/install-time', 'FAQ Answer'], ['/service-history', 'Service History'], ['/report-issue', 'Report an Issue']]],
-  ['SI / CIP', [['/si/dashboard', 'Dashboard']]],
+  ['SI / CIP', [['/si/dashboard', 'Dashboard'], ['/si/menu', 'Menu'], ['/si/profile', 'Partner Profile'], ['/si/customer', 'Add Customer'], ['/si/customer/verify', 'Customer Approval Code'], ['/si/requests', 'Onboarding Requests'], ['/si/layout', 'Panel Layout'], ['/si/layout?rights=none', 'Panel Layout (No Permission)']]],
   ['Add Plant', [['/add/plant', 'Plant Details'], ['/add/devices', 'Add Devices'], ['/add/inverter', 'Scan Inverter'], ['/add/datalogger', 'Scan Datalogger'], ['/add/wifi', 'Wi-Fi Setup'],
     ['/add/wifi/password', 'Wi-Fi Password'], ['/add/wifi/other', 'Add Other Network'], ['/add/wifi/scan', 'Scan Wi-Fi'], ['/add/battery', 'Battery Details'], ['/add/solar', 'Solar Panel Details']]],
   ['LumiAI', [['/ai?step=onboarding', 'Onboarding'], ['/ai?step=install', 'Install Model'], ['/ai', 'Chat Home'], ['/ai?flow=diagnostics', 'Health Check'],
@@ -68,6 +69,7 @@ export function PageJump() {
       patch.lumi = path.includes('step=') ? { ...s.lumi, model: null, installed: [] } : { ...s.lumi, model: m, installed: s.lumi.installed.includes(m) ? s.lumi.installed : [...s.lumi.installed, m] }
     }
     if (path === '/family/invite') path += '?plant=0'
+    if (path === '/account/restore') patch.user = { ...(patch.user ?? user), deletedAt: Date.now() - 2 * 86_400_000 } // deleted 2 days ago
     if (path === '/account/verify') patch.change = { to: { kind: 'email', value: user.email }, steps: 1 }
     if (path.startsWith('/add/')) patch.setup = path === '/add/plant' ? { startIdx: 0 } : { startIdx: 0, model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007',
       name: 'Rooftop Home', type: 'residential', address: { house: '12', pin: '560038', city: 'Bengaluru', state: 'Karnataka', line: '4th Cross, Indiranagar', lat: 12.9719, lng: 77.6412 } }

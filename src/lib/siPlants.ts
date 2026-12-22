@@ -1,6 +1,8 @@
 /** SI/CIP Dashboard: the plants an installer looks after (demo data), and how the list is searched, filtered and sorted. */
 import { DEMO_MODEL } from './plant'
 
+export const SI_ID = 'SI-KA-20481' // demo: the installer's own System Integrator ID
+
 export type SiStatus = 'Normal' | 'Fault' | 'Offline'
 export type SiPlant = {
   id: string; name: string; address: string; created: Date; status: SiStatus; shared: boolean

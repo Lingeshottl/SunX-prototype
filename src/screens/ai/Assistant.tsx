@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { AltArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CheckIcon, DownloadMinimalisticIcon, CloseIcon, DangerCircleIcon, DangerTriangleIcon, GalleryAddIcon, HistoryIcon, Home2Icon, SettingsIcon } from '@solar-icons/react/linear'
+import { AltArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CheckIcon, DownloadMinimalisticIcon, CloseIcon, DangerCircleIcon, DangerTriangleIcon, PaperclipIcon, HistoryIcon, Home2Icon, SettingsIcon } from '@solar-icons/react/linear'
 import { Badge, Header } from '../../components/Display'
 import { Button, Spinner } from '../../components/Button'
 import { Chip, Toggle } from '../../components/Controls'
@@ -58,7 +58,7 @@ function AssistantView() {
   const [phase, setPhase] = useState(s.lumi.model ? 'chat' : params.get('step') === 'install' ? 'install' : 'onboarding')
   return (
     <div className="ai">
-      <Header center title="LumiAI" start={{ icon: Home2Icon, label: 'Home', onClick: () => nav('/home') }}
+      <Header center title="LumiAI" start={{ icon: Home2Icon, label: 'Home', onClick: () => nav('/home'), filled: true }}
         actions={phase === 'chat' ? [{ icon: HistoryIcon, label: 'Chat History', onClick: () => nav('/ai/history') }, { icon: SettingsIcon, label: 'LumiAI Settings', onClick: () => nav('/ai/models') }] : []} />
       {phase === 'onboarding' && <Onboarding onDone={() => setPhase('install')} />}
       {phase === 'install' && <Install onDone={() => setPhase('chat')} />}
@@ -78,7 +78,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   const last = i === INTRO.length - 1
   return (
     <div className="ai__intro">
-      <div className="ai__hero"><LumiMascot pokes={i} /></div>
+      <div className="ai__hero"><LumiMascot /></div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={i} className="ai__intro-text" {...enter} exit={{ opacity: 0, y: -8, transition: { duration: 0.15, ease: EASE } }}>
           <h1 className="t-23-semibold">{INTRO[i][0]}</h1>
@@ -311,7 +311,7 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
               </AnimatePresence>
             </span>
           )}
-          <button type="button" className="ai__tool" aria-label="Attach a photo" onClick={() => { haptic('tap'); picker.current?.click() }}><GalleryAddIcon /></button>
+          <button type="button" className="ai__tool" aria-label="Attach a photo" onClick={() => { haptic('tap'); picker.current?.click() }}><PaperclipIcon /></button>
           <button type="submit" className="ai__send" aria-label="Send" disabled={(!input.trim() && !photo) || thinking}><ArrowUpIcon /></button>
         </div>
       </form>

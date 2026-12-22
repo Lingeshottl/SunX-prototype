@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { BatteryChargeIcon, BoltIcon, HomeIcon } from '@solar-icons/react/bold'
 import { haptic } from '../lib/haptics'
@@ -15,7 +14,6 @@ const TABS = [
 export function BottomNav() {
   const nav = useNavigate()
   const { pathname } = useLocation()
-  const [pokes, setPokes] = useState(0)
   const go = (path: string) => {
     haptic('tap')
     nav(path, { replace: true })
@@ -32,8 +30,8 @@ export function BottomNav() {
             </button>
           )
         })}
-      <button type="button" className="bottom-nav__tab t-14-medium" onClick={() => { haptic('tap'); setPokes((n) => n + 1); nav('/ai') }}>
-        <LumiMascot pokes={pokes} />
+      <button type="button" className="bottom-nav__tab t-14-medium" onClick={() => { haptic('tap'); nav('/ai') }}>
+        <LumiMascot />
         LumiAI
       </button>
       </div>

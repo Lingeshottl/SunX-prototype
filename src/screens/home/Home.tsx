@@ -5,7 +5,7 @@ import { AltArrowDownIcon } from '@solar-icons/react/bold'
 import { Avatar, Banner, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
 import { PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
-import { useSession } from '../../app/session'
+import { partnerView, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
@@ -216,7 +216,7 @@ export function Home() {
           </div>
         </div>
 
-        <section className="home-impact">
+        {!partnerView(s.user) && <section className="home-impact">
           <img className="home-impact__sprout" src={sprout} alt="" />
           <div className="home-impact__hill" aria-hidden />
           <div className="home-impact__content">
@@ -235,7 +235,7 @@ export function Home() {
             </div>
           </div>
           <MonthDial months={MONTHS} value={monthIdx} onChange={setMonthIdx} />
-        </section>
+        </section>}
       </div>
       </div>
 

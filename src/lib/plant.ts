@@ -1,4 +1,5 @@
 // Add plant (Figma "Add plant" section). Scanning is simulated: these demo values stand in for a real QR read.
+import type { PlantFile } from './files'
 import type { Invite } from './family'
 import type { BatterySettings } from './devices'
 import type { Tariff } from './tariff'
@@ -20,7 +21,10 @@ export type Plant = { model: string; inverter: string; datalogger: string; ssid:
   type?: PlantType; address?: Address; category?: InverterCategory; loggerType?: LoggerType
   batteries?: BatteryInfo[]; solars?: SolarInfo[] // one entry per battery bank / panel set (flow v2)
   batteryInfo?: BatteryInfo; solar?: SolarInfo // flow v1 single entries: read through batteriesOf / solarsOf
-  sections?: Partial<Record<Section, SectionState>> }
+  sections?: Partial<Record<Section, SectionState>>
+  files?: PlantFile[] // Plant Settings › Plant Files; unset = the demo set
+  partner?: { name: string; since: number } | null // service partner with access; unset = the demo partner, null = removed
+}
 
 export type InverterCategory = 'on-grid' | 'off-grid' | 'hybrid' | 'non-solar'
 export type PlantType = 'residential' | 'commercial' | 'industrial'

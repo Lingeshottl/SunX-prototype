@@ -58,7 +58,6 @@ function Details({ d, p }: { d: Device; p?: Plant }) {
       <MenuItem label="Capacity" subtext="Most power it can handle at once" value={na(d.capacityKva, 'kVA')} />
       {firmware}
       <MenuItem label="Installed On" value={day(d.installedOn)} />
-      <MenuItem label="System Integrator" subtext={d.installer.phone} value={d.installer.name} onClick={() => { location.href = `tel:${d.installer.phone.replace(/\s/g, '')}` }} />
     </>
     case 'panels': return <>
       <MenuItem label="Panel Model" value={d.model} />
