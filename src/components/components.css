@@ -92,6 +92,7 @@
 .field__textarea:focus { border-color: var(--textarea-border-focus); box-shadow: inset 0 0 0 calc(var(--input-border-width-focus) - var(--textarea-border-width)) var(--textarea-border-focus); }
 
 .select__trigger { cursor: pointer; }
+.select__trigger:disabled { cursor: default; }
 .select__trigger .field__input { display: flex; align-items: center; }
 .select__results { height: 360px; overflow-y: auto; } /* fixed, so the sheet doesn't jump as a search narrows the list */
 .select__chevron { transition: rotate var(--motion-base) var(--ease-out); }

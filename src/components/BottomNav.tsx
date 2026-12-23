@@ -23,7 +23,7 @@ export function BottomNav() {
     <nav className="bottom-nav" aria-label="Main">
       <div className="bottom-nav__tabs">
         {TABS.map(({ label, icon: I, path }) => {
-          const on = pathname === path
+          const on = pathname.startsWith(path) // /home-house is still Home
           return (
             <button key={path} type="button" className={`bottom-nav__tab ${on ? 't-14-semibold' : 't-14-medium'}`} aria-current={on ? 'page' : undefined} onClick={() => go(path)}>
               <I />{label}

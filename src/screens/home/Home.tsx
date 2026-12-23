@@ -6,7 +6,9 @@ import { Avatar, Banner, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
 import { NoLiveData, PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
 import { partnerView, useSession } from '../../app/session'
-import { hasLiveData } from '../../lib/onboarding'
+import { batteriesOf, hasLiveData, isHelios } from '../../lib/onboarding'
+import { backup, na, type Battery } from '../../lib/devices'
+import { NearbyNote, useDevices } from '../devices/Devices'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
@@ -128,6 +130,42 @@ function BatteryRing({ pct }: { pct: number }) {
   )
 }
 
+/** Home and Energy on a plant read only from its Helios batteries: those batteries, and nothing about solar, the home or the grid. */
+export function BatteryReadings() {
+  const data = useDevices()
+  const list = data.list.filter((d): d is Battery => d.kind === 'battery' && !!d.readAt)
+  return <>
+    {list[0] && <NearbyNote readAt={list[0].readAt!} data={data} />}
+    {list.map((d) => {
+      const est = backup(d.capacityKwh, d.pct, d.loadKw)
+      return (
+        <div key={d.id} className="home__row">
+          <section className="home-card home-battery">
+            {list.length > 1 && <span className="t-14-medium">{d.name}</span>}
+            <div className="home-battery__ring">
+              <BatteryRing pct={d.pct ?? 0} />
+              <div className="home-battery__center">
+                <BatteryChargeIcon size={24} />
+                <span className="t-23-semibold">{na(d.pct, '', 0)}{d.pct !== null && '%'}</span>
+                <span className="t-14-regular text-secondary">Charged</span>
+              </div>
+            </div>
+            <span className="t-12-regular text-secondary">{'time' in est ? `${est.time} Backup Available` : est.note}</span>
+          </section>
+          <div className="home__col">
+            <section className="home-card home-flow">
+              <div className="home-card__text"><span className="t-14-regular text-secondary">Charged Today</span><Stat value={na(d.chargedKwh)} unit={d.chargedKwh === null ? undefined : 'kWh'} /></div>
+            </section>
+            <section className="home-card home-flow">
+              <div className="home-card__text"><span className="t-14-regular text-secondary">Discharged Today</span><Stat value={na(d.dischargedKwh)} unit={d.dischargedKwh === null ? undefined : 'kWh'} /></div>
+            </section>
+          </div>
+        </div>
+      )
+    })}
+  </>
+}
+
 export function Home() {
   const nav = useNavigate()
   const s = useSession()
@@ -146,6 +184,7 @@ export function Home() {
   const own = s.user?.current?.startsWith('own:') ? Number(s.user.current.slice(4)) : 0 // same plant lookup as Energy
   const battery = !s.user?.current?.startsWith('guest:') && !!s.user?.plants?.[own]?.battery
   const readings = !!s.user?.current?.startsWith('guest:') || hasLiveData(s.user?.plants?.[own])
+  const helios = !readings && batteriesOf(s.user!.plants![own]!).some(isHelios)
   const monthKwh = useMemo(() => Math.round(energyFor(periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
@@ -172,7 +211,7 @@ export function Home() {
         {unfinished.draft && <Banner title={`Continue Setting Up ${unfinished.draft.name}`} action={{ label: 'Continue', onClick: () => { haptic('tap'); unfinished.resume() } }}>
           Your plant isn't added yet. Pick up where you left off.
         </Banner>}
-        {!readings && <NoLiveData own={own} />}
+        {!readings && (helios ? <BatteryReadings /> : <NoLiveData own={own} />)}
         {readings && <>
         <section className="home-card home-gen">
           <div className="home-gen__head">

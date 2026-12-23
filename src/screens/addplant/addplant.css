@@ -41,11 +41,10 @@
 
 .scan__controls { display: flex; align-items: center; justify-content: space-between; padding: var(--padding-y-32) var(--padding-x-48); }
 .scan__tool {
-  display: grid; place-items: center; width: var(--icon-button-size-40); height: var(--icon-button-size-40); border-radius: var(--icon-button-size-40-radius);
+  display: grid; place-items: center; width: var(--icon-button-size-40); height: var(--icon-button-size-40); border-radius: var(--radius-full);
   background: var(--button-ghost-bg-default); border: var(--button-border-width) solid var(--button-ghost-border-default); color: var(--button-ghost-icon-default);
   transition: transform var(--motion-fast) var(--ease-out);
 }
-.scan__tool--round { border-radius: var(--radius-full); }
 .scan__tool svg { width: var(--icon-button-size-40-icon-size); height: var(--icon-button-size-40-icon-size); }
 .scan__tool:active, .scan__capture:active:not(:disabled) { transform: scale(0.94); }
 /* Capture: 72px ring (3.6px) around a 56px filled button with the camera glyph */

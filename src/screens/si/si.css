@@ -7,9 +7,22 @@
 
 /* Header row: greeting and the installer's copyable ID, the add button, then the menu that drops from the hamburger. */
 .si__head { display: flex; align-items: center; gap: var(--gap-8); padding: var(--padding-y-12) var(--padding-x-16); } /* bottom padding: the greeting and ID make it two rows */
-/* Add Customer: the elevated + from Add Devices, filled as the primary action, floating bottom right; the list ends clear of it. */
+/* Add Customer: an elevated + filled as the primary action, floating bottom right; the list ends clear of it. */
 .si-fab { position: absolute; right: var(--padding-x-16); bottom: calc(24px + var(--safe-bottom, 0px)); z-index: 3; }
-.si-fab .add-menu__fab { background: var(--button-primary-bg-default); border-color: var(--button-primary-border-default); color: var(--button-primary-icon-default); }
+.si-fab__btn {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--button-primary-border-default);
+  box-shadow: 0 6px 16px rgb(15 22 36 / 0.2);
+  transition: transform 160ms var(--ease-out);
+  background: var(--button-primary-bg-default);
+  color: var(--button-primary-icon-default);
+}
+.si-fab__btn:active { transform: scale(0.95); }
+.si-fab__btn svg { width: 28px; height: 28px; }
 .screen__body.si { padding-bottom: 104px; }
 .si__hello { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; min-width: 0; color: var(--texts-primary); }
 .si__hello h1 { margin: 0; }
@@ -57,6 +70,11 @@
 .si-card__stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap-8); }
 .si-card__stats > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
+/* A customer: avatar, who and where, status at the end (dashboard cards and the customer sheet) */
+.si-person { flex-direction: row; align-items: center; }
+.si-person > .badge, .si-person > .si-status { flex-shrink: 0; }
+.si-customer__name { margin: 0; color: var(--texts-primary); overflow-wrap: anywhere; }
+
 .si-nudge { display: flex; align-items: center; gap: var(--gap-8); padding: 10px 16px; border-radius: 0 0 var(--radius-16) var(--radius-16); color: var(--texts-secondary); }
 .si-nudge svg { width: 16px; height: 16px; flex-shrink: 0; }
 .si-nudge[data-kind="service"] svg { color: var(--badge-subtle-info-text); }
@@ -97,6 +115,7 @@
 /* Onboarding request timeline (SX-076) */
 .si-steps { display: flex; flex-direction: column; gap: var(--gap-20, 20px); }
 .si-steps__field { display: flex; flex-direction: column; gap: var(--gap-8); }
+.si-steps__actions { display: flex; flex-direction: column; gap: var(--gap-12); }
 .si-steps__field > p { margin: 0; color: var(--texts-primary); }
 .si-steps ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .si-steps li { position: relative; display: flex; align-items: flex-start; gap: var(--gap-12); padding-bottom: var(--gap-20, 20px); color: var(--texts-secondary); }

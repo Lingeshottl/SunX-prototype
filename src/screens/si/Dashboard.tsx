@@ -1,25 +1,26 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   CalendarMarkIcon, CheckCircleIcon, ClipboardCheckIcon, CloseIcon, CloudCrossIcon, CupStarIcon,
   AddIcon, AltArrowDownIcon, CopyIcon, DangerTriangleIcon, HamburgerMenuIcon, MagnifierIcon, MenuDotsIcon,
-  PhoneIcon, Widget4Icon, SortVerticalIcon, TrashBinMinimalisticIcon,
+  LetterIcon as LetterLineIcon, PhoneIcon, Widget4Icon, SortVerticalIcon, TrashBinMinimalisticIcon,
 } from '@solar-icons/react/linear'
 import { LetterIcon, MapPointIcon, PhoneCallingIcon, UserIcon } from '@solar-icons/react/bold'
-import { HeaderAction } from '../../components/Display'
+import { Avatar, HeaderAction, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button, type IconType } from '../../components/Button'
 import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
 import { OptionSheet } from '../settings/OptionSheet'
 import { saveUser, useSession } from '../../app/session'
-import { Chip } from '../../components/Controls'
+import { Chip, LineTabs, SegmentedControl } from '../../components/Controls'
 import { haptic } from '../../lib/haptics'
 import { na } from '../../lib/devices'
 import { SI_ID, SI_PLANTS, searchPlants, sortPlants, type Insight, type SiPlant, type SortKey } from '../../lib/siPlants'
+import { activeCustomers, isInvited, searchCustomers, stepsOf, type ActiveCustomer } from '../../lib/customers'
+import { RequestBadge, RequestSheet } from './Requests'
 import photo from '../../assets/rooftop-solar.png'
 import '../onboarding/onboarding.css'
-import '../addplant/addplant.css' // .add-menu__fab: the same elevated + as Add Devices
 import './si.css'
 
 const SORTS: { id: SortKey; label: string }[] = [
@@ -33,23 +34,32 @@ const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 const phone = (n: string) => `+91 ${n.slice(0, 5)} ${n.slice(5)}`
 
 /** Status as coloured text with its icon, no pill: the same treatment as the Devices list. */
-const Status = ({ p }: { p: SiPlant }) => { const I = STATUS_ICON[p.status]; return <span className="si-status t-12-medium" data-tone={TONE[p.status]}><I aria-hidden />{p.status}</span> }
+const Status = ({ p }: { p: Pick<SiPlant, 'status'> }) => { const I = STATUS_ICON[p.status]; return <span className="si-status t-12-medium" data-tone={TONE[p.status]}><I aria-hidden />{p.status}</span> }
 
-/** SI/CIP Dashboard: every customer plant the installer looks after, with search, sort and filter. */
+/** SI/CIP Dashboard: the plants the installer looks after (search, sort, filter) and the customers they belong to, invited or active. */
 export function Dashboard() {
   const nav = useNavigate()
   const s = useSession()
+  // In the address, so coming back from Add Plant or Edit Request shows the same list.
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'customers' ? 'customers' : 'plants', list = params.get('list') === 'invited' ? 'invited' : 'active'
+  const show = (next: Record<string, string>) => { setQuery(''); setParams(next, { replace: true }) }
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('newest')
   const [status, setStatus] = useState<SiPlant['status'] | null>(null)
   const toast = useToast()
   const [sorting, setSorting] = useState(false)
   const [open, setOpen] = useState<SiPlant | null>(null)
+  const [customer, setCustomer] = useState<ActiveCustomer | null>(null)
+  const [request, setRequest] = useState<number | null>(null)
   const [deleting, setDeleting] = useState<SiPlant | null>(null)
   const [gone, setGone] = useState<string[]>([]) // shortcut: deletes last until reload, no backend to persist them
 
   const mine = SI_PLANTS.filter((p) => !gone.includes(p.id))
   const shown = sortPlants(searchPlants(mine.filter((p) => !status || p.status === status), query), sort)
+  const invited = s.siRequests.filter(isInvited), active = activeCustomers(mine, s.siRequests)
+  const foundInvited = searchCustomers(invited, query), foundActive = searchCustomers(active, query)
+  const photoOf = (phone: string) => s.users.find((u) => u.phone === phone)?.photo
   // SX-072: open the customer's plant as a monitoring-only view (the guest path, flagged as a partner).
   const view = (p: SiPlant) => {
     const u = s.user!, guestOf = [...(u.guestOf ?? []).filter((g) => !g.partner), { name: p.name, owner: p.customer, partner: true }]
@@ -69,7 +79,23 @@ export function Dashboard() {
         </div>
         <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/si/menu')} />
       </div>
-      <div className="screen__body si">
+      <LineTabs label="Dashboard" value={tab} onChange={(t) => show(t === 'customers' ? { tab: t } : {})}
+        options={[{ value: 'plants', label: 'Plants' }, { value: 'customers', label: 'Customers' }]} />
+      {tab === 'customers' ? <div className="screen__body si">
+        <Input aria-label="Search Customers" type="search" placeholder="Search Customers" value={query} onChange={(e) => setQuery(e.target.value)} leadingIcon={MagnifierIcon} />
+        <SegmentedControl label="Customers" value={list} onChange={(l) => show({ tab, list: l })}
+          options={[{ value: 'active', label: `Active ${active.length}` }, { value: 'invited', label: `Invited ${invited.length}` }]} />
+        {(list === 'invited' ? foundInvited : foundActive).length === 0
+          ? <div className="si__empty">
+              <p className="t-17-semibold">{query ? 'No Customers Match' : list === 'invited' ? 'No Invited Customers' : 'No Active Customers'}</p>
+              {query ? <Button variant="secondary" onClick={() => setQuery('')}>Clear Search</Button>
+                : <Button variant="secondary" onClick={() => nav('/si/customer')}>Add Customer</Button>}
+            </div>
+          : list === 'invited'
+            ? foundInvited.map((r) => <PersonCard key={r.id} name={r.name} photo={photoOf(r.phone)} sub={phone(r.phone)} note={stepsOf(r)[r.at.length - 1]!} end={<RequestBadge r={r} />} onOpen={() => setRequest(r.id)} />)
+            : foundActive.map((c) => <PersonCard key={c.phone} name={c.name} photo={photoOf(c.phone)} sub={phone(c.phone)} note={c.plants.length > 1 ? `${c.plants.length} Plants` : c.plants[0]?.name ?? c.request!.address ?? 'Plant Added'}
+                end={c.request ? <RequestBadge r={c.request} /> : <Status p={{ status: worst(c.plants) }} />} onOpen={() => (c.request ? setRequest(c.request.id) : setCustomer(c))} />)}
+      </div> : <div className="screen__body si">
         <div className="si__search">
           <Input aria-label="Search Plants" type="search" placeholder="Search Plants" value={query} onChange={(e) => setQuery(e.target.value)} leadingIcon={MagnifierIcon} />
           <HeaderAction icon={SortVerticalIcon} label="Sort" onClick={() => setSorting(true)} />
@@ -87,9 +113,9 @@ export function Dashboard() {
               <Button variant="secondary" onClick={() => { setQuery(''); setStatus(null) }}>Clear Filters</Button>
             </div>
           : shown.map((p) => <PlantCard key={p.id} p={p} onOpen={() => setOpen(p)} />)}
-      </div>
+      </div>}
 
-      <div className="si-fab"><button type="button" className="add-menu__fab" aria-label="Add Customer" onClick={() => { haptic('tap'); nav('/si/customer') }}><AddIcon /></button></div>
+      <div className="si-fab"><button type="button" className="si-fab__btn" aria-label="Add Customer" onClick={() => { haptic('tap'); nav('/si/customer') }}><AddIcon /></button></div>
 
       <OptionSheet plain open={sorting} onClose={() => setSorting(false)} title="Sort By" options={SORTS} value={sort} onPick={(v) => { setSort(v); setSorting(false) }} />
 
@@ -101,6 +127,15 @@ export function Dashboard() {
         {open && <PlantInfo p={open} onClose={() => setOpen(null)} onDelete={() => { setDeleting(open); setOpen(null) }} />}
       </BottomSheet>
 
+      <RequestSheet id={request} onClose={() => setRequest(null)} />
+      <BottomSheet open={customer !== null} onClose={() => setCustomer(null)} title="Customer Details"
+        footer={customer && <>
+          <Button variant="secondary" leadingIcon={LetterLineIcon} onClick={() => { window.location.href = `mailto:${customer.email}` }}>Email</Button>
+          <Button leadingIcon={PhoneIcon} onClick={() => { window.location.href = `tel:+91${customer.phone}` }}>Call</Button>
+        </>}>
+        {customer && <CustomerInfo c={customer} photo={photoOf(customer.phone)} onPlant={(p) => { setCustomer(null); setOpen(p) }} />}
+      </BottomSheet>
+
       <Dialog open={deleting !== null} onClose={() => setDeleting(null)} title={`Delete ${deleting?.name ?? 'Plant'}?`}
         actions={<>
           <Button block size={40} variant="destructive-primary" onClick={() => { setGone([...gone, deleting!.id]); setDeleting(null); toast({ tone: 'success', message: 'Plant Deleted' }) }}>Delete Plant</Button>
@@ -108,6 +143,48 @@ export function Dashboard() {
         </>}>
         <p>This removes it from your list.</p>
       </Dialog>
+    </div>
+  )
+}
+
+/** The status that needs the installer most, across a customer's plants. */
+const worst = (plants: SiPlant[]) => (['Fault', 'Offline'] as const).find((x) => plants.some((p) => p.status === x)) ?? 'Normal'
+
+/** A customer, invited or active: who they are, how to reach them, then where they are in setup or which plant is theirs. */
+function PersonCard({ name, photo, sub, note, end, onOpen }: { name: string; photo?: string; sub: string; note: string; end: ReactNode; onOpen: () => void }) {
+  return (
+    <button type="button" className="si-item" onClick={() => { haptic('tap'); onOpen() }}>
+      <span className="si-card si-person">
+        <span aria-hidden><Avatar name={name} size={48} src={photo} /></span>
+        <span className="si-card__id">
+          <span className="si-card__name t-17-semibold">{name}</span>
+          <span className="t-12-regular text-secondary">{sub}</span>
+          <span className="si-card__name t-12-regular text-secondary">{note}</span>
+        </span>
+        {end}
+      </span>
+    </button>
+  )
+}
+
+function CustomerInfo({ c, photo, onPlant }: { c: ActiveCustomer; photo?: string; onPlant: (p: SiPlant) => void }) {
+  const since = new Date(Math.min(...c.plants.map((p) => p.created.getTime())))
+  return (
+    <div className="si-steps">
+      <div className="si-card__top si-person">
+        <Avatar name={c.name} src={photo} />
+        <span className="si-card__id">
+          <h3 className="si-customer__name t-19-semibold">{c.name}</h3>
+          <span className="t-12-regular text-secondary">Customer Since {DATE.format(since)}</span>
+        </span>
+      </div>
+      <span className="si-plant__who t-14-medium">
+        <span className="si-plant__row"><PhoneCallingIcon className="si-plant__ico" aria-hidden />{phone(c.phone)}</span>
+        <span className="si-plant__row"><LetterIcon className="si-plant__ico" aria-hidden />{c.email}</span>
+      </span>
+      <MenuList title={c.plants.length > 1 ? 'Plants' : 'Plant'}>
+        {c.plants.map((p) => <MenuItem key={p.id} label={p.name} subtext={p.address} badge={<Status p={p} />} onClick={() => onPlant(p)} />)}
+      </MenuList>
     </div>
   )
 }

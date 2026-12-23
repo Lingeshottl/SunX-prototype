@@ -16,7 +16,7 @@ export function SiProfile() {
 
   return (
     <div className="screen">
-      <Header center title="Partner Profile" onBack={() => nav(-1)} />
+      <Header center title="Profile" onBack={() => nav(-1)} />
       <div className="screen__body profile">
         <MenuList>
           <MenuItem label="Name" value={`${u.firstName} ${u.lastName}`} />

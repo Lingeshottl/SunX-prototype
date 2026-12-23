@@ -2,7 +2,8 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { MaximizeIcon } from '@solar-icons/react/linear'
 import { NoLiveData, PlantHeader } from '../../components/PlantSheet'
-import { hasLiveData } from '../../lib/onboarding'
+import { batteriesOf, hasLiveData, isHelios } from '../../lib/onboarding'
+import { BatteryReadings } from '../home/Home'
 import { Button } from '../../components/Button'
 import { SegmentedControl, SplitButton } from '../../components/Controls'
 import { BottomNav } from '../../components/BottomNav'
@@ -50,7 +51,7 @@ export function Energy() {
   if (!hasLiveData(plant)) return (
     <div className="screen energy">
       <PlantHeader />
-      <div className="screen__body energy__body"><NoLiveData own={own} /></div>
+      <div className="screen__body energy__body">{batteriesOf(plant!).some(isHelios) ? <BatteryReadings /> : <NoLiveData own={own} />}</div>
       <BottomNav />
     </div>
   )

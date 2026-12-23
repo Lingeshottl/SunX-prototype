@@ -6,7 +6,7 @@ import { Header, Banner, MenuItem } from '../../components/Display'
 import { useSession } from '../../app/session'
 import { SUPPORT, na, type Logger, type Panels } from '../../lib/devices'
 import { DeviceHero } from './DeviceHero'
-import { IMAGE, Section, Skeleton, StateBanners, useDevices } from './Devices'
+import { IMAGE, NearbyNote, Section, Skeleton, StateBanners, useDevices } from './Devices'
 import { NoLiveData } from '../../components/PlantSheet'
 import { BatteryBody } from './BatteryBody'
 import { settings } from './DeviceInfo'
@@ -28,6 +28,8 @@ export function DeviceDetail() {
   const d = data.list.find((x) => x.id === kind) // the route param is the device id (`battery`, `battery-2`, …)
   if (!d) return <Navigate to="/devices" replace />
 
+  const live = data.live || d.kind === 'logger' || (d.kind === 'battery' && !!d.readAt) // a Helios battery has its own readings
+
   const back = () => (loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
 
   const info = (tab: 'info' | 'settings') => nav(`/devices/${d.id}/info${loc.search}`, { state: { fromDetail: true, tab } })
@@ -40,13 +42,14 @@ export function DeviceDetail() {
         {d.status === 'Fault' && (
           <Banner tone="error" title={`Your ${d.name.toLowerCase()} has a problem`} action={{ label: `Call support · ${SUPPORT.phone}`, onClick: call }}>{d.reason}</Banner>
         )}
-        <StateBanners updated={data.updated} phoneOffline={data.phoneOffline} plantOffline={data.state === 'offline'} />
+        <StateBanners updated={data.updated} phoneOffline={data.live && data.phoneOffline} plantOffline={data.state === 'offline'} />
 
         {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : <>
-          <DeviceHero image={IMAGE[d.kind]} charge={data.live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} />
+          <DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} />
 
-          {!data.live && <NoLiveData own={data.own} />}
-          {data.live && <>
+          {!live && <NoLiveData own={data.own} />}
+          {!data.live && d.kind === 'battery' && d.readAt && <NearbyNote readAt={d.readAt} data={data} />}
+          {live && <>
           {d.kind === 'inverter' && <InverterPower dc={d.dcKw} ac={d.powerKw} today={d.efficiencyToday} />}
           {(d.kind === 'inverter' || d.kind === 'panels') && <>
             {/* Same pair of cards as the battery page: power now, energy today. */}

@@ -582,14 +582,27 @@ Implementation: `Plant.batteries` / `Plant.solars` lists; older plants' single `
 
 ## Flow v3: as built (2026-12-22)
 
-Replaces the device list of flow v2. Three steps: Plant Details, Scan Inverter or Battery, Solar.
+Replaces the device list of flow v2. Three steps: Plant Details, Scan Inverter (with its logger and battery), Solar (scan a panel, then its details).
 
-- `/add/devices` is one scanner; `readScan` tells an inverter from a battery. `/add/inverter` and `/add/battery-scan` are the same screen asking for one of them. `nextStep(draft)` decides what comes next, also when a draft is resumed.
+| First device | Then |
+|---|---|
+| Luminous inverter that takes a battery | Data logger → Wi-Fi (not for LTE) → battery → Scan Solar Panel → Solar |
+| Luminous on-grid inverter | Data logger → Wi-Fi (not for LTE) → Scan Solar Panel → Solar |
+| Another brand's inverter | Inverter Details → Luminous battery (no Skip) → Scan Solar Panel → Solar |
+| Helios battery only (the link) | Battery Details → data logger (Skip) → Wi-Fi (not for LTE) → Scan Solar Panel → Solar |
+
+- `/add/devices` scans the inverter and refuses a battery. Its "Having a Helios battery? Scan Here" link opens `/add/battery-scan`, titled Scan Helios Battery while there is no inverter. `/add/inverter` is the inverter scan for an old draft or an existing plant. `nextStep(draft)` decides what comes next, also when a draft is resumed.
 - After a Luminous inverter, its data logger is scanned (`/add/datalogger`), then Wi-Fi setup (not for LTE). Skipping it saves `sections.logger: 'none'`; Home, Energy and Devices then offer Scan Data Logger.
-- An inverter that takes a battery (all but on-grid) leads to the battery scanner, which has Skip. A battery first leads to "Is This Battery Connected to an Inverter?", with Add Only the Battery.
-- Battery first, then an on-grid inverter: a warning offers Change Inverter or Keep Both.
-- The first scanner has no Skip: a plant needs an inverter or a battery. Another brand's QR code shows a popup, and the serial number sheet has "Add It Manually"; both open the battery form or `/add/inverter-details`. Another brand's inverter has `inverterBrand` and `inverterKva`, no data logger and no Wi-Fi step.
-- Solar is unchanged apart from Skip; Continue or Skip creates the plant.
+- An inverter that takes a battery (all but on-grid) leads to the battery scanner, which has Skip. A Helios battery scanned first is its own journey: its data logger next (it can be skipped), then the panels; an inverter can be added later from Devices.
+- Battery first, then an on-grid inverter: a warning offers Keep Both or Go Back. Never ask customers to change a device: it's hardware they have paid for.
+- The first scanner has no Skip: a plant needs an inverter or a Helios battery. Another brand's QR code shows a popup, and the serial number sheet has "Add It Manually"; both open `/add/inverter-details` (another brand's battery can be added on the battery scan after a Luminous inverter). Another brand's inverter has `inverterBrand` and `inverterKva`, no data logger and no Wi-Fi step.
+- A plant needs at least one Luminous inverter or battery (`hasLuminous`; Luminous panels don't count). A battery counts by its serial, not by the brand picked. If the first device is another brand's, the second scan has no Skip and no manual entry, even after an on-grid inverter; the forms and plant creation check the rule again. The rule isn't announced up front: only the popup and form errors mention Luminous.
+- Only a Luminous inverter with a Luminous data logger is accepted: another brand's logger serial is refused, and another brand's inverter has no data logger step.
+- Copy: the scan after any inverter takes an "inverter battery" or a "Helios battery".
+- A Helios battery is a Luminous Lithium-ion one (`isHelios`). A phone near it reads it over Bluetooth by itself: no connect step or screen. Without a data logger, Home and Energy show only that battery (`BatteryReadings`); away from it, the last reading and its time. The battery page lists its cell voltages. The readings are made up until the Bluetooth name, query and response are supplied.
+- Prefilled details can't be edited: brand and type from a Luminous battery serial, specifications from a Luminous panel serial (removing the serial unlocks them), and a scanned serial carried into Inverter Details. The address suggested from the map stays editable: the pin is only approximate.
+- Panels start on `/add/solar-scan`, like batteries: a Luminous serial fills in the specifications, another brand's is added manually. Skip is there, not on Solar Panel Details; Continue on the details or Skip on the scan creates the plant. From the + on Devices, batteries and panels still open their form.
+- A Helios battery's data logger sends only that battery's readings (confirmed 2026-12-23), so Home and Energy stay battery-only (`hasLiveData` needs a Luminous inverter too) but no longer depend on the phone being near. If it was skipped, Devices offers Scan Data Logger. An inverter added later keeps that data logger (`withoutLogger`).
 - A plant with no data logger (`hasLiveData`) shows a message instead of readings on Home, Energy and Devices.
 - The device cards and their details page (`DevicesStep`) are gone. More batteries and panels are added from the + on Devices.
 - Placeholder: battery support is read from the made-up access codes in `classifySerial` until Luminous supplies the real format.

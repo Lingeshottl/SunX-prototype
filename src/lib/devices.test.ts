@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { backup, coverage, covered, demoDevices, fullInMin, hm, DEFAULT_SETTINGS, loadKw, na, reserveFor, sortDevices } from './devices'
+import { ago, backup, coverage, covered, demoDevices, fullInMin, hm, DEFAULT_SETTINGS, loadKw, na, reserveFor, sortDevices } from './devices'
 
 const NOW = new Date(2026, 11, 10, 11, 0)
 const plant = { inverter: 'INV', datalogger: 'DL', ssid: 'Home Wifi', battery: true }
@@ -94,4 +94,24 @@ test('a plant without a data logger shows no live status, and another brand\'s i
   expect(list).toHaveLength(1)
   expect(list[0]).toMatchObject({ kind: 'inverter', title: 'Microtek E2+', status: 'No Live Data', capacityKva: 2, serial: '' })
   expect(demoDevices(plant, 'normal', NOW).live).toBe(true)
+})
+
+test('a Helios battery is read by a phone nearby, with or without a data logger; other batteries are not', () => {
+  const helios = { brand: 'Luminous', type: 'Lithium-ion', count: 1, capacity: 5, serials: ['LMB1234567890'], images: [] }
+  const alone = { ...plant, inverter: '', datalogger: '', sections: { solar: 'done' as const }, solars: [{ count: 6, capacityKwp: 3.3, serials: [], images: [] }], batteries: [helios, { ...helios, type: 'Tubular' }] }
+  const { list, live } = demoDevices(alone, 'normal', NOW), bats = list.filter((d) => d.kind === 'battery')
+  expect(live).toBe(false) // no data logger: nothing else has readings
+  expect(bats.map((d) => d.status)).toEqual(['Charging', 'No Live Data'])
+  expect(list.find((d) => d.kind === 'panels')!.status).toBe('No Live Data')
+  expect(bats[0]).toMatchObject({ readAt: NOW }); expect(bats[0]!.cells).toHaveLength(16)
+  expect(bats[1]).toMatchObject({ readAt: null, cells: null })
+  // Away from it: the last reading stays, with its time.
+  const away = demoDevices(alone, 'away', NOW).list.find((d) => d.kind === 'battery')!
+  expect(away.status).toBe('Not Nearby'); expect(away).toMatchObject({ pct: 78 })
+  expect(ago((away as typeof bats[0]).readAt!, NOW)).toBe('3 h ago')
+  // Its own data logger keeps it live from anywhere; the panels still have no readings.
+  const logged = demoDevices({ ...alone, datalogger: 'SXDL2026A1B2C3D4E5F6' }, 'away', NOW).list
+  expect(logged.map((d) => [d.kind, d.status])).toEqual([['panels', 'No Live Data'], ['battery', 'Charging'], ['battery', 'No Live Data'], ['logger', 'Connected']])
+  // With a data logger the battery stays live when the phone is away; only the cells are old.
+  expect(demoDevices({ ...plant, sections: {}, batteries: [helios] }, 'away', NOW).list.find((d) => d.kind === 'battery')!.status).toBe('Charging')
 })

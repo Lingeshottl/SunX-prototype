@@ -27,7 +27,7 @@ export function ScanControls({ disabled, onCapture, onType }: { disabled: boolea
   const [noQr, setNoQr] = useState(false)
   return <>
     <div className="scan__controls">
-      <button type="button" className="scan__tool scan__tool--round" aria-label="Scan from Gallery"
+      <button type="button" className="scan__tool" aria-label="Scan from Gallery"
         onClick={() => { haptic('tap'); gallery.current?.click() }}><GalleryIcon /></button>
       {/* Opens the phone's own photo picker. shortcut: no QR decoding, so any photo shows "No valid QR"; add a decoder library to read real codes. */}
       <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => { if (e.target.files?.length) setNoQr(true); e.target.value = '' }} />

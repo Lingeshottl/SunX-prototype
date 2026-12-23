@@ -130,12 +130,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 type Option = { value: string; label: string }
 // Pass an array value for multi-select: the sheet stays open and each pick toggles; the last ticked option cannot be unticked.
 type SelectProps = { label?: string; value: string | string[] | null; onChange: (v: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
-  options: Option[]; placeholder?: string; error?: string }
+  options: Option[]; placeholder?: string; error?: string; disabled?: boolean }
 
 const DROPDOWN_MAX = 10
 
 /** A picker field. Up to 10 options drop down from the field; more open a searchable bottom sheet, and so does any multi-select. */
-export function Select({ label, value, onChange, options, placeholder = 'Select', error }: SelectProps) {
+export function Select({ label, value, onChange, options, placeholder = 'Select', error, disabled }: SelectProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const box = useRef<HTMLDivElement>(null)
@@ -161,9 +161,9 @@ export function Select({ label, value, onChange, options, placeholder = 'Select'
   }
   const q = query.trim().toLowerCase(), found = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
   return (
-    <div className="field select" ref={box} data-error={!!error || undefined}>
+    <div className="field select" ref={box} data-error={!!error || undefined} data-disabled={disabled || undefined}>
       {label && <span id={`${id}-l`} className="field__label t-14-semibold">{label}</span>}
-      <button type="button" role="combobox" className="field__box field__box--48 select__trigger" aria-haspopup={sheet ? 'dialog' : 'listbox'} aria-expanded={open}
+      <button type="button" role="combobox" disabled={disabled} className="field__box field__box--48 select__trigger" aria-haspopup={sheet ? 'dialog' : 'listbox'} aria-expanded={open}
         aria-invalid={!!error || undefined} aria-labelledby={label ? `${id}-l ${id}-v` : undefined} onClick={() => { haptic('tap'); setQuery(''); setOpen(!open) }}>
         <span id={`${id}-v`} className="field__input t-17-medium" data-placeholder={!text || undefined}>{text ?? placeholder}</span>
         <AltArrowDownIcon className="select__chevron" data-open={open || undefined} />

@@ -7,8 +7,8 @@ import { Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { cleanSerial, type InverterCategory } from '../../lib/plant'
-import { batteriesOf, inverterErrors, solarsOf, type InverterField } from '../../lib/onboarding'
-import { useInverterDone } from './finish'
+import { batteriesOf, hasLuminous, inverterErrors, solarsOf, type InverterField, withoutLogger } from '../../lib/onboarding'
+import { ownerPlants, useInverterDone } from './finish'
 import { SetupProgress } from './parts'
 import '../onboarding/onboarding.css'
 import './addplant.css'
@@ -30,7 +30,7 @@ export function InverterForm() {
 function Form() {
   const s = useSession()
   const nav = useNavigate()
-  const scanned: string = useLocation().state?.serial ?? '' // a serial the scanner read but didn't recognise
+  const from = useLocation().state, scanned: string = from?.serial ?? '' // a serial the scanner read but didn't recognise, or one typed there
   const done = useInverterDone()
   const setup = s.setup!, old = setup.inverterBrand // coming back to this step shows what was entered
   const known = !old || BRANDS.some((b) => b.value === old)
@@ -40,12 +40,15 @@ function Form() {
   const [v, setV] = useState({ brand: old && !known ? old : '', model: old ? setup.model ?? '' : '', kva: old ? String(setup.inverterKva ?? '') : '', serial: scanned || (old ? setup.inverter ?? '' : '') })
   const [errors, setErrors] = useState<Partial<Record<InverterField, string>>>({})
   const set = (k: keyof typeof v, val: string) => { setV((x) => ({ ...x, [k]: val })); setErrors((e) => ({ ...e, [k]: undefined })) }
+  // A plant needs one Luminous device, so another brand's inverter can't replace the Luminous one when the battery isn't Luminous.
+  const needsLuminous = setup.edit === undefined && batteriesOf(setup).length > 0 && !hasLuminous({ batteries: batteriesOf(setup) })
   const brand = brandPick === 'Other' ? v.brand.trim() : brandPick
 
   const save = () => {
     const kva = v.kva.trim() ? Number(v.kva.replace(/,/g, '')) : undefined
-    const others = [...(s.user!.plants ?? []).map((p) => p.inverter), ...batteriesOf(setup).flatMap((b) => b.serials), ...solarsOf(setup).flatMap((p) => p.serials)]
+    const others = [...ownerPlants(s).map((p) => p.inverter), ...batteriesOf(setup).flatMap((b) => b.serials), ...solarsOf(setup).flatMap((p) => p.serials)]
     const errs = inverterErrors({ brand, model: v.model, type, kva, serial: v.serial }, others)
+    if (needsLuminous) errs.brand ??= 'Make sure your inverter is a Luminous one. You’ll need it to go with your battery.'
     if (Object.keys(errs).length) {
       setErrors(errs); haptic('error')
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
@@ -53,7 +56,7 @@ function Form() {
     }
     haptic('tap')
     done.add({ ...setup, inverterBrand: brand, model: v.model.trim(), inverterKva: kva, inverter: cleanSerial(v.serial), category: type === 'unknown' || !type ? undefined : type,
-      datalogger: undefined, loggerType: undefined, ssid: undefined, sections: { ...setup.sections, logger: undefined } })
+      ...withoutLogger(setup) })
   }
 
   return (
@@ -72,7 +75,7 @@ function Form() {
             <Input label="Capacity" placeholder="e.g. 2" inputMode="decimal" value={v.kva} error={errors.kva}
               trailing={<span className="t-14-regular text-secondary">kVA</span>} onChange={(e) => set('kva', e.target.value)} />
             <Input label="Serial Number (Optional)" placeholder="Enter Serial Number" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-              value={v.serial} error={errors.serial} onChange={(e) => set('serial', e.target.value.toUpperCase())} />
+              disabled={!!from?.scanned} value={v.serial} error={errors.serial} onChange={(e) => set('serial', e.target.value.toUpperCase())} />
           </div>
         </div>
       </form>

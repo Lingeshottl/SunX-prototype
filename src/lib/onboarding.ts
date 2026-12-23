@@ -2,8 +2,9 @@
 import { cleanSerial, type Address, type BatteryInfo, type InverterCategory, type LoggerType, type Plant, type PlantType, type SolarInfo } from './plant'
 
 /** The add-plant draft. Same shape as `Session.setup`, plus `edit` (a plant index: adding devices to an existing plant) and
- *  `listIdx` (the history index of the page they are added from, where device screens return). */
-export type PlantSetup = Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number }
+ *  `listIdx` (the history index of the page they are added from, where device screens return). `request`: a partner's onboarding request, so the
+ *  plant goes to that customer. */
+export type PlantSetup = Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number; request?: number }
 
 /** Battery banks and panel sets. Plants from flow v1 kept one of each in `batteryInfo` / `solar`. */
 export const batteriesOf = (p: Pick<Plant, 'batteries' | 'batteryInfo'>) => p.batteries ?? (p.batteryInfo ? [p.batteryInfo] : [])
@@ -20,20 +21,37 @@ export const loggerReady = (s: Partial<Plant>) => !!s.datalogger && (s.loggerTyp
 /** Any inverter: a Luminous one has its serial, another brand's its brand (its serial is optional). */
 export const hasInverter = (s: Partial<Plant>) => !!s.inverter || !!s.inverterBrand
 
-/** Readings come through the data logger on a Luminous inverter. Plants from before Add Plant (no `sections`) all have one. */
-export const hasLiveData = (p: Partial<Plant> | undefined) => !p?.sections || !!p.datalogger
+export const isLuminous = (brand: string | undefined) => brand?.trim().toLowerCase() === 'luminous'
+
+/** A plant needs at least one Luminous inverter or battery. A battery counts once one of its serials is a Luminous one: the brand alone can be picked by anyone. */
+export const hasLuminous = (s: Partial<Plant>) => luminousInverter(s)
+  || batteriesOf(s).some((b) => isLuminous(b.brand) && b.serials.some((x) => luminousBattery(x)))
+
+const luminousInverter = (s: Partial<Plant>) => !!s.inverter && !s.inverterBrand
+
+/** The whole plant's readings come through the data logger on a Luminous inverter; one on a Helios battery sends only that battery's.
+ *  Plants from before Add Plant (no `sections`) all have one. */
+export const hasLiveData = (p: Partial<Plant> | undefined) => !p?.sections || (!!p.datalogger && luminousInverter(p))
+
+/** What a newly added inverter does to the data logger: the one from the Luminous inverter it replaces is dropped (its own is scanned next); a Helios battery's stays. */
+export const withoutLogger = (s: Partial<Plant>): Partial<Plant> => (loggerReady(s) && !luminousInverter(s) ? {}
+  : { datalogger: undefined, loggerType: undefined, ssid: undefined, sections: { ...s.sections, logger: undefined } })
+
+/** Helios is Luminous's lithium battery: its built-in Bluetooth lets a phone nearby read it, down to each cell. */
+export const isHelios = (b: BatteryInfo) => isLuminous(b.brand) && b.type === 'Lithium-ion'
 
 /** Only on-grid inverters take no battery. An unknown type counts as taking one, so the customer is asked. */
 export const supportsBattery = (c: InverterCategory | undefined) => c !== 'on-grid'
 
 /** Where setup goes next, from what the draft already has (flow v3). A skipped data logger is `sections.logger: 'none'`; Skip on the
- *  other scanners goes to Solar itself. */
+ *  battery scanner goes to the panels itself. */
 export function nextStep(s: Partial<Plant>) {
   const battery = batteriesOf(s).length > 0
-  if (!hasInverter(s) && !battery) return '/add/devices'
-  if (s.inverter && !s.inverterBrand && !loggerReady(s) && s.sections?.logger !== 'none') return s.datalogger ? '/add/wifi' : '/add/datalogger'
-  if (!hasInverter(s)) return '/add/inverter'
-  return !battery && supportsBattery(s.category) ? '/add/battery-scan' : '/add/solar'
+  if (hasInverter(s) === battery && !hasLuminous(s)) return '/add/devices' // nothing yet, or (an old draft) both from other brands
+  if (!hasLuminous(s) && !hasInverter(s)) return '/add/inverter'
+  // A Luminous inverter, or a Helios battery on its own (its own journey: no inverter is asked for).
+  if (!s.inverterBrand && !loggerReady(s) && s.sections?.logger !== 'none') return s.datalogger ? '/add/wifi' : '/add/datalogger'
+  return hasInverter(s) && !battery && (supportsBattery(s.category) || !hasLuminous(s)) ? '/add/battery-scan' : '/add/solar-scan'
 }
 
 export type SerialKind = 'inverter' | 'datalogger' | 'battery' | 'panel'
@@ -65,21 +83,24 @@ export function wrongKindError(raw: string, expected: SerialKind) {
   return kind && kind !== expected ? `This looks like ${KIND_NAME[kind]} serial. Scan the ${LABEL[expected]} label.` : undefined
 }
 
-/** The scanner's uses, named by route: an inverter or a battery, only an inverter, its data logger, only a battery. */
-export type ScanTarget = 'devices' | 'inverter' | 'datalogger' | 'battery-scan'
+/** The scanner's uses, named by route: the first scan (an inverter), an inverter for a plant that has a battery, its data logger, a battery, a solar panel. */
+export type ScanTarget = 'devices' | 'inverter' | 'datalogger' | 'battery-scan' | 'solar-scan'
 
 /** What a scanned or typed serial leads to: a device, a reason it can't be used here, or kind null when it isn't recognised. */
-export function readScan(raw: string, target: ScanTarget): { kind?: 'inverter' | 'datalogger' | 'battery' | null; error?: string } {
+export function readScan(raw: string, target: ScanTarget): { kind?: SerialKind | null; error?: string } {
   if (!cleanSerial(raw)) return { error: 'Enter a serial number' }
   const { kind } = classifySerial(raw)
-  if (target === 'datalogger') { // an unknown prefix still counts: only its length is checked, by the screen (user decision, Phase 3)
+  if (target === 'datalogger') { // only a Luminous one works; a serial of the wrong length is explained by the screen
+    if (kind === null && cleanSerial(raw).length === 20) return { kind }
     const error = wrongKindError(raw, 'datalogger')
     return error ? { error } : { kind: 'datalogger' }
   }
   if (kind === null) return { kind }
-  if (kind === 'datalogger') return { error: 'This is a data logger serial. Scan your inverter first, then its data logger.' }
-  if (kind === 'panel') return { error: 'This is a solar panel serial. You can add panels separately.' }
-  const error = target === 'devices' ? undefined : wrongKindError(raw, target === 'inverter' ? 'inverter' : 'battery')
+  const expected = target === 'battery-scan' ? 'battery' : target === 'solar-scan' ? 'panel' : 'inverter'
+  if (kind === 'datalogger' && expected === 'inverter') return { error: 'This is a data logger serial. Scan your inverter first, then its data logger.' }
+  if (kind === 'panel' && expected !== 'panel') return { error: 'This is a solar panel serial. You can add panels separately.' }
+  if (kind === 'battery' && target === 'devices') return { error: 'This is a battery serial. Use “Having a Helios battery?” to add it.' }
+  const error = wrongKindError(raw, expected)
   return error ? { error } : { kind }
 }
 
@@ -199,13 +220,13 @@ export const canCreate = (s: PlantSetup, takenNames: string[] = []) =>
 /** The inverter's category from its access code; null when the code isn't recognised (the step still accepts the serial). */
 export const inverterCategoryOf = (serial: string) => classifySerial(serial).category ?? null
 
-/** The data logger's type from its prefix. A serial that doesn't say counts as Wi-Fi (user decision, Phase 3). */
+/** The data logger's type from its prefix (`readScan` refuses any other prefix). */
 export const loggerTypeOf = (serial: string): LoggerType => LOGGER_PREFIX[cleanSerial(serial).slice(0, 4)] ?? 'wifi'
 
 /** The plant to save from a finished draft. No inverter: model and serial are '' (the Plant type keeps them required). LTE: no ssid.
  *  `sections` marks it as an Add Plant plant, so the Devices page lists only what was added. */
 export function plantFrom(s: PlantSetup): Plant {
-  const { startIdx: _, logger: __, edit: ___, listIdx: ____, batteryInfo: _b, solar: _s, ...p } = s
+  const { startIdx: _, logger: __, edit: ___, listIdx: ____, request: _r, batteryInfo: _b, solar: _s, ...p } = s
   const batteries = batteriesOf(s), solars = solarsOf(s)
   return { ...p, model: s.model ?? '', inverter: s.inverter ?? '', datalogger: s.datalogger ?? '', ssid: s.ssid ?? '',
     batteries, solars, battery: batteries.length > 0, // the flag Home and Energy read

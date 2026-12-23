@@ -45,7 +45,7 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
 
 export function IconButton({ icon: I, label, variant = 'secondary', size = 40, className = '', onClick, ...rest }: IconButtonProps) {
   return (
-    <button {...rest} aria-label={label} title={label} className={`btn icon-btn icon-btn--${size} ${className}`} data-variant={variant}
+    <button type="button" {...rest} aria-label={label} title={label} className={`btn icon-btn icon-btn--${size} ${className}`} data-variant={variant}
       onClick={(e) => { haptic('tap'); onClick?.(e) }}>
       <I />
     </button>

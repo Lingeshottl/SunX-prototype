@@ -1,6 +1,6 @@
 // Devices page (spec "Device page"). No backend: `demoDevices` builds plausible readings; `null` always means "the device didn't send it".
 import { DEMO_MODEL, type BatteryInfo, type Plant, type SolarInfo } from './plant'
-import { batteriesOf, hasInverter, hasLiveData, solarsOf } from './onboarding'
+import { batteriesOf, hasInverter, hasLiveData, isHelios, solarsOf } from './onboarding'
 
 export type DeviceKind = 'inverter' | 'panels' | 'battery' | 'logger'
 export const KINDS: DeviceKind[] = ['inverter', 'panels', 'battery', 'logger']
@@ -14,6 +14,7 @@ export const STATUS: Record<string, { tone: Tone; issue?: boolean }> = {
   Charging: { tone: 'success' }, Discharging: { tone: 'info' }, Idle: { tone: 'neutral' }, Low: { tone: 'warning', issue: true },
   Connected: { tone: 'success' }, 'Weak Signal': { tone: 'warning', issue: true }, 'Not Connected': { tone: 'error', issue: true },
   Offline: { tone: 'neutral', issue: true }, 'No Live Data': { tone: 'neutral' }, // no Luminous data logger on the plant
+  'Not Nearby': { tone: 'neutral' }, // a Helios battery with no data logger, out of the phone's Bluetooth range
 }
 
 /** "3.2 kW", or "Not available" when the device didn't report it. Never 0 in place of a missing value. */
@@ -74,7 +75,7 @@ export const duration = (from: Date, to: Date) => {
 }
 
 // Demo state, reachable from the dev page list as ?state=… (no backend can produce these yet).
-export type DemoState = 'normal' | 'night' | 'fault' | 'offline' | 'phone-offline' | 'section-failed' | 'loading'
+export type DemoState = 'normal' | 'night' | 'away' | 'fault' | 'offline' | 'phone-offline' | 'section-failed' | 'loading'
 
 // id: route and custom-name key (`battery`, `battery-2`, …). entry: index in the plant's battery or solar list. title: the card name.
 type Base = { kind: DeviceKind; id: string; entry?: number; title: string; name: string; model: string; status: string; reason?: string; failed?: string }
@@ -87,7 +88,9 @@ export type Panels = Base & { kind: 'panels'; count: number | null; capacityKwp:
   health: { score: number; days: number; belowPct: number | null; trend: number[] } | null }
 export type Battery = Base & { kind: 'battery'; pct: number | null; kw: number | null; capacityKwh: number | null; reservePct: number | null; loadKw: number | null
   chargedKwh: number | null; dischargedKwh: number | null // today: energy in (from solar or grid) and out (to the home)
-  installedOn: Date; healthPct: number | null; tempC: number | null; cuts: Cut[] }
+  installedOn: Date; healthPct: number | null; tempC: number | null; cuts: Cut[]
+  /** Helios only: when the phone last read it over Bluetooth, and each cell's voltage then. */
+  readAt: Date | null; cells: number[] | null }
 export type Logger = Base & { kind: 'logger'; serial: string; firmware: string | null; lastData: Date; type: 'Wi-Fi' | 'Mobile network'; signal: 'Strong' | 'Fair' | 'Weak' | null; ssid: string | null }
 export type Device = Inverter | Panels | Battery | Logger
 
@@ -152,11 +155,14 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
   }
 
   const batteryFor = (bat: BatteryInfo | undefined, i = 0, n = 1): Battery => {
-  const model = bat ? `${bat.brand} ${bat.type}` : 'Helios 5 kWh'
+  const model = bat ? `${bat.brand} ${bat.type}` : 'Helios 5 kWh', helios = !bat || isHelios(bat)
   return { kind: 'battery', ...titled('battery', i, n, model), model,
     status: offline ? 'Offline' : night ? 'Discharging' : 'Charging', reason: offline ? `Not sending data ${since}` : undefined,
     pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: bat ? bat.capacity : 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, reservePct: 20, loadKw: 0.6, installedOn,
     healthPct: 97, tempC: null, failed: failed ? 'cuts' : undefined,
+    // shortcut: made-up Bluetooth readings of one 16-cell pack; use the battery's real response (and one set per battery) once its query is known.
+    readAt: helios ? (state === 'away' ? new Date(now.getTime() - 3 * 3_600_000) : now) : null,
+    cells: helios ? Array.from({ length: 16 }, (_, c) => 3.32 + ((c * 7) % 5) / 100) : null,
     cuts: [...(night ? [{ start: at(now, 20, 20), end: null, coveredMin: Math.max(0, Math.round((now.getTime() - at(now, 20, 20).getTime()) / 60_000)) }] : []),
       { start: at(now, 18, 5, 1), end: at(now, 19, 50, 1), coveredMin: 105 }, { start: at(now, 6, 30, 4), end: at(now, 7, 10, 4), coveredMin: 25 },
       { start: at(now, 14, 0, 9), end: at(now, 14, 20, 9), coveredMin: 0 }] }
@@ -172,7 +178,9 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
         ...batteriesOf(plant).map((x, i, all) => batteryFor(x, i, all.length)), ...(plant.datalogger ? [logger] : [])]
     : [inverter, panelsFor(undefined), ...(plant?.battery ? [batteryFor(undefined)] : []), logger]
   const live = hasLiveData(plant)
-  return { list: live ? list : list.map((d) => ({ ...d, status: 'No Live Data', reason: undefined }) as Device), updated, live }
+  // Otherwise only a Helios battery has readings: from its own data logger, or from the phone when it's near.
+  const status = (d: Device) => (d.kind === 'logger' ? d.status : d.kind !== 'battery' || !d.readAt ? 'No Live Data' : state === 'away' && !plant?.datalogger ? 'Not Nearby' : d.status)
+  return { list: live ? list : list.map((d) => ({ ...d, status: status(d), reason: undefined }) as Device), updated, live }
 }
 
 /** Issue devices first, the rest in the spec's order. */

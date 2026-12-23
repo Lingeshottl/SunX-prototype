@@ -10,6 +10,7 @@ import { SignIn } from './screens/onboarding/SignIn'
 import { Verify } from './screens/onboarding/Verify'
 import { Register } from './screens/onboarding/Register'
 import { Home } from './screens/home/Home'
+import { HomeHouse } from './screens/home/HomeHouse'
 import { Energy } from './screens/energy/Energy'
 import { Devices } from './screens/devices/Devices'
 import { DeviceDetail } from './screens/devices/DeviceDetail'
@@ -39,7 +40,7 @@ import { Invited } from './screens/family/Invitations'
 // hidden: import { PlantFiles } from './screens/devices/PlantFiles'
 import { SiProfile } from './screens/si/Profile'
 import { SiMenu } from './screens/si/Menu'
-import { SiCustomer, SiCustomerVerify } from './screens/si/Customer'
+import { SiApprove, SiCustomer, SiCustomerAccount } from './screens/si/Customer'
 import { SiRequests } from './screens/si/Requests'
 import { SiLayout } from './screens/si/Layout'
 import { Notifications } from './screens/notifications/Notifications'
@@ -72,6 +73,7 @@ export function App() {
                 <Route path="/register" element={<Register />} />
                 <Route path="/verify-email" element={<Verify mode="email" />} />
                 <Route path="/home" element={<Home />} />
+                <Route path="/home-house" element={<HomeHouse />} />
                 <Route path="/energy" element={<Energy />} />
                 <Route path="/devices" element={<Devices />} />
                 <Route path="/devices/settings" element={<PlantSettings />} />
@@ -121,7 +123,8 @@ export function App() {
                 <Route path="/si/profile" element={<SiProfile />} />
                 <Route path="/si/menu" element={<SiMenu />} />
                 <Route path="/si/customer" element={<SiCustomer />} />
-                <Route path="/si/customer/verify" element={<SiCustomerVerify />} />
+                <Route path="/si/customer/account" element={<SiCustomerAccount />} />
+                <Route path="/si/approve" element={<SiApprove />} />
                 <Route path="/si/requests" element={<SiRequests />} />
                 <Route path="/si/layout" element={<SiLayout />} />
                 <Route path="/kit" element={<Kit />} />

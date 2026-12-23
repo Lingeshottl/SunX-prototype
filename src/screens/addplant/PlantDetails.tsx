@@ -8,7 +8,7 @@ import { Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { plantDetailsErrors, type PlantField } from '../../lib/onboarding'
-import { useKeep, useLeave } from './finish'
+import { ownerPlants, useKeep, useLeave } from './finish'
 import type { PlantType } from '../../lib/plant'
 import { SetupProgress } from './parts'
 import { currentPosition } from './Location'
@@ -54,7 +54,7 @@ function PlantForm() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const taken = (s.user!.plants ?? []).map((p) => p.name ?? p.model)
+    const taken = ownerPlants(s).map((p) => p.name ?? p.model)
     const { name: nameErr, type: typeErr, ...rest } = plantDetailsErrors({ name, type, address: a }, taken)
     const errs = { name: nameErr, type: typeErr, location: Object.keys(rest).length ? "Add your plant's location" : undefined }
     if (nameErr || typeErr || errs.location) {

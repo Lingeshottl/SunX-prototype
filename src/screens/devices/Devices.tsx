@@ -11,7 +11,7 @@ import { AddMenu } from '../addplant/AddMenu'
 import { hasInverter } from '../../lib/onboarding'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { STATUS, clock, demoDevices, sortDevices, type DemoState, type DeviceKind } from '../../lib/devices'
+import { STATUS, ago, clock, demoDevices, sortDevices, type DemoState, type DeviceKind } from '../../lib/devices'
 import inverterImg from '../../assets/device-inverter-3d.png'
 import batteryImg from '../../assets/device-battery.png'
 import '../onboarding/onboarding.css'
@@ -40,6 +40,13 @@ export function useDevices() {
   const data = useMemo(() => demoDevices(plant, state, now), [plant, state, now])
   return { ...data, now, state, plant, own, guest: !!current?.guest, phoneOffline: state === 'phone-offline' || !online, loading: state === 'loading' }
 }
+
+/** How fresh a Helios battery's readings are: from its data logger, or picked up by the phone itself when it's near, so there is nothing to tap. */
+export const NearbyNote = ({ readAt, data: { now, plant, updated } }: { readAt: Date; data: ReturnType<typeof useDevices> }) => plant?.datalogger
+  ? <p className="t-12-regular text-secondary dev-near">Updated {ago(updated, now)} from your data logger</p>
+  : readAt < now
+  ? <Banner tone="info" title={`Last Updated ${ago(readAt, now)}`}>Your battery updates on its own whenever your phone is near it.</Banner>
+  : <p className="t-12-regular text-secondary dev-near">Updated just now from your battery</p>
 
 /** Shared banners: phone offline, then plant offline (last data and its time). */
 export function StateBanners({ updated, phoneOffline, plantOffline }: { updated: Date; phoneOffline: boolean; plantOffline: boolean }) {
@@ -89,9 +96,9 @@ export function Devices() {
         <HeaderAction filled icon={SettingsIcon} label="Plant Settings" onClick={() => nav('/devices/settings')} />
       </>} />
       <div className="screen__body dev__body">
-        <StateBanners updated={d.updated} phoneOffline={d.phoneOffline} plantOffline={plantOffline} />
+        <StateBanners updated={d.updated} phoneOffline={d.live && d.phoneOffline} plantOffline={plantOffline} />
 
-        {!d.live && !d.loading && <NoLiveData own={d.own} />}
+        {!d.live && !d.loading && !(d.plant?.datalogger && !hasInverter(d.plant)) && <NoLiveData own={d.own} />}
 
         <div className="dev-grid">
           {d.loading ? <Skeleton heights={[248, 248, 248, 248]} /> : devices.map((x) => {

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 import { Header, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
@@ -43,13 +43,15 @@ function SolarForm() {
   const setup = s.setup!, list = solarsOf(setup)
   const setupStep = setup.edit === undefined // the last step of Add Plant; on the Devices page the form adds another entry
   const idx = setupStep ? 0 : list.length, p = list[idx]
+  const scanned: string | undefined = useLocation().state?.serial || undefined // from the scanner
+  const read = scanned && !p?.specs ? luminousPanel(scanned) : null
   const form = useRef<HTMLFormElement>(null)
   const [v, setV] = useState({ count: p ? String(p.count) : '', capacity: p ? String(p.capacityKwp) : '',
-    brand: p?.specs?.brand ?? '', model: p?.specs?.model ?? '', wp: p?.specs?.wp ?? '' })
-  const [pick, setPick] = useState<Record<Picker, string>>({ tech: p?.specs?.tech ?? '', orientation: p?.orientation ?? '', installation: p?.installation ?? '',
+    brand: p?.specs?.brand ?? read?.brand ?? '', model: p?.specs?.model ?? read?.model ?? '', wp: p?.specs?.wp ?? read?.wp ?? '' })
+  const [pick, setPick] = useState<Record<Picker, string>>({ tech: p?.specs?.tech ?? read?.tech ?? '', orientation: p?.orientation ?? '', installation: p?.installation ?? '',
     earthing: yesNo(p?.earthing), arresters: yesNo(p?.arresters),
     tracking: (Object.keys(TRACKING) as (keyof typeof TRACKING)[]).find((k) => TRACKING[k] === p?.tracking) ?? '' })
-  const [serials, setSerials] = useState<string[]>(p?.serials ?? [])
+  const [serials, setSerials] = useState<string[]>(() => { const own = p?.serials ?? []; return scanned && !own.includes(scanned) ? [...own, scanned] : own })
   const [bill, setBill] = useState(p?.bill ?? '')
   const [photos, setPhotos] = useState<string[]>(p?.images ?? [])
   const [errors, setErrors] = useState<Partial<Record<SolarField, string>>>({})
@@ -90,15 +92,17 @@ function SolarForm() {
     if (lum && !v.brand && !v.model && !v.wp && !pick.tech) { setV((x) => ({ ...x, brand: lum.brand, model: lum.model, wp: lum.wp })); setPick((x) => ({ ...x, tech: lum.tech })) }
     clear('serials')
   }
+  // Filled in from a serial number, so not editable; removing that serial unlocks them.
+  const lum = serials.map(luminousPanel).find(Boolean)
+  const locked = !!lum && v.brand === lum.brand && v.model === lum.model && v.wp === lum.wp && pick.tech === lum.tech
   const picker = (k: Picker) => (
-    <Select label={`${PICKERS[k].label} (Optional)`} placeholder="Choose" options={PICKERS[k].options} value={pick[k] || null}
+    <Select disabled={k === 'tech' && locked} label={`${PICKERS[k].label} (Optional)`} placeholder="Choose" options={PICKERS[k].options} value={pick[k] || null}
       onChange={(x: string) => setPick((p) => ({ ...p, [k]: x }))} />
   )
 
   return (
     <div className="screen">
-      <Header center title="Solar Panel Details" onBack={leave.back}
-        end={setupStep && <Button variant="tertiary" size={40} onClick={() => { haptic('tap'); create({ ...setup, solar: undefined, solars: [] }) }}>Skip</Button>} />
+      <Header center title="Solar Panel Details" onBack={leave.back} />
       <SetupProgress step="solar" />
       <form ref={form} className="screen__body" id="solar-form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
         <div className="onb__content">
@@ -109,9 +113,9 @@ function SolarForm() {
           </div>
           <MenuList title="Panel Specifications (Optional)">
             <div className="onb__form solar__specs">
-              <Input label="Brand" placeholder="e.g. Luminous" value={v.brand} onChange={(e) => set('brand', e.target.value)} />
-              <Input label="Model" placeholder="e.g. Mono PERC 540 Wp" value={v.model} onChange={(e) => set('model', e.target.value)} />
-              <Input label="Panel Wattage" placeholder="e.g. 540" inputMode="numeric" value={v.wp} error={errors.wp}
+              <Input label="Brand" disabled={locked} placeholder="e.g. Luminous" value={v.brand} onChange={(e) => set('brand', e.target.value)} />
+              <Input label="Model" disabled={locked} placeholder="e.g. Mono PERC 540 Wp" value={v.model} onChange={(e) => set('model', e.target.value)} />
+              <Input label="Panel Wattage" disabled={locked} placeholder="e.g. 540" inputMode="numeric" value={v.wp} error={errors.wp}
                 trailing={<span className="t-14-regular text-secondary">Wp</span>} onChange={(e) => set('wp', e.target.value)} />
               {picker('tech')}
             </div>

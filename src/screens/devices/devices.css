@@ -76,6 +76,11 @@
 .dev-io__cell + .dev-io__cell { border-top: 1px solid var(--border-default); }
 
 
+/* Helios battery: when it was last read, and its cells four to a row. */
+.dev-near { text-align: center; }
+.menu-list.dev-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; padding: 16px; list-style: none; }
+.dev-cells li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
 /* Battery controls (controls variation). */
 .dev-lock { padding: 0 var(--padding-x-4); margin-bottom: -12px; }
 .menu-list.dev-ctrl { gap: var(--gap-12); padding: 16px; overflow: visible; }

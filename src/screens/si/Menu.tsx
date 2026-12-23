@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { BellIcon, ClipboardListIcon, InfoCircleIcon, Logout2Icon, QuestionCircleIcon, SettingsIcon, UserCircleIcon, UserPlusIcon } from '@solar-icons/react/linear'
+import { BellIcon, ClipboardListIcon, InfoCircleIcon, Logout2Icon, QuestionCircleIcon, UserCircleIcon } from '@solar-icons/react/linear'
 import { Avatar, Badge, Header, MenuItem, MenuList } from '../../components/Display'
 import { Dialog } from '../../components/Overlay'
 import { Button } from '../../components/Button'
 import { useSession } from '../../app/session'
+import { SettingsMenu } from '../settings/Settings'
 import '../profile/profile.css'
 
-/** The installer's menu as a page, laid out like the homeowner's Profile: their own work and help only, none of the homeowner's settings. */
+/** The installer's menu as a page, laid out like the homeowner's Profile: their own work, the app's settings and help. */
 export function SiMenu() {
   const nav = useNavigate()
   const s = useSession()
@@ -22,14 +23,11 @@ export function SiMenu() {
         <div className="profile__head"><Avatar name={name} src={s.user.photo} /><h1 className="t-23-semibold">{name}</h1></div>
         <div className="profile__menu">
           <MenuList>
-            <MenuItem icon={UserCircleIcon} label="Partner Profile" onClick={() => nav('/si/profile')} />
+            <MenuItem icon={UserCircleIcon} label="Profile" onClick={() => nav('/si/profile')} />
             <MenuItem icon={BellIcon} label="Notifications" badge={unread > 0 && <Badge tone="info" showIcon={false}>{unread}</Badge>} onClick={() => nav('/notifications')} />
-            <MenuItem icon={UserPlusIcon} label="Add Customer" onClick={() => nav('/si/customer')} />
             <MenuItem icon={ClipboardListIcon} label="Onboarding Requests" onClick={() => nav('/si/requests')} />
           </MenuList>
-          <MenuList title="Settings">
-            <MenuItem icon={SettingsIcon} label="Notification Settings" onClick={() => nav('/notifications/settings')} />
-          </MenuList>
+          <SettingsMenu partner />
           <MenuList title="Help Centre">
             <MenuItem icon={QuestionCircleIcon} label="Support & FAQ" onClick={() => nav('/faq')} />
             <MenuItem icon={InfoCircleIcon} label="About" onClick={() => nav('/about')} />

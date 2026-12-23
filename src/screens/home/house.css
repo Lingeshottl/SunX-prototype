@@ -1,0 +1,6 @@
+/* Home with the house (copy of Home): the house fills the empty "3D space" window, so the first card keeps its place (y=746 at 412 wide). */
+.home--house .home__body { padding-top: 229px; }
+.house { display: block; width: calc(100% + 40px); margin: 0 -20px 149px; } /* edge to edge, past the body's 20px sides */
+.home--house [data-no-data] .house { margin-bottom: 0; }
+.house__shadow { fill: #a8bad3; }
+[data-theme="dark"] .house__shadow { fill: #0d1626; } /* a pale blue shadow would glow on the dark page */

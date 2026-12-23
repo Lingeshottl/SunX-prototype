@@ -98,8 +98,8 @@ export function WeatherSheet({ open, onClose, list }: { open: boolean; onClose: 
             {[demoForecast(new Date(now.at.getTime() - 3600e3))[0], ...list].map((x, i) => (
               <li key={x.at.getTime()} className="weather__hour" aria-current={i === 1 ? 'time' : undefined}>
                 <span className="t-14-medium">{i === 1 ? 'Now' : hourLabel(x.at)}</span>
-                <span className="t-17-semibold">{x.temp}°</span>
                 <WeatherIcon condition={x.condition} at={x.at} />
+                <span className="t-17-semibold">{x.temp}°</span>
                 <span className="t-14-regular weather__rain">{x.rainPct ? <><WaterdropIcon />{x.rainPct}%</> : ' '}</span>
               </li>
             ))}

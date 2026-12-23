@@ -10,7 +10,7 @@ import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { formatDate } from '../../lib/date'
 import type { BatteryInfo } from '../../lib/plant'
-import { batteriesOf, batteryErrors, isoDay, luminousBattery, otherSerials, serialListError, wrongKindError, type BatteryField } from '../../lib/onboarding'
+import { batteriesOf, batteryErrors, hasInverter, hasLuminous, isLuminous, isoDay, luminousBattery, otherSerials, serialListError, wrongKindError, type BatteryField } from '../../lib/onboarding'
 import { useDeviceDone } from './finish'
 import { Attachments, SerialList, SetupProgress, demoSerial } from './parts'
 import '../onboarding/onboarding.css'
@@ -35,8 +35,9 @@ function BatteryForm() {
   const done = useDeviceDone()
   const setup = s.setup!, list = batteriesOf(setup)
   // Setup has one battery entry, so coming back to this step edits it; on the Devices page the form always adds another.
-  const idx = setup.edit === undefined ? 0 : list.length, b = list[idx]
   const scanned: string | undefined = useLocation().state?.serial || undefined, lum = scanned ? luminousBattery(scanned) : null // from the scanner
+  // A Luminous battery scanned after another brand's replaces it, so it starts from an empty form.
+  const idx = setup.edit === undefined ? 0 : list.length, b = lum && list[idx] && !isLuminous(list[idx].brand) ? undefined : list[idx]
   const form = useRef<HTMLFormElement>(null)
   const known = !b || BRANDS.some((x) => x.value === b.brand)
   const [brandPick, setBrandPick] = useState(b ? (known ? b.brand : 'Other') : lum?.brand ?? '')
@@ -58,14 +59,19 @@ function BatteryForm() {
     backupCapacity: num(v.backup), serials, purchased: purchased ? isoDay(purchased) : undefined, bill: bill || undefined, images: photos }
 
   const save = () => {
-    const errs = batteryErrors(info)
+    const errs = batteryErrors(info), next = { ...setup, batteryInfo: undefined, batteries: [...list.slice(0, idx), info as BatteryInfo, ...list.slice(idx + 1)] }
+    // A plant needs one Luminous device: this battery, unless the inverter is Luminous or still to come.
+    if (setup.edit === undefined && !hasLuminous(next)) {
+      if (isLuminous(info.brand)) errs.serials ??= 'Add the serial number of at least one Luminous battery'
+      else if (hasInverter(setup)) errs.brand ??= 'Make sure your battery is a Luminous one. You’ll need it to go with your inverter.'
+    }
     if (Object.keys(errs).length) {
       setErrors(errs); haptic('error')
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus())
       return
     }
     haptic('tap')
-    done({ ...setup, batteryInfo: undefined, batteries: list.map((x, i) => (i === idx ? info as BatteryInfo : x)).concat(b ? [] : [info as BatteryInfo]) }, b ? 'Battery updated' : 'Battery added')
+    done(next, b ? 'Battery updated' : 'Battery added')
   }
 
   const check = (serial: string, list: string[]) => {
@@ -80,6 +86,9 @@ function BatteryForm() {
     clear('serials')
   }
 
+  // Filled in from a serial number, so not editable; removing that serial unlocks them.
+  const fromSerial = serials.map(luminousBattery).find(Boolean), locked = !!fromSerial && brandPick === fromSerial.brand && type === fromSerial.type
+
   return (
     <div className="screen">
       <Header center title="Battery Details" onBack={() => nav(-1)} />
@@ -87,11 +96,11 @@ function BatteryForm() {
       <form ref={form} className="screen__body" id="battery-form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
         <div className="onb__content">
           <div className="onb__form">
-            <Select label="Brand" placeholder="Choose Brand" options={BRANDS} value={brandPick || null} error={brandPick === 'Other' ? undefined : errors.brand}
+            <Select label="Brand" disabled={locked} placeholder="Choose Brand" options={BRANDS} value={brandPick || null} error={brandPick === 'Other' ? undefined : errors.brand}
               onChange={(x: string) => { setBrandPick(x); clear('brand') }} />
             {brandPick === 'Other' && <Input label="Brand Name" placeholder="e.g. Okaya" value={otherBrand} error={errors.brand}
               onChange={(e) => { setOtherBrand(e.target.value); clear('brand') }} />}
-            <Select label="Battery Type" placeholder="Choose Battery Type" options={TYPES} value={type || null} error={errors.type}
+            <Select label="Battery Type" disabled={locked} placeholder="Choose Battery Type" options={TYPES} value={type || null} error={errors.type}
               onChange={(x: string) => { setType(x); clear('type') }} />
             <Input label="Number of Batteries" placeholder="e.g. 2" inputMode="numeric" value={v.count} error={errors.count} onChange={(e) => set('count', e.target.value)} />
             <Input label="Total Capacity" placeholder="e.g. 5" inputMode="decimal" value={v.capacity} error={errors.capacity}

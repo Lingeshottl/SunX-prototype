@@ -7,7 +7,7 @@ import { SegmentedControl, Toggle } from '../../components/Controls'
 import { BottomSheet, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import {
-  DEFAULT_SETTINGS, LOADS, MODES, backup, clock, coverage, covered, cutMin, day, hm, loadKw, na,
+  DEFAULT_SETTINGS, LOADS, MODES, ago, backup, clock, coverage, covered, cutMin, day, hm, loadKw, na,
   type Battery, type BatterySettings, type LoadId,
 } from '../../lib/devices'
 import { Section, StateBanners, useDevices } from './Devices'
@@ -63,6 +63,16 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
     </div>
 
     </div>
+
+    {d.cells && <section className="dev-group" aria-labelledby="cells-title">
+      <span className="dev-group__head">
+        <h2 id="cells-title" className="t-19-semibold">Cell Voltages</h2>
+        <p className="t-12-regular text-secondary">Highest {Math.max(...d.cells).toFixed(2)} V · Lowest {Math.min(...d.cells).toFixed(2)} V · Updated {ago(d.readAt!, data.now)}{(data.live || data.plant?.datalogger) && d.readAt! < data.now && '. Updates when your phone is near the battery.'}</p>
+      </span>
+      <ol className="menu-list dev-cells">
+        {d.cells.map((v, i) => <li key={i}><span className="t-12-regular text-secondary">Cell {i + 1}</span><span className="t-14-semibold">{v.toFixed(2)} V</span></li>)}
+      </ol>
+    </section>}
 
     {controls && <>
       {lock && <p className="dev-lock t-12-regular text-secondary">{lock}</p>}

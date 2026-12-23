@@ -236,7 +236,9 @@
 :root { --weather-cloud: #C7D0DB; --weather-cloud-back: #A9B4C2; }
 [data-theme="dark"] { --weather-cloud: #9AA6B6; --weather-cloud-back: #6F7B8C; }
 /* One fixed height whatever the content; the content scrolls under the pinned first row. */
-.sheet.weather-sheet { height: 72%; }
+.sheet.weather-sheet { height: 72%; padding-bottom: 0; }
+/* Content runs to the sheet's edge and fades there, so it reads as scrollable; the end padding clears the last card of the fade. */
+.weather-sheet .sheet__content { padding-bottom: 72px; mask-image: linear-gradient(#000 calc(100% - 72px), transparent); }
 /* Groups (now, hours, cards) sit 32px apart; items inside a group stay tight. */
 .weather { display: flex; flex-direction: column; gap: 32px; }
 .weather ul { list-style: none; margin: 0; padding: 0; }

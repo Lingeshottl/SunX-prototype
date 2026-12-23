@@ -8,7 +8,7 @@ import { Button } from './Button'
 import { BottomSheet } from './Overlay'
 import { saveUser, useSession } from '../app/session'
 import { haptic } from '../lib/haptics'
-import { hasInverter } from '../lib/onboarding'
+import { batteriesOf, hasInverter, isHelios } from '../lib/onboarding'
 import { draftOwner, loadDraft, resumeRoute } from '../lib/draft'
 import '../screens/addplant/addplant.css' // .plant-pick
 import '../screens/profile/profile.css' // .option__check, shared with the Language sheet
@@ -77,6 +77,10 @@ export function NoLiveData({ own }: { own: number }) {
     <Banner title="Add Your Data Logger to See Live Data" action={{ label: 'Scan Data Logger', onClick: add('/add/datalogger') }}>
       It sends your inverter’s readings to the app.</Banner>
   )
+  if (!hasInverter(p) && batteriesOf(p).some(isHelios)) return p.datalogger
+    ? <Banner title="Live Data Isn’t Available">This plant’s readings come from its Helios battery.</Banner>
+    : <Banner title="Add a Data Logger to See Your Battery From Anywhere" action={{ label: 'Scan Data Logger', onClick: add('/add/datalogger') }}>
+        Without one, your Helios battery updates when your phone is near it.</Banner>
   return hasInverter(p)
     ? <Banner title="Live Data Isn’t Available">Your {p.inverterBrand} inverter can’t send readings to this app.</Banner>
     : <Banner title="Add Your Inverter to See Live Data" action={{ label: 'Scan Inverter', onClick: add('/add/inverter') }}>

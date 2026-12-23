@@ -18,7 +18,8 @@ const THEMES: { id: ThemePref; label: string; icon: typeof SunIcon }[] = [
 const THEME_VALUE: Record<ThemePref, string> = { system: 'Auto', light: 'Light', dark: 'Dark' }
 
 // Account & Settings menu (Figma 1904:23145), shown as a section of Profile. Profile guards sign-in.
-export function SettingsMenu() {
+// partner: the installer's menu, without the homeowner's account and plant widget.
+export function SettingsMenu({ partner }: { partner?: boolean }) {
   const nav = useNavigate()
   const toast = useToast()
   const s = useSession()
@@ -35,9 +36,9 @@ export function SettingsMenu() {
 
   return (
     <>
-        <MenuList title="Account & Settings">
-          <MenuItem icon={UserCircleIcon} label="Account" onClick={() => nav('/account')} />
-          <MenuItem icon={BellIcon} label="Notifications" onClick={() => nav('/notifications/settings')} />
+        <MenuList title={partner ? 'Settings' : 'Account & Settings'}>
+          {!partner && <MenuItem icon={UserCircleIcon} label="Account" onClick={() => nav('/account')} />}
+          <MenuItem icon={BellIcon} label={partner ? 'Notification Settings' : 'Notifications'} onClick={() => nav('/notifications/settings')} />
           <MenuItem icon={TranslateIcon} label="Language" value={LANGS.find((l) => l.id === s.prefs.language)!.label.split(' ')[0]}
             onClick={() => { setLang(s.prefs.language); setSheet('language') }} />
           <MenuItem icon={PaletteIcon} label="Appearance" value={THEME_VALUE[theme.pref]} onClick={() => setSheet('appearance')} />
@@ -46,7 +47,7 @@ export function SettingsMenu() {
           {/* shortcut: the app plays no sounds yet, so this only stores the choice. */}
           <MenuItem icon={VolumeLoudIcon} label="App Sound"
             trailing={<Toggle hideLabel label="App Sound" checked={s.prefs.sound} onChange={(v) => setPref({ sound: v })} />} />
-          <MenuItem icon={WidgetAddIcon} label="Home Screen Widget" onClick={() => setSheet('widget')} />
+          {!partner && <MenuItem icon={WidgetAddIcon} label="Home Screen Widget" onClick={() => setSheet('widget')} />}
         </MenuList>
 
       <OptionSheet open={sheet === 'language'} onClose={() => setSheet(null)} title="Select Language"

@@ -14,7 +14,7 @@ const VALUES: [RegExp, () => string][] = [
   [/plant name/i, () => `Demo Plant ${digits(4)}`],
   [/^name$/i, () => 'My Device'],
   [/installation address/i, () => '12, 4th Cross, Indiranagar, Bengaluru 560038'],
-  [/serial/i, () => demoSerial(location.hash.includes('/battery') ? 'LMB' : location.hash.includes('/solar') ? 'LMP' : '12A')()],
+  [/serial/i, () => demoSerial(location.hash.includes('/battery') ? 'LMB' : location.hash.includes('/solar') ? 'LMP' : location.hash.includes('/datalogger') ? 'SXDL' : '12A')()],
   [/password/i, () => 'sunx1234'],
   [/ssid/i, () => 'Home Wi-Fi'],
   [/investment/i, () => '250000'],
