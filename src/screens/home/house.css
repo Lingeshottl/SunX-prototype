@@ -1,6 +1,26 @@
-/* Home with the house (copy of Home): the house fills the empty "3D space" window, so the first card keeps its place (y=746 at 412 wide). */
-.home--house .home__body { padding-top: 229px; }
-.house { display: block; width: calc(100% + 40px); margin: 0 -20px 149px; } /* edge to edge, past the body's 20px sides */
-.home--house [data-no-data] .house { margin-bottom: 0; }
+/* Home with the house (copy of Home): the house takes the place of the empty "3D space" window, and the cards follow right under its readings. */
+.home--house .home__body { padding-top: 0; }
+/* Edge to edge, past the body's 20px sides. 63px clear above and 44px below, counted from the readings: each is 45.6px tall and starts a little outside the drawing (HouseReadings' y, as a share of the width). Below, 8 of the 44 are the body's gap. */
+.house { position: relative; width: calc(100% + 40px); margin: calc(63px + 45.6px + (100% + 40px) * 0.0937) -20px calc(36px + 45.6px + (100% + 40px) * 0.0463); }
+.house svg { display: block; width: 100%; overflow: visible; } /* the grid pole stands up out of the frame */
+.home--house [data-no-data] .house { margin-bottom: 20px; }
 .house__shadow { fill: #a8bad3; }
+.house__wire { stroke: #46526b; }
+[data-theme="dark"] .house__wire { stroke: #c9d0dc; } /* a dark wire would vanish between the house and the pole */
 [data-theme="dark"] .house__shadow { fill: #0d1626; } /* a pale blue shadow would glow on the dark page */
+/* Energy glows moving along the wires; HouseDevices sets each one's timing */
+.house .house__flow { position: absolute; inset: 0; pointer-events: none; }
+.house__flow g path { fill: none; stroke-linecap: round; animation: house-flow linear infinite; }
+@keyframes house-flow { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: var(--to); } }
+@media (prefers-reduced-motion: reduce) { .house .house__flow { display: none; } }
+/* Power readings around the house, each with a dashed line to its part */
+.house .house__leads { position: absolute; inset: 0; pointer-events: none; }
+.house__leads path { fill: none; stroke: #8792a8; stroke-width: 2.4; stroke-dasharray: 8 7; }
+[data-theme="dark"] .house__leads path, .home[data-night] .house__leads path:nth-child(-n + 2) { stroke: #b4bdcd; } /* the darker grey fades into an evening or night sky; the first two lines are the ones up there */
+.house__reading { position: absolute; display: flex; flex-direction: column; color: var(--texts-primary); }
+.house__reading[data-side="right"] { align-items: flex-end; }
+.house__reading:not([data-sky]) { flex-direction: column-reverse; }
+.house__reading[data-sky] { transform: translateY(-100%); } /* its near edge is the bottom one */
+.house__reading[data-sky] .text-secondary { color: inherit; opacity: 0.8; } /* grey text would be lost on the changing sky */
+.home[data-night] .house__reading[data-sky] { color: #ffffff; } /* like the header */
+[data-theme="dark"] .house__reading[data-sky], .home[data-night] .house__reading[data-sky] { text-shadow: 0 0 3px rgb(5 7 12 / 0.55), 0 0 10px rgb(5 7 12 / 0.55); } /* keeps the light text readable when the sun or moon passes behind it */

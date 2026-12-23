@@ -28,7 +28,7 @@ export function DeviceDetail() {
   const d = data.list.find((x) => x.id === kind) // the route param is the device id (`battery`, `battery-2`, …)
   if (!d) return <Navigate to="/devices" replace />
 
-  const live = data.live || d.kind === 'logger' || (d.kind === 'battery' && !!d.readAt) // a Helios battery has its own readings
+  const live = data.live || (d.kind === 'logger' && !data.plant?.deactivated) || (d.kind === 'battery' && !!d.readAt) // a Helios battery has its own readings
 
   const back = () => (loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
 

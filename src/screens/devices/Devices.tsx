@@ -98,7 +98,7 @@ export function Devices() {
       <div className="screen__body dev__body">
         <StateBanners updated={d.updated} phoneOffline={d.live && d.phoneOffline} plantOffline={plantOffline} />
 
-        {!d.live && !d.loading && !(d.plant?.datalogger && !hasInverter(d.plant)) && <NoLiveData own={d.own} />}
+        {!d.live && !d.loading && (d.plant?.deactivated || !(d.plant?.datalogger && !hasInverter(d.plant))) && <NoLiveData own={d.own} />}
 
         <div className="dev-grid">
           {d.loading ? <Skeleton heights={[248, 248, 248, 248]} /> : devices.map((x) => {

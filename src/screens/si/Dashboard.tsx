@@ -17,7 +17,7 @@ import { Chip, LineTabs, SegmentedControl } from '../../components/Controls'
 import { haptic } from '../../lib/haptics'
 import { na } from '../../lib/devices'
 import { SI_ID, SI_PLANTS, searchPlants, sortPlants, type Insight, type SiPlant, type SortKey } from '../../lib/siPlants'
-import { activeCustomers, isInvited, searchCustomers, stepsOf, type ActiveCustomer } from '../../lib/customers'
+import { activeCustomers, isInvited, searchCustomers, STEPS, type ActiveCustomer } from '../../lib/customers'
 import { RequestBadge, RequestSheet } from './Requests'
 import photo from '../../assets/rooftop-solar.png'
 import '../onboarding/onboarding.css'
@@ -92,7 +92,7 @@ export function Dashboard() {
                 : <Button variant="secondary" onClick={() => nav('/si/customer')}>Add Customer</Button>}
             </div>
           : list === 'invited'
-            ? foundInvited.map((r) => <PersonCard key={r.id} name={r.name} photo={photoOf(r.phone)} sub={phone(r.phone)} note={stepsOf(r)[r.at.length - 1]!} end={<RequestBadge r={r} />} onOpen={() => setRequest(r.id)} />)
+            ? foundInvited.map((r) => <PersonCard key={r.id} name={r.name} photo={photoOf(r.phone)} sub={phone(r.phone)} note={STEPS[r.at.length - 1]!} end={<RequestBadge r={r} />} onOpen={() => setRequest(r.id)} />)
             : foundActive.map((c) => <PersonCard key={c.phone} name={c.name} photo={photoOf(c.phone)} sub={phone(c.phone)} note={c.plants.length > 1 ? `${c.plants.length} Plants` : c.plants[0]?.name ?? c.request!.address ?? 'Plant Added'}
                 end={c.request ? <RequestBadge r={c.request} /> : <Status p={{ status: worst(c.plants) }} />} onOpen={() => (c.request ? setRequest(c.request.id) : setCustomer(c))} />)}
       </div> : <div className="screen__body si">

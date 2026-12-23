@@ -7,7 +7,7 @@ import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { phoneField } from '../../lib/validate'
-import { canAddPlant, canEdit, isLive, isWaiting, stepsOf, type SiRequest } from '../../lib/customers'
+import { canAddPlant, canEdit, isLive, isWaiting, STEPS, type SiRequest } from '../../lib/customers'
 import './si.css'
 
 const FMT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })
@@ -28,7 +28,7 @@ export function SiRequests() {
       <Header center title="Onboarding Requests" onBack={() => nav('/si/dashboard')} />
       <div className="screen__body profile">
         <MenuList>
-          {list.map((r) => <MenuItem key={r.id} label={r.name} subtext={stepsOf(r)[r.at.length - 1]} badge={<RequestBadge r={r} />} onClick={() => setOpenId(r.id)} />)}
+          {list.map((r) => <MenuItem key={r.id} label={r.name} subtext={STEPS[r.at.length - 1]} badge={<RequestBadge r={r} />} onClick={() => setOpenId(r.id)} />)}
         </MenuList>
       </div>
       <RequestSheet id={openId} onClose={() => setOpenId(null)} />
@@ -36,7 +36,7 @@ export function SiRequests() {
   )
 }
 
-/** One request's contact and progress. Add Plant opens once the customer has approved or their account exists; a wrong contact can be
+/** One request's contact and progress. Add Plant opens once the customer has approved; a wrong contact can be
  *  corrected, and a request cancelled, before that plant is added. */
 export function RequestSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
   const nav = useNavigate()
@@ -63,7 +63,7 @@ export function RequestSheet({ id, onClose }: { id: number | null; onClose: () =
         {open.address && <div className="si-steps__field"><span className="t-12-regular text-secondary">Installation Address</span><p className="t-14-medium">{open.address}</p></div>}
         <div className="si-steps__field"><span className="t-12-regular text-secondary">Progress</span>
         <ol>
-          {stepsOf(open).map((step, i) => { const t = open.at[i]; const I = t ? CheckCircleIcon : ClockCircleIcon
+          {STEPS.map((step, i) => { const t = open.at[i]; const I = t ? CheckCircleIcon : ClockCircleIcon
             if (!t && (open.cancelledAt || open.declinedAt)) return null // it goes no further
             return <li key={step} data-done={t ? true : undefined}><I aria-hidden />
               <span><span className="t-14-medium">{step}</span><span className="t-12-regular text-secondary">{t ? WHEN.format(t) : 'Pending'}</span></span></li> })}

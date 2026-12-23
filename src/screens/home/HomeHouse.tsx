@@ -2,19 +2,21 @@ import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
-import { Avatar, Banner, HeaderAction } from '../../components/Display'
+import { Avatar, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
-import { NoLiveData, PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
+import { NoLiveData, PlantSheet, useAddPlant, usePlants } from '../../components/PlantSheet'
 import { partnerView, useSession } from '../../app/session'
-import { batteriesOf, hasLiveData, isHelios } from '../../lib/onboarding'
+import { hasHeliosReadings, hasLiveData } from '../../lib/onboarding'
 import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { BatteryReadings, Stat } from './Home'
 import { HomeSky } from './HomeSky'
 import { House } from './House'
+import { HouseReadings, type Power } from './HouseReadings'
 import { WeatherPill, WeatherSheet } from './Weather'
 import { demoForecast, useDevWeather } from '../../lib/weather'
 import { MonthDial } from './MonthDial'
+import { useDevices } from '../devices/Devices'
 import { energyFor, INSTALLED, periodRange } from '../../lib/energy'
 import goalFlag from '../../assets/goal-flag.svg'
 import sprout from '../../assets/sprout.png'
@@ -26,6 +28,12 @@ import './house.css'
 
 // shortcut: demo figures from Figma 1931:29614; swap for plant data once there is a backend.
 const DEMO = { generated: 25.34, goal: 50, used: 2.76, saved: 223.9, battery: 70, backupHours: 10.5, exported: 19.22, purchased: 1.7 }
+// The same figures around the house, so they add up: by day the battery takes what the home and grid leave, at night it gives what the grid doesn't
+const POWER: Record<'day' | 'night' | 'out', Power> = {
+  day: { produced: DEMO.generated, consuming: DEMO.used, grid: DEMO.exported, battery: DEMO.generated - DEMO.used - DEMO.exported, charging: true },
+  night: { produced: 0, consuming: DEMO.used, grid: DEMO.purchased, battery: DEMO.used - DEMO.purchased, charging: false },
+  out: { produced: 0, consuming: 0, grid: 0, battery: 0, charging: false },
+}
 // Demo equivalences (500 kWh ≈ 45 trees planted, 50.5 kg CO2 avoided).
 const TREES_PER_KWH = 45 / 500
 const CO2_PER_KWH = 50.5 / 500
@@ -133,20 +141,27 @@ export function HomeHouse() {
   const s = useSession()
   const { hour, live } = useDayHour()
   // Dev sidebar's "Goal Reached" state (#/home-house?goal=reached): demo generation just past the goal.
-  const generated = useSearchParams()[0].get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
+  const params = useSearchParams()[0]
+  const generated = params.get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
+  // Dev sidebar's "No Power" state (#/home-house?power=out): no sun, no grid and an empty battery.
+  const out = params.get('power') === 'out'
+  const level = out ? 0 : DEMO.battery
   // Weather: the pill on the sky opens the forecast sheet.
   const devWeather = useDevWeather()
   const forecast = useMemo(() => demoForecast(new Date(), devWeather ?? undefined), [devWeather, Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
   const [weather, setWeather] = useState(false)
   const addPlant = useAddPlant()
-  const unfinished = useResumePlant()
   const [picking, setPicking] = useState(false)
   const { list, current } = usePlants()
   const [monthIdx, setMonthIdx] = useState(MONTHS.length - 1)
   const own = s.user?.current?.startsWith('own:') ? Number(s.user.current.slice(4)) : 0 // same plant lookup as Energy
   const battery = !s.user?.current?.startsWith('guest:') && !!s.user?.plants?.[own]?.battery
   const readings = !!s.user?.current?.startsWith('guest:') || hasLiveData(s.user?.plants?.[own])
-  const helios = !readings && batteriesOf(s.user!.plants![own]!).some(isHelios)
+  const helios = !readings && hasHeliosReadings(s.user!.plants![own]!)
+  const nearby = useDevices().list.find((d) => d.kind === 'battery' && !!d.readAt)
+  const charge = readings ? level : helios && nearby?.kind === 'battery' ? nearby.pct : null // the same figure as the battery card below; none without data
+  const power = POWER[out ? 'out' : skyAt(hour).sun ? 'day' : 'night']
+  const powered = !readings || power.produced > 0 || power.grid > 0 || level > 0 // any one source keeps the lights on; without data we can't say it's out
   const monthKwh = useMemo(() => Math.round(energyFor(periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
@@ -170,10 +185,7 @@ export function HomeHouse() {
       </header>
 
       <div className="home__body" data-no-data={!readings || undefined}>
-        <House hour={hour} />
-        {unfinished.draft && <Banner title={`Continue Setting Up ${unfinished.draft.name}`} action={{ label: 'Continue', onClick: () => { haptic('tap'); unfinished.resume() } }}>
-          Your plant isn't added yet. Pick up where you left off.
-        </Banner>}
+        <House hour={hour} charge={charge} powered={powered}>{readings && <HouseReadings power={power} />}</House>
         {!readings && (helios ? <BatteryReadings /> : <NoLiveData own={own} />)}
         {readings && <>
         <section className="home-card home-gen">
@@ -201,14 +213,14 @@ export function HomeHouse() {
         <div className="home__row">
           <section className="home-card home-battery">
             <div className="home-battery__ring">
-              <BatteryRing pct={DEMO.battery} />
+              <BatteryRing pct={level} />
               <div className="home-battery__center">
                 <BatteryChargeIcon size={24} />
-                <span className="t-23-semibold">{DEMO.battery}%</span>
+                <span className="t-23-semibold">{level}%</span>
                 <span className="t-14-regular text-secondary">Charged</span>
               </div>
             </div>
-            <span className="t-12-regular text-secondary">~{DEMO.backupHours}h Backup Available</span>
+            <span className="t-12-regular text-secondary">~{out ? 0 : DEMO.backupHours}h Backup Available</span>
           </section>
           <div className="home__col">
             <section className="home-card home-flow">

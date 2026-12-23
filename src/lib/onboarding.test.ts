@@ -287,4 +287,5 @@ test('live data needs a data logger; older plants have one', () => {
   expect(hasLiveData(plantFrom({ ...D, ...LOGGER, batteries: [BAT] }))).toBe(false) // a Helios battery's logger sends only the battery's readings
   expect(hasLiveData({})).toBe(true)
   expect(hasLiveData(undefined)).toBe(true)
+  expect(hasLiveData({ deactivated: true })).toBe(false)
 })

@@ -5,7 +5,7 @@ import { AltArrowDownIcon, WiFiIcon } from '@solar-icons/react/bold'
 import inverterImg from '../assets/device-inverter.png'
 import { Badge, Banner } from './Display'
 import { Button } from './Button'
-import { BottomSheet } from './Overlay'
+import { BottomSheet, useToast } from './Overlay'
 import { saveUser, useSession } from '../app/session'
 import { haptic } from '../lib/haptics'
 import { batteriesOf, hasInverter, isHelios } from '../lib/onboarding'
@@ -18,8 +18,8 @@ export function usePlants() {
   const s = useSession()
   const user = s.user
   const list = [
-    // shortcut: plants carry no live connection state yet, so every data logger shows as connected; read it from the plant once it reports.
-    ...(user?.plants ?? []).map((p, i) => ({ key: `own:${i}`, name: p.name ?? p.model, photo: p.photo, sub: undefined as string | undefined, online: true, guest: false })),
+    // shortcut: plants carry no live connection state yet, so every active plant's data logger shows as connected; read it from the plant once it reports.
+    ...(user?.plants ?? []).map((p, i) => ({ key: `own:${i}`, name: p.name ?? p.model, photo: p.photo, sub: undefined as string | undefined, online: !p.deactivated, guest: false })),
     ...(user?.guestOf ?? []).map((g, i) => ({ key: `guest:${i}`, name: g.name, photo: undefined as string | undefined, sub: `Shared by ${g.owner}` as string | undefined, online: true, guest: true })),
   ]
   const current = list.find((x) => x.key === user?.current) ?? list[0]
@@ -67,12 +67,28 @@ export function useAddDevice() {
   }
 }
 
-/** In place of readings on a plant with no Luminous data logger: a battery (or nothing) without an inverter, a skipped data logger, or another brand's inverter. */
+/** Pauses one of the user's plants, or brings it back. */
+export function useSetActive() {
+  const s = useSession()
+  const toast = useToast()
+  return (own: number, active: boolean) => {
+    const u = s.user!
+    s.update(saveUser(s, { ...u, plants: u.plants!.map((p, i) => (i === own ? { ...p, deactivated: !active } : p)) }))
+    toast({ tone: 'success', message: active ? 'Plant Activated' : 'Plant Deactivated' })
+  }
+}
+
+/** In place of readings on a deactivated plant, or one with no Luminous data logger: a battery (or nothing) without an inverter, a skipped data logger, or another brand's inverter. */
 export function NoLiveData({ own }: { own: number }) {
   const s = useSession()
   const addDevice = useAddDevice()
+  const setActive = useSetActive()
   const p = s.user!.plants![own]!
   const add = (route: string) => () => { haptic('tap'); addDevice(own, route) }
+  if (p.deactivated) return (
+    <Banner title="This Plant Is Deactivated" action={{ label: 'Activate Plant', onClick: () => { haptic('tap'); setActive(own, true) } }}>
+      Activate it to see its readings again.</Banner>
+  )
   if (p.inverter && !p.inverterBrand) return (
     <Banner title="Add Your Data Logger to See Live Data" action={{ label: 'Scan Data Logger', onClick: add('/add/datalogger') }}>
       It sends your inverter’s readings to the app.</Banner>
@@ -112,7 +128,8 @@ export function PlantSheet({ open, onClose }: { open: boolean; onClose: () => vo
               <span className="menu-item__text">
                 <span className="plant-pick__name"><span className="t-17-semibold">{x.name}</span>
                   <WiFiIcon className="plant-pick__wifi" data-online={x.online || undefined} role="img" aria-label={x.online ? 'Data Logger Connected' : 'Data Logger Not Connected'} />
-                  {x.guest && <Badge showIcon={false}>Guest</Badge>}</span>
+                  {x.guest && <Badge showIcon={false}>Guest</Badge>}
+                  {!x.online && <Badge showIcon={false}>Deactivated</Badge>}</span>
                 {x.sub && <span className="t-14-regular menu-item__subtext">{x.sub}</span>}
               </span>
               {x.key === current?.key && <span className="option__check" aria-hidden><CheckIcon /></span>}

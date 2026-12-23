@@ -31,7 +31,7 @@ const luminousInverter = (s: Partial<Plant>) => !!s.inverter && !s.inverterBrand
 
 /** The whole plant's readings come through the data logger on a Luminous inverter; one on a Helios battery sends only that battery's.
  *  Plants from before Add Plant (no `sections`) all have one. */
-export const hasLiveData = (p: Partial<Plant> | undefined) => !p?.sections || (!!p.datalogger && luminousInverter(p))
+export const hasLiveData = (p: Partial<Plant> | undefined) => !p?.deactivated && (!p?.sections || (!!p.datalogger && luminousInverter(p)))
 
 /** What a newly added inverter does to the data logger: the one from the Luminous inverter it replaces is dropped (its own is scanned next); a Helios battery's stays. */
 export const withoutLogger = (s: Partial<Plant>): Partial<Plant> => (loggerReady(s) && !luminousInverter(s) ? {}
@@ -39,6 +39,7 @@ export const withoutLogger = (s: Partial<Plant>): Partial<Plant> => (loggerReady
 
 /** Helios is Luminous's lithium battery: its built-in Bluetooth lets a phone nearby read it, down to each cell. */
 export const isHelios = (b: BatteryInfo) => isLuminous(b.brand) && b.type === 'Lithium-ion'
+export const hasHeliosReadings = (p: Partial<Plant>) => !p.deactivated && batteriesOf(p).some(isHelios)
 
 /** Only on-grid inverters take no battery. An unknown type counts as taking one, so the customer is asked. */
 export const supportsBattery = (c: InverterCategory | undefined) => c !== 'on-grid'

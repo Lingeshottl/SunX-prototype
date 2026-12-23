@@ -40,7 +40,7 @@ import { Invited } from './screens/family/Invitations'
 // hidden: import { PlantFiles } from './screens/devices/PlantFiles'
 import { SiProfile } from './screens/si/Profile'
 import { SiMenu } from './screens/si/Menu'
-import { SiApprove, SiCustomer, SiCustomerAccount } from './screens/si/Customer'
+import { SiApprove, SiCustomer } from './screens/si/Customer'
 import { SiRequests } from './screens/si/Requests'
 import { SiLayout } from './screens/si/Layout'
 import { Notifications } from './screens/notifications/Notifications'
@@ -123,7 +123,6 @@ export function App() {
                 <Route path="/si/profile" element={<SiProfile />} />
                 <Route path="/si/menu" element={<SiMenu />} />
                 <Route path="/si/customer" element={<SiCustomer />} />
-                <Route path="/si/customer/account" element={<SiCustomerAccount />} />
                 <Route path="/si/approve" element={<SiApprove />} />
                 <Route path="/si/requests" element={<SiRequests />} />
                 <Route path="/si/layout" element={<SiLayout />} />

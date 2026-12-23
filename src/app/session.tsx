@@ -68,5 +68,12 @@ export const partnerView = (u: User | null) => !!u?.current?.startsWith('guest:'
 export const saveUser = (s: Session, next: User): Partial<Session> =>
   ({ user: next, users: s.users.map((u) => (u === s.user ? next : u)) })
 
+/** The user without one of their plants. Plants are referred to by index, so the ones after it move up; its service requests go with it. */
+export function withoutPlant(u: User, i: number): User {
+  const plants = u.plants!.filter((_, k) => k !== i)
+  return { ...u, plants, current: plants.length ? 'own:0' : u.guestOf?.length ? 'guest:0' : undefined,
+    requests: u.requests?.filter((r) => r.plant !== i).map((r) => (r.plant > i ? { ...r, plant: r.plant - 1 } : r)) }
+}
+
 export const findUser = (users: User[], c: Contact) =>
   users.find((u) => (c.kind === 'phone' ? u.phone === c.value : u.email === c.value))

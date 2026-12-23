@@ -1,10 +1,10 @@
 import { SUNRISE, SUNSET } from './daylight'
 
-type Pt = [x: number, y: number]
-/** The house drawing's own perspective, on the ground: u runs left along the front wall, v back along the side wall (0 to 1 each). */
-const ground = (u: number, v: number): Pt => {
+export type Pt = [x: number, y: number]
+/** The house drawing's own perspective, on the ground: u runs left along the front wall, v back along the side wall (0 to 1 each). A height lifts the point above the ground. */
+export const ground = (u: number, v: number, height = 0): Pt => {
   const w = 1 + 0.1123 * u + 0.1003 * v
-  return [(640 - 551 * u + 472.4 * v) / w, (898.5 + 34 * u + 30.4 * v) / w]
+  return [(640 - 551 * u + 472.4 * v) / w, (898.5 + 34 * u + 30.4 * v - height) / w]
 }
 const EAVE = 329, RIDGE = 553 // heights above the ground, in drawing pixels at the near corner
 const FACES: [u: number, v: number, height: number][][] = [

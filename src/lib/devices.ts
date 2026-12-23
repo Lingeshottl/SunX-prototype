@@ -114,7 +114,7 @@ export const SUPPORT = { phone: '1800 000 0000', email: 'support@example.com' }
 const at = (now: Date, h: number, m: number, daysAgo = 0) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d }
 
 /** The selected plant's devices, battery only when the plant has one. Times are relative to `now` so the demo reads naturally. */
-export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid' | 'battery' | 'deviceNames' | 'loggerType' | 'sections' | 'batteryInfo' | 'solar' | 'batteries' | 'solars'> & Partial<Pick<Plant, 'model' | 'inverterBrand' | 'inverterKva'>> | undefined, state: DemoState, now: Date) {
+export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid' | 'battery' | 'deviceNames' | 'loggerType' | 'sections' | 'deactivated' | 'batteryInfo' | 'solar' | 'batteries' | 'solars'> & Partial<Pick<Plant, 'model' | 'inverterBrand' | 'inverterKva'>> | undefined, state: DemoState, now: Date) {
   const names = plant?.deviceNames ?? {}
   const name = (k: string) => names[k]?.trim() || DEFAULT_NAME[k as DeviceKind]
   const night = state === 'night', offline = state === 'offline', fault = state === 'fault'
@@ -155,7 +155,7 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
   }
 
   const batteryFor = (bat: BatteryInfo | undefined, i = 0, n = 1): Battery => {
-  const model = bat ? `${bat.brand} ${bat.type}` : 'Helios 5 kWh', helios = !bat || isHelios(bat)
+  const model = bat ? `${bat.brand} ${bat.type}` : 'Helios 5 kWh', helios = !plant?.deactivated && (!bat || isHelios(bat))
   return { kind: 'battery', ...titled('battery', i, n, model), model,
     status: offline ? 'Offline' : night ? 'Discharging' : 'Charging', reason: offline ? `Not sending data ${since}` : undefined,
     pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: bat ? bat.capacity : 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, reservePct: 20, loadKw: 0.6, installedOn,
@@ -179,7 +179,7 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
     : [inverter, panelsFor(undefined), ...(plant?.battery ? [batteryFor(undefined)] : []), logger]
   const live = hasLiveData(plant)
   // Otherwise only a Helios battery has readings: from its own data logger, or from the phone when it's near.
-  const status = (d: Device) => (d.kind === 'logger' ? d.status : d.kind !== 'battery' || !d.readAt ? 'No Live Data' : state === 'away' && !plant?.datalogger ? 'Not Nearby' : d.status)
+  const status = (d: Device) => (d.kind === 'logger' && !plant?.deactivated ? d.status : d.kind !== 'battery' || !d.readAt ? 'No Live Data' : state === 'away' && !plant?.datalogger ? 'Not Nearby' : d.status)
   return { list: live ? list : list.map((d) => ({ ...d, status: status(d), reason: undefined }) as Device), updated, live }
 }
 

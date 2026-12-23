@@ -23,6 +23,7 @@ export type Plant = { model: string; inverter: string; datalogger: string; ssid:
   batteries?: BatteryInfo[]; solars?: SolarInfo[] // one entry per battery bank / panel set (flow v2)
   batteryInfo?: BatteryInfo; solar?: SolarInfo // flow v1 single entries: read through batteriesOf / solarsOf
   sections?: Partial<Record<Section, SectionState>>
+  deactivated?: boolean // paused by the owner: kept with its settings, but shows no readings until activated again
   files?: PlantFile[] // Plant Settings › Plant Files; unset = the demo set
   partner?: { name: string; since: number } | null // service partner with access; unset = the demo partner, null = removed
 }

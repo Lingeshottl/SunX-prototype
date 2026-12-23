@@ -1,7 +1,8 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useTheme } from '../../app/theme'
 import { skyAt } from '../../lib/daylight'
 import { houseShadow, roofLight, sunAcross } from '../../lib/houseShadow'
+import { EnergyFlow, GridPole, HouseDevices, PanelWire } from './HouseDevices'
 
 const at = (pts: string, fill: string) => <polygon points={pts} fill={fill} />
 const line = (d: string, stroke = '#8f9095', width = 1.4) => <path d={d} stroke={stroke} strokeWidth={width} fill="none" />
@@ -80,8 +81,9 @@ const PANEL_DARK = { glass: ['#1b1a2b', '#25233f', '#322e55'], sheet: '#101015',
 
 /** The house: roof with solar panels, gable, door and window. Points are pixels of the 1108×1066 reference render, so parts can be placed straight from it;
  * in dark mode the walls are toned to cool greys, the roof is dimmed and the panels are near-black;
+ * the windows are lit at any hour while the home is `powered`, and no energy moves along the wires when it isn't;
  * the walls are taller, and the side wall and roof edges are squared to the same perspective. The viewBox crops the left eave so the house fills the screen. */
-export function House({ hour }: { hour: number }) {
+export function House({ hour, charge, powered, children }: { hour: number; charge: number | null; powered: boolean; children?: ReactNode }) {
   const sky = skyAt(hour)
   const sun = sky.sun?.opacity ?? 0 // 0 at night, fading in and out at sunrise and sunset
   const fromRight = Math.max(0, sunAcross(hour)) * sun // afternoon sun lights the side wall and leaves the front in shade
@@ -94,7 +96,8 @@ export function House({ hour }: { hour: number }) {
     </linearGradient>
   )
   return (
-    <svg className="house" viewBox="105 330 993 636" aria-hidden>
+    <div className="house">
+    <svg viewBox="105 330 993 636" aria-hidden>
       <defs>
         {fade('glassBlue', 180, 560, 760, 370, panel.glass.map((c, i) => [i / 2, c]))}
         {fade('sheen', 330, 380, 600, 560, [[0.2, '#e3ebff', 0], [0.45, '#e3ebff', 0.17], [0.55, '#e3ebff', 0.17], [0.8, '#e3ebff', 0]])}
@@ -125,6 +128,8 @@ export function House({ hour }: { hour: number }) {
         <g className="house__shadow" opacity={0.4 * sun} filter={url('soft')}>
           {houseShadow(hour).map((f, i) => <polygon key={i} points={f.map((p) => p.map((n) => n.toFixed(1)).join()).join(' ')} />)}
         </g>
+
+        <g style={{ filter: dark ? 'brightness(0.8)' : undefined }}><GridPole /></g>
 
         {/* Underside of the back slope: the tiles that run past the white boards, the overhang itself, then the gable wall */}
         <g filter={url('roofLight')}>{at('1056.0,567.9 1073.9,588.5 811.0,575.9 792.6,556.2', '#8f4c35')}</g>
@@ -179,6 +184,7 @@ export function House({ hour }: { hour: number }) {
           {at('16.4,561.2 656.2,594.8 656.2,609.9 16.4,574.6', url('fascia'))}
         </g>
         {dark && panes('#4b4c57')} {/* the toning would swallow unlit glass */}
+        <HouseDevices charge={charge} />
 
         {/* The roof is drawn in its midday terracotta; the filter turns that to the hour's light */}
         <g filter={url('roofLight')}>
@@ -200,6 +206,7 @@ export function House({ hour }: { hour: number }) {
             {line('M233.1 339.8 L866.5 344.2', '#ecb097', 4)}
           </g>
         </g>
+        <PanelWire />
         {/* Solar array, raised off the tiles: the shade under it, its soft shadow, the frame's two visible sides, then the frame under the glass panels, their cells and one wide sheen */}
         <path d={ARRAY_SHEET} fill={panel.shade} opacity="0.5" filter={url('blend')} />
         <path d={ARRAY_SHEET} fill={panel.shade} opacity="0.35" transform="translate(0 2)" filter={url('lift')} />
@@ -215,8 +222,8 @@ export function House({ hour }: { hour: number }) {
         </g>
       </g>
 
-      {/* Lit windows, coming up as the sky darkens: for each, a halo on the wall, peach light on the frame, then the bright panes */}
-      <g opacity={sky.night}>
+      {/* Lit windows: for each, a halo on the wall, peach light on the frame, then the bright panes */}
+      {powered && <g>
         <polygon points="365.1,665.9 468.7,672.7 468.7,782.6 365.1,772.7" fill="#ffc9a0" opacity="0.6" filter={url('halo')} />
         {at('365.1,665.9 377.5,667 377.5,769.7 365.1,772.7', '#a88f95')}
         {at('365.1,772.7 377.5,769.7 468.7,778 468.7,782.6', '#f0c8a8')}
@@ -226,7 +233,10 @@ export function House({ hour }: { hour: number }) {
         <g stroke="#e8b08a" strokeWidth="2.5">
           {panes(url('lamp'))}
         </g>
-      </g>
+      </g>}
     </svg>
+    {powered && <EnergyFlow day={sun > 0} />}
+    {children}
+    </div>
   )
 }

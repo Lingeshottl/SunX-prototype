@@ -6,7 +6,7 @@ import { Avatar, Banner, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
 import { NoLiveData, PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
 import { partnerView, useSession } from '../../app/session'
-import { batteriesOf, hasLiveData, isHelios } from '../../lib/onboarding'
+import { hasHeliosReadings, hasLiveData } from '../../lib/onboarding'
 import { backup, na, type Battery } from '../../lib/devices'
 import { NearbyNote, useDevices } from '../devices/Devices'
 import { haptic } from '../../lib/haptics'
@@ -184,7 +184,7 @@ export function Home() {
   const own = s.user?.current?.startsWith('own:') ? Number(s.user.current.slice(4)) : 0 // same plant lookup as Energy
   const battery = !s.user?.current?.startsWith('guest:') && !!s.user?.plants?.[own]?.battery
   const readings = !!s.user?.current?.startsWith('guest:') || hasLiveData(s.user?.plants?.[own])
-  const helios = !readings && batteriesOf(s.user!.plants![own]!).some(isHelios)
+  const helios = !readings && hasHeliosReadings(s.user!.plants![own]!)
   const monthKwh = useMemo(() => Math.round(energyFor(periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
