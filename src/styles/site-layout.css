@@ -1,0 +1,28 @@
+/* Panel layout editor in Add Plant: the same in the web and mobile versions (this folder's styles apply to both). */
+.site-layout { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.site-layout__stage { position: relative; flex: 1; min-height: 200px; overflow: hidden; border-block: 1px solid var(--border-default); background: var(--bg-muted); }
+.site-layout__grid { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: cell; }
+.site-layout__grid:focus-visible { outline: 2px solid var(--input-border-focus); outline-offset: -2px; border-radius: inherit; }
+.site-layout__map { position: absolute; right: 8px; bottom: 8px; touch-action: none; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-surface); box-shadow: var(--shadow-overlay); }
+.site-layout__zoom { position: absolute; left: 8px; bottom: 8px; display: flex; gap: var(--gap-8); }
+[data-view='mobile'] .site-layout__zoom { display: none; } /* a phone pinches to zoom */
+.site-layout__zoom .btn { background: var(--bg-surface); }
+.site-layout__status { display: flex; padding: var(--gap-8) var(--padding-x-16) var(--gap-12); justify-content: space-between; align-items: center; gap: var(--gap-12); color: var(--texts-primary); }
+.site-layout__status > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-layout__status > span:last-child { flex-shrink: 0; color: var(--texts-secondary); text-align: right; }
+.site-layout__tools { display: flex; justify-content: center; padding: var(--gap-8) 0; }
+.site-layout__tool { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: var(--gap-4); min-width: 0; max-width: 96px; padding: var(--gap-4) 0; border: 0; border-radius: var(--radius-8); background: none; color: var(--texts-primary); cursor: pointer; }
+/* On a phone 5.5 buttons show: the half one says there's more to scroll to. */
+[data-view='mobile'] .site-layout__tools { justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+[data-view='mobile'] .site-layout__tool { flex: 0 0 calc(100% / 5.5); }
+.site-layout__divider { flex: 0 0 1px; margin: var(--gap-8) 0; background: var(--border-default); }
+.site-layout__tool svg { width: 24px; height: 24px; }
+.site-layout__tool[data-tone='brand'] { color: var(--texts-brand); }
+.site-layout__tool[data-tone='danger'] { color: var(--texts-danger); }
+.site-layout__tool:disabled { opacity: 0.4; cursor: default; }
+.site-layout__tool:active:not(:disabled) { background: var(--bg-muted); }
+.site-layout__tool:focus-visible { outline: 2px solid var(--input-border-focus); outline-offset: -2px; }
+
+/* A saved layout on the Solar Panels page. */
+.site-layout-view { display: block; width: calc(100% - 2 * var(--padding-x-16)); max-height: 280px; margin: var(--padding-y-16) auto; }
+.site-layout-view > path { fill: #1f4a8a; }

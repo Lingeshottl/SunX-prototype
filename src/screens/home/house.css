@@ -1,9 +1,24 @@
-/* Home with the house (copy of Home): the house takes the place of the empty "3D space" window, and the cards follow right under its readings. */
-.home--house .home__body { padding-top: 0; }
-/* Edge to edge, past the body's 20px sides. 63px clear above and 44px below, counted from the readings: each is 45.6px tall and starts a little outside the drawing (HouseReadings' y, as a share of the width). Below, 8 of the 44 are the body's gap. */
-.house { position: relative; width: calc(100% + 40px); margin: calc(63px + 45.6px + (100% + 40px) * 0.0937) -20px calc(36px + 45.6px + (100% + 40px) * 0.0463); }
+/* As big as the column and the height allow (its readings, the header and the dots take 230px); under 320px wide it runs off the left edge instead. */
+.home-hero__house { width: max(320px, min(100%, (100cqh - 230px) / 0.78)); justify-self: center; }
+@media (max-width: 767.98px) { .home-hero__house { justify-self: end; } }
+/* The readings stand outside the drawing: each is 45.6px tall and starts a little beyond it (HouseReadings' y, as a share of the width). */
+.house { position: relative; margin: calc(45.6px + 9.37%) 0 calc(16px + 45.6px + 4.63%); }
 .house svg { display: block; width: 100%; overflow: visible; } /* the grid pole stands up out of the frame */
-.home--house [data-no-data] .house { margin-bottom: 20px; }
+/* The house and the other view, side by side */
+.slides { display: flex; flex-direction: column; flex: 1; justify-content: flex-end; padding-bottom: var(--padding-y-24); } /* the house stands low, on the light ground, however tall the window */
+.slides__track { display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.slides__track::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: no-preference) { .slides__track { scroll-behavior: smooth; } }
+.slides__item { flex: 0 0 100%; display: grid; padding-left: var(--page-inset); overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; } /* hidden: the house's shadow and wires stay off the next slide */
+/* Page indicator (Figma 1212:59180): 30×4 and 10×4 bars, 4px apart. The buttons around them are 24px tall, to be easy to tap. */
+.slides__dots { display: flex; justify-content: center; padding-left: var(--page-inset); }
+.slides__dot { display: flex; align-items: center; height: 24px; padding: 0 2px; }
+.slides__dot:first-child { padding-left: 10px; }
+.slides__dot:last-child { padding-right: 10px; }
+.slides__dot::before { content: ""; width: 10px; height: 4px; border-radius: 4px; background: #d9d9d9; transition: width 200ms var(--ease-out), background-color 200ms ease; }
+.slides__dot[aria-current]::before { width: 30px; background: #59595b; }
+[data-theme="dark"] .slides__dot::before { background: #59595b; }
+[data-theme="dark"] .slides__dot[aria-current]::before { background: #d9d9d9; }
 .house__shadow { fill: #a8bad3; }
 .house__wire { stroke: #46526b; }
 [data-theme="dark"] .house__wire { stroke: #c9d0dc; } /* a dark wire would vanish between the house and the pole */
@@ -16,11 +31,11 @@
 /* Power readings around the house, each with a dashed line to its part */
 .house .house__leads { position: absolute; inset: 0; pointer-events: none; }
 .house__leads path { fill: none; stroke: #8792a8; stroke-width: 2.4; stroke-dasharray: 8 7; }
-[data-theme="dark"] .house__leads path, .home[data-night] .house__leads path:nth-child(-n + 2) { stroke: #b4bdcd; } /* the darker grey fades into an evening or night sky; the first two lines are the ones up there */
-.house__reading { position: absolute; display: flex; flex-direction: column; color: var(--texts-primary); }
-.house__reading[data-side="right"] { align-items: flex-end; }
+[data-theme="dark"] .house__leads path, .home-hero[data-night] .house__leads path:nth-child(-n + 2) { stroke: #b4bdcd; } /* the darker grey fades into an evening or night sky; the first two lines are the ones up there */
+.house__reading { position: absolute; display: flex; flex-direction: column; align-items: center; width: max-content; transform: translateX(-50%); color: var(--texts-primary); }
 .house__reading:not([data-sky]) { flex-direction: column-reverse; }
-.house__reading[data-sky] { transform: translateY(-100%); } /* its near edge is the bottom one */
-.house__reading[data-sky] .text-secondary { color: inherit; opacity: 0.8; } /* grey text would be lost on the changing sky */
-.home[data-night] .house__reading[data-sky] { color: #ffffff; } /* like the header */
-[data-theme="dark"] .house__reading[data-sky], .home[data-night] .house__reading[data-sky] { text-shadow: 0 0 3px rgb(5 7 12 / 0.55), 0 0 10px rgb(5 7 12 / 0.55); } /* keeps the light text readable when the sun or moon passes behind it */
+.house__reading[data-sky] { transform: translate(-50%, -100%); } /* its near edge is the bottom one */
+.house__reading[data-side="left"] { align-items: flex-end; transform: translate(-100%, -50%); } /* beside its line */
+.house__reading .text-secondary { color: inherit; opacity: 0.8; } /* grey text would be lost on the changing sky */
+.home-hero[data-night] .house__reading[data-sky] { color: #ffffff; } /* like the header */
+[data-theme="dark"] .house__reading[data-sky], .home-hero[data-night] .house__reading[data-sky] { text-shadow: 0 0 3px rgb(5 7 12 / 0.55), 0 0 10px rgb(5 7 12 / 0.55); } /* keeps the light text readable when the sun or moon passes behind it */

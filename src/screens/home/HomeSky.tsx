@@ -23,6 +23,9 @@ function clouds(s: Sky, bottom: number[]): Shader {
   }
 }
 
+// The arc's 412×423 units, spread over the sky's own size (it is a size container).
+const place = (at: { x: number; y: number } | null) => `${((at?.x ?? 206) / 412) * 100}cqw ${((at?.y ?? 190) / 423) * 100}cqh`
+
 /** Home sky (Figma 412×423): cloud shader, sun by day, moon and stars by night, all from the local hour. */
 export function HomeSky({ hour, live }: { hour: number; live: boolean }) {
   const sky = skyAt(hour)
@@ -36,8 +39,8 @@ export function HomeSky({ hour, live }: { hour: number; live: boolean }) {
       style={{ '--night': sky.night, '--sun': css(sky.sunColor), background: `linear-gradient(${css(sky.sky)}, var(--bg-page))` } as CSSProperties}>
       <ShaderFill shader={shader} className="home-sky__clouds" />
       <div className="home-sky__stars" />
-      <div className="home-sky__moon" style={{ translate: `${sky.moon?.x ?? 206}px ${sky.moon?.y ?? 190}px`, opacity: sky.moon?.opacity ?? 0 }} />
-      <div className="home-sky__sun" style={{ translate: `${sky.sun?.x ?? 206}px ${sky.sun?.y ?? 190}px`, opacity: sky.sun?.opacity ?? 0 }}>
+      <div className="home-sky__moon" style={{ translate: place(sky.moon), opacity: sky.moon?.opacity ?? 0 }} />
+      <div className="home-sky__sun" style={{ translate: place(sky.sun), opacity: sky.sun?.opacity ?? 0 }}>
         <span className="sun-glow" style={{ opacity: sky.sunGlow }} />
       </div>
     </div>

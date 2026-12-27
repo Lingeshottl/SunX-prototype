@@ -5,13 +5,13 @@ import { ago } from '../../lib/date'
 import { chatTitle } from '../../lib/lumi'
 import './assistant.css'
 
-/** LumiAI › Chat History: past chats, newest first. Tapping one reopens it so you can carry on. */
+/** LumiAI › Chat History: past chats, newest first. Opening one reopens it so you can carry on. */
 export function History() {
   const nav = useNavigate()
   const { chats } = useSession().lumi
   return (
     <div className="screen">
-      <Header center title="Chat History" onBack={() => nav(-1)} />
+      <Header title="Chat History" onBack={() => nav(-1)} />
       <div className="screen__body ai-models">
         {chats.length ? (
           <MenuList>

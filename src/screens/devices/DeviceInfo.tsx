@@ -24,7 +24,7 @@ export function DeviceInfo() {
 
   return (
     <div className="screen devices-detail">
-      <Header center title={showSettings ? `${d.name} Settings` : 'Device Information'} onBack={() => (loc.state?.fromDetail ? nav(-1) : nav(`/devices/${d.id}${loc.search}`, { replace: true }))} />
+      <Header title={showSettings ? `${d.name} Settings` : 'Device Information'} onBack={() => (loc.state?.fromDetail ? nav(-1) : nav(`/devices/${d.id}${loc.search}`, { replace: true }))} />
       <div className="screen__body dev__body">
         {showSettings
           ? <section className="menu-section">

@@ -1,0 +1,19 @@
+/* Data logger heartbeat. Used by the web and mobile versions, so it is listed in BOTH in vite.config.ts. */
+.home-card.beat { --beat: var(--icon-brand); gap: var(--gap-16); }
+.beat[data-state='offline'], .beat[data-state='paused'] { --beat: var(--texts-secondary); }
+.beat[data-state='offline'] .beat__status { color: var(--badge-subtle-error-text); }
+.beat__chart { display: flex; flex-direction: column; gap: var(--gap-8); }
+.beat__line { position: relative; padding-right: 6px; }
+.beat__line svg { display: block; width: 100%; height: 64px; overflow: hidden; }
+.beat__line path { fill: none; stroke: var(--beat); stroke-width: 2px; stroke-linejoin: round; }
+.beat__line path[data-missed] { stroke: var(--texts-secondary); }
+.beat__slide { animation: beat-slide 700ms var(--ease-in-out); }
+@keyframes beat-slide { from { transform: translateX(25px); } }
+
+/* The newest point: it glows only while signals are arriving. */
+.beat__dot { position: absolute; right: 2px; top: 40px; width: 8px; height: 8px; border-radius: 50%; background: var(--beat); }
+.beat[data-state='on'] .beat__dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--beat); animation: beat-glow 2s var(--ease-out) infinite; }
+@keyframes beat-glow { from { transform: scale(1); opacity: 0.5; } to { transform: scale(2.75); opacity: 0; } }
+
+.beat__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--gap-12); }
+@media (prefers-reduced-motion: reduce) { .beat__slide, .beat[data-state='on'] .beat__dot::after { animation: none; } }

@@ -4,14 +4,15 @@ import { RestartIcon } from '@solar-icons/react/linear'
 import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { BottomSheet, Dialog } from '../../components/Overlay'
+import { Modal, Dialog } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import { DEFAULT_NAME, type DeviceKind } from '../../lib/devices'
 import { useDevices } from './Devices'
 import '../onboarding/onboarding.css'
 import '../profile/profile.css'
+import '../settings/settings.css'
 
-/** Rename Devices: one row per device (Account's pattern); tapping a row edits that name in a sheet. */
+/** Rename Devices: one row per device (Account's pattern); choosing a row edits that name in a dialog. */
 export function DeviceNames() {
   const nav = useNavigate()
   const s = useSession()
@@ -36,8 +37,8 @@ export function DeviceNames() {
 
   return (
     <div className="screen">
-      <Header center title="Rename Devices" onBack={() => nav(-1)} actions={[{ icon: RestartIcon, label: 'Reset to Default Names', onClick: () => setConfirm(true) }]} />
-      <div className="screen__body profile">
+      <Header title="Rename Devices" onBack={() => nav(-1)} end={<Button size={40} variant="tertiary" leadingIcon={RestartIcon} onClick={() => setConfirm(true)}>Reset to Default Names</Button>} />
+      <div className="screen__body settings">
         <MenuList>
           {d.list.map((x) => (
             <MenuItem key={x.id} label={label(x)} value={saved(x.id).trim() || x.model} onClick={() => open(x.id)} />
@@ -45,12 +46,12 @@ export function DeviceNames() {
         </MenuList>
       </div>
 
-      <BottomSheet open={editing !== null} onClose={() => setEditing(null)} title={editingDevice ? label(editingDevice) : ''}
+      <Modal size="sm" open={editing !== null} onClose={() => setEditing(null)} title={editingDevice ? label(editingDevice) : ''}
         footer={<Button block disabled={editing !== null && draft.trim() === saved(editing).trim()} onClick={save}>Save</Button>}>
         <form className="onb__form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
           <Input label="Name" placeholder={editingDevice?.model} maxLength={30} value={draft} onChange={(e) => setDraft(e.target.value)} />
         </form>
-      </BottomSheet>
+      </Modal>
 
       <Dialog open={confirm} onClose={() => setConfirm(false)} title="Reset All Device Names?"
         actions={<><Button block size={40} variant="destructive-secondary" onClick={reset}>Reset</Button>

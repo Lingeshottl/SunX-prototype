@@ -42,7 +42,7 @@ export function Models() {
 
   return (
     <div className="screen">
-      <Header center title="LumiAI Settings" onBack={() => nav(-1)} />
+      <Header title="LumiAI Settings" onBack={() => nav(-1)} />
       <div className="screen__body ai-models">
         {model ? <>
           {busy && dl.pct !== null && (
@@ -65,13 +65,13 @@ export function Models() {
           </MenuList>
           <MenuList title="Storage">
             <MenuItem label="Used by Lumi" value={`${usedGb.toFixed(2)} GB`} />
-            <MenuItem label="Free on This Phone" value={`${FREE_GB} GB`} />
+            <MenuItem label="Free on This Device" value={`${FREE_GB} GB`} />
           </MenuList>
         </> : (
           <div className="ai-models__empty">
             <div className="ai__hero ai__hero--sm"><LumiMascot /></div>
             <p className="t-17-semibold">No Model Installed</p>
-            <p className="t-14-regular text-secondary">Lumi needs a model on your phone to answer questions.</p>
+            <p className="t-14-regular text-secondary">Lumi needs a model on your device to answer questions.</p>
             <Button onClick={() => nav('/ai?step=install')}>Download a Model</Button>
           </div>
         )}

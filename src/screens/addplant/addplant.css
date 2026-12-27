@@ -10,11 +10,15 @@
 .device-pick__item:active { transform: scale(0.97); }
 .device-pick__img { width: 96px; height: 96px; flex-shrink: 0; border-radius: var(--radius-20); object-fit: contain; }
 
-/* Scan screen: header on the page, black viewfinder, controls bar (px48 py32) */
+/* Scanner: a bounded viewfinder with its buttons underneath, on a page or in a dialog. */
 .scan__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.scan__area { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--scan-bg); }
+.scan__area { position: relative; flex: 0 1 480px; min-height: 340px; overflow: hidden; background: var(--scan-bg); border-radius: var(--radius-12); }
+.screen.scan > :is(.scan__area, .scan__controls) { width: calc(100% - 2 * var(--page-inset)); max-width: var(--text-width); margin-inline: var(--page-inset); }
+.screen.scan > .scan__area { margin-top: var(--gap-12); }
+.screen.scan { overflow-y: auto; padding-bottom: var(--float-space); }
+@media (max-width: 767.98px) { .screen.scan > .scan__area { flex: 1; width: 100%; margin: 0; border-radius: 0; } }
 .scan__hint { position: absolute; top: 18px; left: var(--padding-x-16); right: var(--padding-x-16); text-align: center; color: var(--texts-inverse); }
-.scan__frame { position: absolute; left: 50%; top: 50%; width: 221.7px; height: 221.7px; translate: -50% -50%; } /* Figma frame size */
+.scan__frame { position: absolute; left: 50%; top: 40%; height: min(221.7px, 48%); aspect-ratio: 1; translate: -50% -50%; } /* Figma frame size; smaller in a short window, so it stays above the status text */
 .scan__corners { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .scan__line {
   position: absolute; left: 50%; top: 61px; width: 186px; height: 1px; translate: -50% 0; background: var(--scan-highlight);
@@ -26,7 +30,7 @@
 @keyframes scan-sweep { from { transform: translateY(-48px); } to { transform: translateY(100px); } }
 @media (prefers-reduced-motion: reduce) {
   .scan__line { animation: none; }
-  .device-pick__item:active, .scan__tool:active, .scan__capture:active:not(:disabled) { transform: none; }
+  .device-pick__item:active, .scan__capture:active:not(:disabled) { transform: none; }
 }
 .scan__status { position: absolute; left: var(--padding-x-16); right: var(--padding-x-16); bottom: 104px; text-align: center; color: var(--texts-inverse); }
 .scan__torch {
@@ -39,17 +43,18 @@
 .scan__torch[aria-pressed="true"] { background: var(--color-slate-000); color: var(--scan-bg); }
 .scan__area[data-torch]::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, var(--header-actions-bg-35), transparent 60%); pointer-events: none; }
 
-.scan__controls { display: flex; align-items: center; justify-content: space-between; padding: var(--padding-y-32) var(--padding-x-48); }
+.scan__controls { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); padding-block: var(--padding-y-20) 0; flex-shrink: 0; }
 .scan__tool {
-  display: grid; place-items: center; width: var(--icon-button-size-40); height: var(--icon-button-size-40); border-radius: var(--radius-full);
-  background: var(--button-ghost-bg-default); border: var(--button-border-width) solid var(--button-ghost-border-default); color: var(--button-ghost-icon-default);
-  transition: transform var(--motion-fast) var(--ease-out);
+  display: flex; align-items: center; justify-content: center; gap: var(--gap-8); flex: 1 1 0; min-height: 44px; padding: 0 var(--padding-x-12); border-radius: var(--radius-8); color: var(--texts-primary);
+  transition: background-color var(--motion-fast) ease;
 }
-.scan__tool svg { width: var(--icon-button-size-40-icon-size); height: var(--icon-button-size-40-icon-size); }
-.scan__tool:active, .scan__capture:active:not(:disabled) { transform: scale(0.94); }
+.scan__tool:hover { background: var(--bg-surface-secondary); }
+.scan__tool svg { flex-shrink: 0; width: var(--icon-button-size-40-icon-size); height: var(--icon-button-size-40-icon-size); }
+.scan__capture:hover:not(:disabled) > span { filter: brightness(1.1); }
+.scan__capture:active:not(:disabled) { transform: scale(0.94); }
 /* Capture: 72px ring (3.6px) around a 56px filled button with the camera glyph */
 .scan__capture {
-  display: grid; place-items: center; width: 72px; height: 72px; border-radius: var(--radius-full);
+  display: grid; place-items: center; flex-shrink: 0; width: 72px; height: 72px; border-radius: var(--radius-full);
   border: 3.6px solid var(--bg-brand); transition: transform var(--motion-fast) var(--ease-out);
 }
 .scan__capture > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-full); background: var(--bg-brand); color: var(--icon-inverse); }
@@ -67,46 +72,34 @@
 .device-card dd { color: var(--texts-primary); overflow-wrap: anywhere; }
 
 /* Wi-Fi setup, password, add other network (1904:24222 / 24259 / 24296) */
-.wifi { display: flex; flex-direction: column; gap: var(--gap-40); }
-.wifi__intro { display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); text-align: center; color: var(--texts-primary); }
-.wifi__icon { width: 51px; height: 56px; margin-bottom: var(--gap-8); } /* Figma art size */
-.wifi__list { display: flex; flex-direction: column; }
-.wifi__row { display: flex; align-items: center; gap: var(--gap-16); width: 100%; min-height: 64px; padding: 0 var(--padding-x-12); text-align: left; color: var(--texts-primary); border-radius: var(--radius-12); }
+.wifi { display: flex; flex-direction: column; gap: var(--gap-20); }
+.wifi__list { display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-12); overflow: hidden; }
+.wifi__row { display: flex; align-items: center; gap: var(--gap-16); width: 100%; min-height: 56px; padding: 0 var(--padding-x-16); text-align: left; color: var(--texts-primary); }
+.wifi__row + .wifi__row { border-top: 1px solid var(--border-default); }
+.wifi__row:hover { background: var(--bg-surface-secondary); }
 .wifi__row:active { background: var(--list-item-bg-selected); }
 .wifi__row svg { width: 24px; height: 24px; flex-shrink: 0; }
 .wifi__name { display: flex; flex-direction: column; gap: 2px; } /* a saved network's status sits under its name */
 .wifi__status { color: var(--texts-secondary); }
 .wifi__status[data-connected] { color: var(--badge-subtle-success-text); }
-.wifi__row:last-child { margin-top: var(--gap-12); }
 .wifi__loading { display: grid; place-items: center; min-height: 192px; } /* three rows tall */
-
-/* Home plant switcher: own plants (Owner) then plants shared with you (Guest, view-only). */
-.plant-pick { display: flex; flex-direction: column; gap: var(--gap-8); list-style: none; margin: 0; padding: 0; } /* plain list, no cards */
-.plant-pick__item { display: flex; align-items: center; gap: var(--menu-item-gap); width: 100%; padding: var(--padding-y-8) 0; border-radius: var(--radius-12); text-align: left; color: var(--texts-primary); }
-.plant-pick__item:active { background: var(--list-item-bg-selected); }
-.plant-pick__img { width: 48px; height: 48px; flex-shrink: 0; object-fit: contain; border-radius: var(--radius-8); background: var(--bg-muted); }
-.plant-pick__wifi { width: 16px; height: 16px; flex-shrink: 0; color: var(--texts-secondary); }
-.plant-pick__wifi[data-online] { color: var(--icon-success); }
-.plant-pick__item .menu-item__text { flex: 1; min-width: 0; }
-.plant-pick__name { display: flex; align-items: center; gap: var(--gap-8); min-width: 0; }
-.plant-pick__name > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Battery step: photo previews in the Battery Photos list, and the footer's skip choices. */
 .loc-mini { position: relative; flex-shrink: 0; width: 56px; height: 56px; overflow: hidden; border-radius: var(--radius-8); background: var(--bg-surface-secondary); } /* square map in place of the row's icon */
 .loc-mini > .loc-mini__pin { width: 24px; height: 24px; top: 70%; }
-.header__actions > .btn { padding: 2px; } /* a text action (Skip): text lines up with the page edge */
-.setup-progress { height: 4px; flex-shrink: 0; background: var(--bg-muted); }
+.setup-progress { height: 4px; flex-shrink: 0; margin-block: var(--gap-8); border-radius: 2px; overflow: hidden; background: var(--bg-muted); }
 .setup-progress > span { display: block; height: 100%; background: var(--bg-brand); transition: width var(--motion-base) var(--ease-out); }
 .attach__file { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-8); padding: var(--gap-8); background: var(--bg-surface); border: var(--border-width-default) solid var(--border-default); color: var(--icon-brand); }
 .attach__file > svg { width: 32px; height: 32px; }
 .attach__name { max-width: 100%; overflow-wrap: anywhere; text-align: center; color: var(--texts-primary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .menu-list:has(> .solar__specs) { overflow: visible; } /* a field's dropdown reaches past the card */
+.modal--layout .modal__content { height: 620px; padding: 0; } /* the canvas fills what the tools leave */
 .solar__specs { padding: var(--gap-12); } /* spec fields inside the Panel Specifications card */
 
-/* Add Plant › Plant Location: a drawn, draggable map under a fixed pin (simulated; see Location.tsx). Tiles repeat every 480px. */
-.loc-map { overflow: hidden; } /* stays absolute (.screen), so the canvas and sheet fill the phone */
-.loc-map > .header { position: relative; z-index: 1; }
-.loc-map__canvas { position: absolute; inset: calc(var(--safe-top) + var(--header-height)) 0 0; /* below the status bar and header */ overflow: hidden; touch-action: none; cursor: grab; background-color: var(--bg-surface-secondary); }
+/* Add Plant › Plant Location: a draggable map under a fixed pin, with the search and address panel beside it (over its lower part on a phone). */
+.loc-map__main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: row-reverse; margin: var(--gap-12) var(--page-inset) var(--padding-y-24); overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-12); }
+.loc-map__canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: none; cursor: grab; background-color: var(--bg-surface-secondary); }
+.loc-map__canvas:focus-visible { outline-offset: -3px; }
 .loc-map__tile { position: absolute; width: 256px; height: 256px; pointer-events: none; user-select: none; }
 .loc-map__canvas:active { cursor: grabbing; }
 .loc-map__canvas--idle { opacity: 0.6; cursor: default; }
@@ -115,31 +108,11 @@
   position: absolute; left: 50%; top: calc(40% - 92px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
   padding: var(--gap-4) var(--gap-12); border-radius: var(--radius-20); background: var(--bg-elevated); border: var(--border-width-default) solid var(--border-default);
 }
-.loc-map__sheet {
-  position: absolute; inset: auto 0 0; z-index: 2; display: flex; flex-direction: column; gap: var(--gap-16); max-height: 60%; overflow-y: auto;
-  padding: var(--padding-y-20) var(--padding-x-16) calc(var(--padding-y-20) + var(--safe-bottom));
-  background: var(--bg-page); border-radius: var(--radius-16) var(--radius-16) 0 0; box-shadow: 0 -8px 24px rgb(15 22 36 / 0.16);
+.loc-map__sheet { width: 360px; flex-shrink: 0; display: flex; flex-direction: column; gap: var(--gap-16); overflow-y: auto; padding: var(--padding-y-20); background: var(--bg-surface); border-right: 1px solid var(--border-default); }
+@media (max-width: 767.98px) {
+  .loc-map__main { margin: 0; border: 0; border-radius: 0; }
+  .loc-map__sheet {
+    position: absolute; inset: auto 0 0; z-index: 2; width: auto; max-height: 60%; padding: var(--padding-y-20) var(--padding-x-16) calc(var(--padding-y-20) + var(--safe-bottom));
+    border-right: 0; border-radius: var(--radius-16) var(--radius-16) 0 0; box-shadow: 0 -8px 24px rgb(15 22 36 / 0.16);
+  }
 }
-
-/* The + device menu on Devices (AddMenu): the grid drops from under the + toward the left; motion handles the spring. */
-.add-menu { position: relative; z-index: 3; }
-.add-menu__scrim { position: absolute; inset: 0; z-index: 2; background: var(--bg-scrim); }
-.add-menu__grid {
-  position: absolute; top: calc(100% + var(--gap-8)); right: 0; width: 304px; transform-origin: calc(100% - 18px) 0;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-8); padding: var(--gap-8); border-radius: var(--radius-20);
-  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent); border: var(--border-width-default) solid var(--border-default);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgb(15 22 36 / 0.25);
-}
-.add-menu__tile {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-8); min-height: 88px;
-  border: 0; border-radius: var(--radius-16); background: var(--bg-surface); color: var(--texts-primary); transition: transform 160ms var(--ease-out);
-}
-.add-menu__tile svg { width: 28px; height: 28px; color: var(--icon-brand); }
-.add-menu__tile:active:not(:disabled) { transform: scale(0.96); }
-.add-menu__tile:disabled { cursor: default; }
-.add-menu .header__action svg { transition: rotate 250ms var(--ease-out); }
-.add-menu[data-open] .header__action svg { rotate: 45deg; } /* + turns into × */
-@media (prefers-reduced-motion: reduce) { .add-menu .header__action svg, .add-menu__tile { transition-duration: 0s; } }
-
-.serial-scan { pointer-events: auto; }
-.app-viewport:has(.serial-scan) > :is(.status-bar, .gesture-bar) { z-index: 61; } /* a full screen inside #overlay-root (60), not a sheet over one */

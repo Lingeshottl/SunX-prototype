@@ -1,18 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { CalendarIcon } from '@solar-icons/react/linear'
 import { Button } from '../../components/Button'
 import { IndiaFlag } from '../../components/IndiaFlag'
-import { Input } from '../../components/Field'
+import { DateInput, Input } from '../../components/Field'
 import { Checkbox } from '../../components/Controls'
-import { Header } from '../../components/Display'
-import { BottomSheet } from '../../components/Overlay'
-import { WheelDatePicker } from '../../components/WheelDatePicker'
 import { useSession, type User } from '../../app/session'
 import { isEmail, isName, parseContact, phoneField } from '../../lib/validate'
-import { formatDate } from '../../lib/date'
 import { haptic } from '../../lib/haptics'
-import './onboarding.css'
+import { AuthLayout } from './AuthLayout'
 
 type Field = 'first' | 'last' | 'email' | 'phone' | 'dob' | 'terms'
 
@@ -27,8 +22,6 @@ export function Register() {
     phone: viaPhone ? phoneField(s.contact!.value) : '',
   })
   const [dob, setDob] = useState<Date | null>(null)
-  const [wheel, setWheel] = useState(() => new Date())
-  const [picker, setPicker] = useState(false)
   const [terms, setTerms] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   if (!s.contact) return <Navigate to="/sign-in" replace />
@@ -61,44 +54,34 @@ export function Register() {
   }
 
   return (
-    <div className="screen">
-      <Header onBack={() => nav(-1)} />
-      <form ref={form} className="screen__body" id="register-form" onSubmit={submit} noValidate>
-        <div className="onb__content">
+    <AuthLayout title="Register" onBack={() => nav(-1)}>
+      <form ref={form} className="onb__content" onSubmit={submit} noValidate>
           <div className="onb__intro">
             <h1 className="t-23-semibold">Looks like you're new here!</h1>
-            <p className="t-17-regular text-secondary">Enter your details to register and setup your account.</p>
+            <p className="t-14-regular text-secondary">Enter your details to register and setup your account.</p>
           </div>
           <div className="onb__form">
+            <div className="form-row">
             <Input label="First Name" placeholder="First Name" autoComplete="given-name" value={v.first} error={errors.first} onChange={(e) => set('first', e.target.value)} />
             <Input label="Last Name" placeholder="Last Name" autoComplete="family-name" value={v.last} error={errors.last} onChange={(e) => set('last', e.target.value)} />
+            </div>
             <Input label="Email Address" placeholder="johndoe@email.com" type="email" inputMode="email" autoComplete="email"
               value={v.email} disabled={!viaPhone} readOnly={!viaPhone} error={errors.email} onChange={(e) => set('email', e.target.value)} />
             <Input label="Phone Number" placeholder="98765 43210" inputMode="tel" autoComplete="tel-national" prefix={<span className="phone-prefix"><IndiaFlag />+91</span>}
               value={v.phone} disabled={viaPhone} readOnly={viaPhone} error={errors.phone} onChange={(e) => set('phone', e.target.value)} />
-            <Input label="Date of Birth (Optional)" placeholder="Select a Date" readOnly value={dob ? formatDate(dob) : ''} error={errors.dob}
-              trailing={<CalendarIcon />} aria-haspopup="dialog" onClick={() => setPicker(true)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPicker(true) } }} />
+            <DateInput label="Date of Birth (Optional)" value={dob} error={errors.dob} onChange={(d) => { setDob(d); setErrors((e) => ({ ...e, dob: undefined })) }} />
             <div className="terms">
               <Checkbox size={16} label="I agree to the Privacy Policy and Terms and Conditions" checked={terms} error={!!errors.terms} onChange={(c) => { setTerms(c); setErrors((e) => ({ ...e, terms: undefined })) }} />
               <p className="t-14-regular">
                 I acknowledge that I have read, understood, and agree to the{' '}
-                <button type="button" className="link" onClick={() => nav('/about/privacy')}>Privacy Policy</button> and{' '}
-                <button type="button" className="link" onClick={() => nav('/about/terms')}>Terms and Conditions</button>
+                <a className="link" href="#/about/privacy" target="_blank" rel="noreferrer">Privacy Policy</a> and{' '}
+                <a className="link" href="#/about/terms" target="_blank" rel="noreferrer">Terms and Conditions</a>
               </p>
             </div>
             {errors.terms && <p className="terms__error t-12-regular" role="alert">{errors.terms}</p>}
           </div>
-        </div>
+        <Button type="submit" block>Continue</Button>
       </form>
-      <div className="screen__footer">
-        <Button type="submit" form="register-form" block>Continue</Button>
-      </div>
-
-      <BottomSheet open={picker} onClose={() => setPicker(false)} title="" label="Choose Date of Birth" className="sheet--picker"
-        footer={<Button block onClick={() => { setDob(wheel); setErrors((e) => ({ ...e, dob: undefined })); setPicker(false) }}>Done</Button>}>
-        <WheelDatePicker value={wheel} onChange={setWheel} />
-      </BottomSheet>
-    </div>
+    </AuthLayout>
   )
 }

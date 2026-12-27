@@ -1,0 +1,8 @@
+/* Signed-In Devices: Profile's grouped menus, a small tile for the device type. */
+.sessions { display: flex; flex-direction: column; gap: var(--gap-20); }
+.sessions__all { display: flex; flex-direction: column; gap: var(--gap-8); }
+.sessions__hint { padding: 0 var(--padding-x-4); }
+.sessions__icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius-12); background: var(--bg-muted); color: var(--icon-primary); }
+.sessions__icon svg { width: 24px; height: 24px; }
+.sessions__dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--icon-success); vertical-align: middle; }
+.sessions__actions { display: flex; flex-direction: column; gap: var(--gap-8); }

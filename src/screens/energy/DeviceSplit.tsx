@@ -46,11 +46,10 @@ export function DeviceSplit({ cost, saved }: { cost: number; saved: number }) {
   useLayoutEffect(() => {
     const ul = list.current, card = ul?.closest('.devices')
     if (!ul || !card || !size.width) return
-    // Rects are on-screen px; the phone frame may be scaled to fit the window, and the SVG draws in CSS px, so undo it.
-    const c = card.getBoundingClientRect(), l = ul.getBoundingClientRect(), k = c.width / (card as HTMLElement).offsetWidth || 1
+    const c = card.getBoundingClientRect(), l = ul.getBoundingClientRect()
     setGeo({
-      w: c.width / k, h: c.height / k, cy: (l.top - c.top + l.height / 2) / k, ...fitRing((l.left - c.left) / k - GAP, l.height / k, HOLE, RATIO),
-      rows: [...ul.querySelectorAll('.devices__item-name')].map((n) => { const b = n.getBoundingClientRect(); return { x: (b.left - c.left) / k - 6, y: (b.top - c.top + b.height / 2) / k } }),
+      w: c.width, h: c.height, cy: l.top - c.top + l.height / 2, ...fitRing(l.left - c.left - GAP, l.height, HOLE, RATIO),
+      rows: [...ul.querySelectorAll('.devices__item-name')].map((n) => { const b = n.getBoundingClientRect(); return { x: b.left - c.left - 6, y: b.top - c.top + b.height / 2 } }),
     })
   }, [size.width, size.height])
 

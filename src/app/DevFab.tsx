@@ -5,8 +5,10 @@ import { haptic } from '../lib/haptics'
 import { saveUser, useSession, type User } from './session'
 import { INVITE_DAYS } from '../lib/family'
 import { setDevHour, useDevHour } from '../lib/daylight'
-import { CONDITION_LABEL, setDevWeather, useDevWeather, type Condition } from '../lib/weather'
 import { fillForm } from './fillForm'
+import { DEMO, withPlants } from './PageJump'
+import { SegmentedControl } from '../components/Controls'
+import type { useView } from './view'
 import './dev-fab.css'
 
 const THEMES: { id: ThemePref; label: string; Icon: typeof SunIcon }[] = [
@@ -16,12 +18,19 @@ const THEMES: { id: ThemePref; label: string; Icon: typeof SunIcon }[] = [
 ]
 
 // Dev-only floating tools (outside the app's design). Add more tool rows to the panel as needed.
-export function DevFab() {
+export function DevFab({ view, phone, setView }: ReturnType<typeof useView>) {
   const [open, setOpen] = useState(false)
   const session = useSession()
   const family = (session.user?.plants ?? []).flatMap((p) => p.family ?? [])
   const pending = family.filter((m) => !m.accepted)
   const demo = (patch: Partial<User>) => { session.update(saveUser(session, { ...session.user!, ...patch })); setOpen(false) }
+  // View Only = a family-shared plant is selected; the screens' existing guest checks lock editing.
+  const viewOnly = !!session.user?.current?.startsWith('guest:')
+  const setMode = (m: 'default' | 'view') => {
+    const user = withPlants(session.user ?? session.users[0] ?? DEMO)
+    const next = { ...user, current: m === 'view' ? 'guest:0' : 'own:0' }
+    session.update({ user: next, users: [...session.users.filter((u) => u !== session.user && u.email !== next.email), next] })
+  }
   const fill = async () => {
     haptic(); setOpen(false)
     await fillForm()
@@ -31,7 +40,6 @@ export function DevFab() {
   }
   const { pref, setPref } = useTheme()
   const skyHour = useDevHour()
-  const weather = useDevWeather()
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -46,6 +54,12 @@ export function DevFab() {
   return (
     <div className="dev-fab" ref={root}>
       <div className="dev-fab__panel" data-open={open} role="dialog" aria-label="Dev Tools" aria-hidden={!open} inert={!open}>
+        {!phone && <>
+          <p className="t-12-semibold text-secondary">Version</p>
+          <SegmentedControl label="Version" value={view} onChange={setView} options={[{ value: 'web', label: 'Web' }, { value: 'mobile', label: 'Mobile' }]} />
+        </>}
+        <p className="t-12-semibold text-secondary">Mode</p>
+        <SegmentedControl label="Mode" value={viewOnly ? 'view' : 'default'} onChange={setMode} options={[{ value: 'default', label: 'Default' }, { value: 'view', label: 'View Only' }]} />
         <p className="t-12-semibold text-secondary">Theme</p>
         <div className="dev-fab__seg" role="radiogroup" aria-label="Theme">
           {THEMES.map(({ id, label, Icon }) => (
@@ -60,14 +74,6 @@ export function DevFab() {
           <input type="range" min={0} max={23.75} step={0.25} aria-label="Sky Time" value={skyHour ?? new Date().getHours() + new Date().getMinutes() / 60}
             onChange={(e) => setDevHour(Number(e.target.value))} />
           <button className="dev-fab__opt t-12-medium" aria-pressed={skyHour === null} onClick={() => setDevHour(null)}>Live</button>
-        </div>
-        <p className="t-12-semibold text-secondary">Weather now</p>
-        <div className="dev-fab__seg" role="radiogroup" aria-label="Weather Now">
-          {([null, 'clear', 'partly', 'cloudy', 'rain'] as (Condition | null)[]).map((c) => (
-            <button key={c ?? 'forecast'} role="radio" aria-checked={weather === c} className="dev-fab__opt t-12-medium" onClick={() => setDevWeather(c)}>
-              {c ? CONDITION_LABEL[c] : 'Forecast'}
-            </button>
-          ))}
         </div>
         <p className="t-12-semibold text-secondary">Screens</p>
         <div className="dev-fab__seg">

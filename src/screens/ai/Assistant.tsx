@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { AltArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CheckIcon, DownloadMinimalisticIcon, CloseIcon, DangerCircleIcon, DangerTriangleIcon, PaperclipIcon, HistoryIcon, Home2Icon, SettingsIcon } from '@solar-icons/react/linear'
+import { AltArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CheckIcon, DownloadMinimalisticIcon, CloseIcon, DangerCircleIcon, DangerTriangleIcon, PaperclipIcon, HistoryIcon, SettingsIcon } from '@solar-icons/react/linear'
 import { Badge, Header } from '../../components/Display'
 import { Button, Spinner } from '../../components/Button'
 import { Chip, Toggle } from '../../components/Controls'
-import { useToast } from '../../components/Overlay'
-import { usePlants } from '../../components/PlantSheet'
+import { MenuPopover, PopoverItem, useToast } from '../../components/Overlay'
+import { usePlants } from '../../components/PlantSwitcher'
 import { LumiMascot } from '../../components/LumiMascot'
 import { saveUser, useSession } from '../../app/session'
 import { useDevices } from '../devices/Devices'
@@ -45,7 +45,7 @@ export function Progress({ pct, sizeGb, label }: { pct: number; sizeGb: number; 
   )
 }
 
-/** LumiAI (the navbar's LumiAI tab): onboarding and model download on first open, then the chat. */
+/** LumiAI (in the top navigation): onboarding and model download on first open, then the chat. */
 export function Assistant() {
   const { search } = useLocation()
   return <AssistantView key={search} /> // the page list jumps between /ai?flow=… entries; each starts fresh
@@ -57,8 +57,8 @@ function AssistantView() {
   const [params] = useSearchParams()
   const [phase, setPhase] = useState(s.lumi.model ? 'chat' : params.get('step') === 'install' ? 'install' : 'onboarding')
   return (
-    <div className="ai">
-      <Header center title="LumiAI" start={{ icon: Home2Icon, label: 'Home', onClick: () => nav('/home'), filled: true }}
+    <div className="screen screen--wide ai">
+      <Header title="LumiAI"
         actions={phase === 'chat' ? [{ icon: HistoryIcon, label: 'Chat History', onClick: () => nav('/ai/history') }, { icon: SettingsIcon, label: 'LumiAI Settings', onClick: () => nav('/ai/models') }] : []} />
       {phase === 'onboarding' && <Onboarding onDone={() => setPhase('install')} />}
       {phase === 'install' && <Install onDone={() => setPhase('chat')} />}
@@ -69,7 +69,7 @@ function AssistantView() {
 
 const INTRO = [
   ['Meet Lumi', 'Your solar assistant. Ask about your plant in plain words and get clear answers.'],
-  ['Private by Design', 'Lumi runs on your phone, so your questions and plant data stay with you.'],
+  ['Private by Design', 'Lumi runs on your device, so your questions and plant data stay with you.'],
   ['Here to Help', 'Check your system, understand your savings and book a service visit, all in one chat.'],
 ] as const
 
@@ -81,7 +81,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       <div className="ai__hero"><LumiMascot /></div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={i} className="ai__intro-text" {...enter} exit={{ opacity: 0, y: -8, transition: { duration: 0.15, ease: EASE } }}>
-          <h1 className="t-23-semibold">{INTRO[i][0]}</h1>
+          <h2 className="t-23-semibold">{INTRO[i][0]}</h2>
           <p className="t-14-regular text-secondary">{INTRO[i][1]}</p>
         </motion.div>
       </AnimatePresence>
@@ -109,8 +109,8 @@ function Install({ onDone }: { onDone: () => void }) {
     <div className="ai__intro">
       <div className="ai__hero ai__hero--sm"><LumiMascot /></div>
       <div className="ai__intro-text">
-        <h1 className="t-23-semibold">Download Lumi</h1>
-        <p className="t-14-regular text-secondary">Lumi works on your phone, even offline. Choose a model to download.</p>
+        <h2 className="t-23-semibold">Download Lumi</h2>
+        <p className="t-14-regular text-secondary">Lumi works on your device, even offline. Choose a model to download.</p>
       </div>
       {dl.pct === null ? <>
         <div className="ai__models" role="radiogroup" aria-label="Model">
@@ -162,15 +162,7 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
   const [awaitIssue, setAwaitIssue] = useState(false) // Lumi asked "what's going wrong?"; the next message becomes the request
   const [input, setInput] = useState('')
   const [picking, setPicking] = useState(false) // model menu open
-  const pickBox = useRef<HTMLSpanElement>(null)
-  useEffect(() => { // close the model menu on Escape or a press outside it (same as Notifications' ⋮ menu)
-    if (!picking) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPicking(false)
-    const onDown = (e: PointerEvent) => !pickBox.current?.contains(e.target as Node) && setPicking(false)
-    window.addEventListener('keydown', onKey); window.addEventListener('pointerdown', onDown)
-    pickBox.current?.querySelector<HTMLElement>('[aria-checked=true]')?.focus()
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown) }
-  }, [picking])
+  const pickBox = useRef<HTMLButtonElement>(null)
   const [photo, setPhoto] = useState<string | null>(null) // object URL of the photo waiting to be sent
   const picker = useRef<HTMLInputElement>(null)
   const thread = useRef<HTMLDivElement>(null)
@@ -234,13 +226,13 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
   }
 
   const empty = msgs.length === 0
-  return <>
+  return <div className="ai__chat">
     {!empty && <motion.div layoutId="lumi-orb" className="ai__hero ai__hero--xs"><LumiMascot /></motion.div>}
     <div ref={thread} className="ai__thread" data-empty={empty || undefined}>
       {empty ? (
         <div className="ai__welcome">
           <motion.div layoutId="lumi-orb" className="ai__hero"><LumiMascot /></motion.div>
-          <h1 className="t-23-semibold">Hi {s.user?.firstName ?? 'there'}</h1>
+          <h2 className="t-23-semibold">Hi {s.user?.firstName ?? 'there'}</h2>
           <p className="t-17-regular text-secondary">How can I help today?</p>
         </div>
       ) : <>
@@ -289,35 +281,30 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
           {/* shortcut: object URLs are never revoked; fine for a demo session, revoke on unmount if photos get large or many. */}
           <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); e.target.value = '' }} />
           {s.lumi.model && (
-            <span ref={pickBox} className="ai__model-box">
-              <button type="button" className="ai__model-pick t-12-medium" aria-label={`Model: ${MODELS[s.lumi.model].name}. Change model`}
+            <>
+              <button ref={pickBox} type="button" className="ai__model-pick t-12-medium" aria-label={`Model: ${MODELS[s.lumi.model].name}. Change model`}
                 aria-haspopup="menu" aria-expanded={picking} onClick={() => { haptic('tap'); setPicking(!picking) }}>
                 {MODELS[s.lumi.model].name}<AltArrowDownIcon className="select__chevron" data-open={picking || undefined} />
               </button>
-              <AnimatePresence>
-                {picking && <motion.ul role="menu" className="select__menu ai__model-menu"
-                  initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}>
-                  {s.lumi.installed.map((id) => (
-                    <li key={id} role="none">
-                      <button type="button" role="menuitemradio" aria-checked={id === s.lumi.model} className="select__option"
-                        onClick={() => { haptic('tap'); s.update({ lumi: { ...s.lumi, model: id } }); setPicking(false) }}>
-                        <span className="ai__model-text"><span className="t-14-medium">{MODELS[id].name}</span><span className="t-12-regular text-secondary">{MODELS[id].maker} · {MODELS[id].params}</span></span>
-                        {id === s.lumi.model && <CheckIcon />}
-                      </button>
-                    </li>
-                  ))}
-                  <li role="none"><button type="button" role="menuitem" className="select__option ai__model-more t-14-medium" onClick={() => nav('/ai/models')}><DownloadMinimalisticIcon />Download More Models</button></li>
-                </motion.ul>}
-              </AnimatePresence>
-            </span>
+              <MenuPopover open={picking} onClose={() => setPicking(false)} anchor={pickBox} label="Model">
+                {s.lumi.installed.map((id) => (
+                  <button key={id} type="button" role="menuitemradio" aria-checked={id === s.lumi.model} className="popover__item"
+                    onClick={() => { haptic('tap'); s.update({ lumi: { ...s.lumi, model: id } }); setPicking(false) }}>
+                    <span className="popover__label ai__model-text"><span className="t-14-medium">{MODELS[id].name}</span><span className="t-12-regular text-secondary">{MODELS[id].maker} · {MODELS[id].params}</span></span>
+                    {id === s.lumi.model && <CheckIcon />}
+                  </button>
+                ))}
+                <PopoverItem icon={DownloadMinimalisticIcon} label="Download More Models" onClick={() => nav('/ai/models')} />
+              </MenuPopover>
+            </>
           )}
           <button type="button" className="ai__tool" aria-label="Attach a photo" onClick={() => { haptic('tap'); picker.current?.click() }}><PaperclipIcon /></button>
           <button type="submit" className="ai__send" aria-label="Send" disabled={(!input.trim() && !photo) || thinking}><ArrowUpIcon /></button>
         </div>
       </form>
-      <p className="ai__note t-10-regular text-secondary">Lumi runs on your phone and can make mistakes.</p>
+      <p className="ai__note t-10-regular text-secondary">Lumi runs on your device and can make mistakes.</p>
     </div>
-  </>
+  </div>
 }
 
 const RESULT_ICON = { pass: CheckCircleIcon, warn: DangerTriangleIcon, fail: DangerCircleIcon }

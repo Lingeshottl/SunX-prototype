@@ -1,4 +1,4 @@
-import { BottomSheet, useToast } from '../../components/Overlay'
+import { Modal, useToast } from '../../components/Overlay'
 import { Button } from '../../components/Button'
 import hand from '../../assets/hand-point.png'
 import './widget.css'
@@ -9,7 +9,7 @@ export function WidgetSheet({ open, onClose }: { open: boolean; onClose: () => v
   // shortcut: the web can't place widgets; the native app should call the launcher's pin-widget request here.
   const add = () => { onClose(); toast({ tone: 'success', message: 'SunX widget added to your home screen' }) }
   return (
-    <BottomSheet open={open} onClose={onClose} title="Add Widget" footer={<Button block onClick={add}>Add</Button>}>
+    <Modal open={open} onClose={onClose} size="sm" title="Add Widget" footer={<Button block onClick={add}>Add</Button>}>
       <div className="widget-guide">
         <div className="widget-art" aria-hidden>
           <div className="widget-art__phone">
@@ -25,6 +25,6 @@ export function WidgetSheet({ open, onClose }: { open: boolean; onClose: () => v
           <li>Find SunX, then drag the widget onto your home screen.</li>
         </ol>
       </div>
-    </BottomSheet>
+    </Modal>
   )
 }

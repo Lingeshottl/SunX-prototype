@@ -7,6 +7,7 @@ import { Dialog, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import '../onboarding/onboarding.css'
 import '../profile/profile.css'
+import '../settings/settings.css'
 
 // Optional purposes only (PRIV-01/02/08); running the service needs no consent and isn't listed. shortcut: wording awaits legal sign-off.
 const PURPOSES = [
@@ -31,8 +32,8 @@ export function Consent() {
 
   return (
     <div className="screen">
-      <Header center title="Privacy & Consent" onBack={() => nav(-1)} />
-      <div className="screen__body profile">
+      <Header title="Privacy & Consent" onBack={() => nav(-1)} />
+      <div className="screen__body settings">
         <p className="t-14-regular text-secondary">
           Choose what you're happy for us to use your data for. You can change these at any time. Your device data is not shared with anyone without your consent.
         </p>

@@ -1,4 +1,5 @@
 // Add plant (Figma "Add plant" section). Scanning is simulated: these demo values stand in for a real QR read.
+import type { Grid } from './siteLayout'
 import type { PlantFile } from './files'
 import type { Invite } from './family'
 import type { BatterySettings } from './devices'
@@ -14,6 +15,7 @@ export const WIFI_MIN = 8 // WPA2 minimum
 // Sharing is per plant and view-only; `family` holds this plant's invites. `name` is optional until plants can be renamed.
 // `ssid` is the network the data logger is on now; `networks` every network it has saved (Data Logger Settings).
 export type Plant = { model: string; inverter: string; datalogger: string; ssid: string; networks?: string[]; name?: string; photo?: string; family?: Invite[]; battery?: boolean; tariff?: Tariff
+  panelSerials?: Partial<Record<string, string>> // panels that aren't in a saved layout, by `solar entry:panel`, both from 0
   deviceNames?: Partial<Record<string, string>> // custom names by device id (demoDevices), e.g. "Rooftop inverter"
   batterySettings?: BatterySettings
   info?: Partial<Record<InfoField, string>>
@@ -26,6 +28,7 @@ export type Plant = { model: string; inverter: string; datalogger: string; ssid:
   deactivated?: boolean // paused by the owner: kept with its settings, but shows no readings until activated again
   files?: PlantFile[] // Plant Settings › Plant Files; unset = the demo set
   partner?: { name: string; since: number } | null // service partner with access; unset = the demo partner, null = removed
+  partnerAnswered?: boolean // the partner's request for more access was approved or declined
 }
 
 export type InverterCategory = 'on-grid' | 'off-grid' | 'hybrid' | 'non-solar'
@@ -38,7 +41,7 @@ export type Address = { house?: string; pin: string; city: string; state: string
 export type BatteryInfo = { brand: string; type: string; count: number; capacity: number; backupCapacity?: number
   serials: string[]; purchased?: string /* ISO date */; bill?: string; images: string[] }
 export type SolarInfo = { count: number; capacityKwp: number; serials: string[]; specs?: Partial<Record<'brand' | 'model' | 'wp' | 'tech', string>>
-  orientation?: string; earthing?: boolean; arresters?: boolean; installation?: string; tracking?: 'none' | 'single' | 'dual'; bill?: string; images: string[] }
+  orientation?: string; earthing?: boolean; arresters?: boolean; installation?: string; tracking?: 'none' | 'single' | 'dual'; layout?: Grid; bill?: string; images: string[] }
 
 export const MAX_NETWORKS = 3 // a data logger saves up to 3 Wi-Fi networks
 

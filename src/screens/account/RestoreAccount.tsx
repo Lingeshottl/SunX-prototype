@@ -5,7 +5,7 @@ import { Button } from '../../components/Button'
 import { saveUser, useSession } from '../../app/session'
 import { deletionDate, graceDaysLeft } from '../../lib/account'
 import { phoneTitle } from '../../lib/validate'
-import '../onboarding/onboarding.css'
+import { AuthLayout } from '../onboarding/AuthLayout'
 import '../profile/profile.css'
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -30,8 +30,8 @@ export function RestoreAccount() {
   }
 
   return (
-    <div className="screen restore">
-      <div className="screen__body restore__body">
+    <AuthLayout title="Restore Account">
+      <div className="restore__body">
         <h1 className="t-23-semibold">Welcome Back!</h1>
         <div className="restore__who">
           <Avatar name={name} size={88} src={u.photo} />
@@ -46,6 +46,6 @@ export function RestoreAccount() {
         <Button block variant="tertiary" onClick={startOver}>Create a New Account</Button>
         <p className="t-12-regular text-secondary">Creating a new account permanently deletes the old one straight away.</p>
       </div>
-    </div>
+    </AuthLayout>
   )
 }

@@ -4,7 +4,7 @@ import { QuestionCircleIcon } from '@solar-icons/react/linear'
 import { Header } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
+import { Modal, Dialog, useToast } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { cleanSerial, DEMO_MODEL, serialError, type InverterCategory } from '../../lib/plant'
@@ -18,18 +18,18 @@ import inverterImg from '../../assets/device-inverter.png'
 
 const B = ({ children }: { children: ReactNode }) => <strong className="t-14-semibold">{children}</strong>
 type Copy = { title: string; hint: ReactNode; manual: string; where: string }
-const INVERTER: Copy = { title: 'Scan Inverter', hint: <>Scan the QR code on the <B>inverter</B> (or) enter the serial number manually by selecting input button near capture button</>, manual: 'Enter Inverter Serial Number',
+const INVERTER: Copy = { title: 'Scan Inverter', hint: <>Scan the QR code on the <B>inverter</B> or enter its serial number</>, manual: 'Enter Inverter Serial Number',
     where: 'Find the 14-character serial number on the label on the right side of the inverter.' }
 /** A Helios battery with no inverter, from the link on the first scanner. */
-const HELIOS: Copy = { title: 'Scan Helios Battery', hint: <>Scan the QR code on the <B>Helios battery</B> (or) enter the serial number manually by selecting input button near capture button</>, manual: 'Enter Battery Serial Number',
+const HELIOS: Copy = { title: 'Scan Helios Battery', hint: <>Scan the QR code on the <B>Helios battery</B> or enter its serial number</>, manual: 'Enter Battery Serial Number',
     where: 'Find the serial number on the label of your Helios battery.' }
 const COPY: Record<ScanTarget, Copy> = {
   devices: INVERTER, inverter: INVERTER,
-  datalogger: { title: 'Scan Datalogger', hint: <>Scan the QR code on the <B>datalogger</B> (or) enter the serial number manually by selecting input button near capture button</>, manual: 'Add Datalogger Manually',
+  datalogger: { title: 'Scan Datalogger', hint: <>Scan the QR code on the <B>datalogger</B> or enter its serial number</>, manual: 'Add Datalogger Manually',
     where: 'Find the 20-character serial number on the label on the back or right side of the datalogger.' },
-  'battery-scan': { title: 'Scan Battery', hint: <>Scan the QR code on the <B>inverter battery</B> or <B>Helios battery</B> (or) enter the serial number manually by selecting input button near capture button</>, manual: 'Enter Battery Serial Number',
+  'battery-scan': { title: 'Scan Battery', hint: <>Scan the QR code on the <B>inverter battery</B> or <B>Helios battery</B> or enter its serial number</>, manual: 'Enter Battery Serial Number',
     where: 'Find the serial number on the label of your battery.' },
-  'solar-scan': { title: 'Scan Solar Panel', hint: <>Scan the QR code on any <B>solar panel</B> (or) enter the serial number manually by selecting input button near capture button</>, manual: 'Enter Solar Panel Serial Number',
+  'solar-scan': { title: 'Scan Solar Panel', hint: <>Scan the QR code on any <B>solar panel</B> or enter its serial number</>, manual: 'Enter Solar Panel Serial Number',
     where: 'Find the serial number on the label on the back of the panel.' },
 }
 const DEVICE = { devices: 'inverter', inverter: 'inverter', datalogger: 'data logger', 'battery-scan': 'battery', 'solar-scan': 'solar panel' } as const
@@ -134,7 +134,7 @@ function ScanScreen({ target }: { target: ScanTarget }) {
 
   return (
     <div className="screen scan">
-      <Header center title={copy.title} onBack={leave.back}
+      <Header title={copy.title} onBack={leave.back}
         actions={adding && !skippable ? [{ icon: QuestionCircleIcon, label: 'Where Is the QR Code?', filled: false, onClick: () => toast({ tone: 'info', message: copy.where }) }] : []}
         end={(skippable || added) && <Button variant="tertiary" size={40} onClick={skip}>{added ? 'Next' : 'Skip'}</Button>} />
       <SetupProgress step={target === 'solar-scan' ? 'solar' : 'devices'} />
@@ -146,7 +146,7 @@ function ScanScreen({ target }: { target: ScanTarget }) {
       </ScanArea>
       <ScanControls disabled={camera !== 'on' || busy} onCapture={capture} onType={() => { setSerial(''); setError(undefined); setOverlay('manual') }} />
 
-      <Dialog open={overlay === 'unknown'} onClose={() => setOverlay(null)} center title="Not Recognised as a Luminous Device"
+      <Dialog open={overlay === 'unknown'} onClose={() => setOverlay(null)} title="Not Recognised as a Luminous Device"
         actions={target === 'datalogger' || required // never suggest changing the first device: it's hardware they have already bought
           ? <Button block size={40} onClick={() => setOverlay(null)}>Scan Again</Button>
           : <><Button block size={40} onClick={() => notLuminous(unknown, true)}>Add Manually</Button>
@@ -154,7 +154,7 @@ function ScanScreen({ target }: { target: ScanTarget }) {
         <p>{target === 'datalogger' ? `Your ${hasInverter(setup) ? 'inverter' : 'Helios battery'} only works with a Luminous data logger.` : required ? `Make sure you’re scanning a Luminous ${helios ? 'Helios battery' : required}.` : `If it’s another brand’s ${device}, add it manually.`}</p>
       </Dialog>
 
-      <BottomSheet open={overlay === 'manual'} onClose={() => setOverlay(null)} title={copy.manual}
+      <Modal open={overlay === 'manual'} onClose={() => setOverlay(null)} title={copy.manual}
         footer={<Button block onClick={submitManual}>Continue</Button>}>
         <form className="onb__form" onSubmit={(e) => { e.preventDefault(); submitManual() }} noValidate>
           <p className="t-14-regular text-secondary">{copy.where}</p>
@@ -163,9 +163,9 @@ function ScanScreen({ target }: { target: ScanTarget }) {
           {target !== 'datalogger' && !required && !helios && <p className="t-14-regular text-secondary">Have another brand’s {device}?{' '}
             <button type="button" className="link t-14-semibold" onClick={() => notLuminous(cleanSerial(serial))}>Add It Manually</button></p>}
         </form>
-      </BottomSheet>
+      </Modal>
 
-      <Dialog open={!!found} onClose={() => setFound(null)} center title="Is This Your Inverter?"
+      <Dialog open={!!found} onClose={() => setFound(null)} title="Is This Your Inverter?"
         actions={<div className="dialog__row">
           <Button block size={40} variant="tertiary" onClick={() => setFound(null)}>No, Scan Again</Button>
           <Button block size={40} onClick={confirmInverter}>Yes, Continue</Button>

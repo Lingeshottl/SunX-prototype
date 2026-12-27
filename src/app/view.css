@@ -1,0 +1,2 @@
+:root { --float-space: calc(var(--segmented-control-height) + 2 * var(--padding-y-16)); } /* what the dev buttons cover along the bottom; pages keep their own buttons above it */
+#root { position: relative; }

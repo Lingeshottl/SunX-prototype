@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react'
-
 // Home weather: a 24-hour forecast for the temperature pill and its forecast sheet.
 export type Condition = 'clear' | 'partly' | 'cloudy' | 'rain'
 export const CONDITION_LABEL: Record<Condition, string> = { clear: 'Clear', partly: 'Partly Cloudy', cloudy: 'Cloudy', rain: 'Rain' }
@@ -19,13 +17,13 @@ function demoCondition(h: number): Condition {
   return 'clear'
 }
 
-/** The next 24 hours from the start of this hour. `now` overrides the first hour's condition (dev tools). */
-export function demoForecast(now: Date, nowCondition?: Condition): HourForecast[] {
+/** The next 24 hours from the start of this hour. */
+export function demoForecast(now: Date): HourForecast[] {
   const start = new Date(now); start.setMinutes(0, 0, 0)
   return Array.from({ length: 24 }, (_, i) => {
     const at = new Date(start.getTime() + i * 3_600_000)
     const h = at.getHours()
-    const condition = i === 0 && nowCondition ? nowCondition : demoCondition(h)
+    const condition = demoCondition(h)
     const wet = condition === 'rain'
     const temp = Math.round(29 + 5 * Math.sin(((h - 9) / 24) * 2 * Math.PI) - (wet ? 3 : 0)) // 24° before dawn, 34° mid-afternoon
     const humidity = wet ? 88 : Math.round(62 - 4 * Math.sin(((h - 9) / 24) * 2 * Math.PI))
@@ -57,11 +55,3 @@ export function demoWeek(now: Date, today?: { high: number; low: number }): DayF
 
 /** Today's high and low over the forecast. */
 export const range = (list: HourForecast[]) => ({ high: Math.max(...list.map((x) => x.temp)), low: Math.min(...list.map((x) => x.temp)) })
-
-// Dev override (DevFab "Weather"): forces the current hour's condition. A module store, like the sky time.
-let devWeather: Condition | null = null
-const subs = new Set<() => void>()
-export function setDevWeather(c: Condition | null) { devWeather = c; subs.forEach((f) => f()) }
-export function useDevWeather() {
-  return useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb) } }, () => devWeather)
-}

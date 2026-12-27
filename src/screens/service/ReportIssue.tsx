@@ -38,7 +38,7 @@ export function ReportIssue() {
   const dirty = category !== null || text.trim() !== '' || photos.length > 0 || support !== null
   const back = () => (dirty ? setDiscard(true) : nav(-1))
 
-  // shortcut: photos stay on the phone as previews and are not uploaded; send them with the request once there is a backend.
+  // shortcut: photos stay on this device as previews and are not uploaded; send them with the request once there is a backend.
   const addPhotos = (files: FileList | null) => {
     const picked = [...(files ?? [])] // copy now: clearing the input below empties the live FileList
     setPhotos((p) => [...p, ...picked.slice(0, MAX_PHOTOS - p.length).map((f) => URL.createObjectURL(f))])
@@ -63,8 +63,9 @@ export function ReportIssue() {
 
   return (
     <div className="screen">
-      <Header center title="Report an Issue" onBack={back} />
-      <div className="screen__body issue">
+      <Header title="Report an Issue" />
+      <div className="screen__body">
+      <form className="panel" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
         {plants.length > 1 && <Select label="Plant" value={plant} onChange={setPlant}
           options={plants.map((p, i) => ({ value: String(i), label: p.name ?? `Plant ${i + 1}` }))} />}
 
@@ -109,7 +110,8 @@ export function ReportIssue() {
           {tried && !support && <p className="issue__error t-12-regular" role="alert">Choose the support you need</p>}
         </fieldset>
 
-        <Button block onClick={submit}>Submit</Button>
+        <div className="form-actions"><Button variant="tertiary" onClick={back}>Cancel</Button><Button type="submit">Submit</Button></div>
+      </form>
       </div>
 
       <Dialog open={discard} onClose={() => setDiscard(false)} title="Discard This Request?"

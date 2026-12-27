@@ -29,13 +29,12 @@ const clouds: Shader = {
   },
 }
 
-/** Sign-in "Weather Scene" (Figma 412x644): shader sky, sun, rooftop render, logo, fade into the page. */
+/** Sign-in "Weather Scene" (Figma 1904:21638): shader sky, sun, rooftop render, logo. */
 export function WeatherScene() {
   return (
     <div className="weather-scene" aria-hidden>
       <ShaderFill shader={clouds} className="weather-scene__sky" />
       <div className="weather-scene__space">
-        <div className="weather-scene__tint" />
         <img className="weather-scene__roof" src={rooftop} alt="" />
         <div className="weather-scene__sun">
           <span className="sun-glow" />

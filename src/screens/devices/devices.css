@@ -1,17 +1,24 @@
-/* Devices (spec "Device page"): single column, cards reuse .home-card / .menu-list; 16px sides like Energy. */
-.dev__body { display: flex; flex-direction: column; gap: var(--gap-24); padding: var(--padding-y-16) var(--padding-x-16) calc(var(--safe-bottom) + 32px); }
+/* Devices: a grid of tiles; a device's page has its picture and details beside its readings. Cards reuse .home-card / .menu-list. */
+.dev__body { display: flex; flex-direction: column; gap: var(--gap-20); }
 .dev__body > * { flex-shrink: 0; }
-.dev-list .dev__body { padding-bottom: calc(var(--safe-bottom) + 104px); } /* clears the floating nav */
+.dev__list { display: flex; flex-direction: column; gap: var(--gap-12); } /* rename page */
+.dev-split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--gap-24); align-items: start; }
+.dev-split > div { display: flex; flex-direction: column; gap: var(--gap-24); min-width: 0; }
+.dev-split > .dev-split__side { gap: var(--gap-12); }
+@media (max-width: 1099.98px) { .dev-split { grid-template-columns: 260px minmax(0, 1fr); } }
+@media (max-width: 767.98px) { .dev-split { grid-template-columns: minmax(0, 1fr); } }
 
-/* List: 2×2 tiles, image on top, name + model + status. Subtle press feedback only (spec: no animation on the list). */
-.dev__list { display: flex; flex-direction: column; gap: var(--gap-12); } /* rename sheet */
-/* Figma 1978:35174: 8px between tiles; tile 20px padding, 24px image → text, 8px pill → name. */
-.dev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-8); padding-top: 8px; }
-.dev-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--gap-16); overflow: hidden; min-width: 0; min-height: 248px; padding: 20px; border-radius: 20px; color: var(--texts-primary); text-align: left;
-  background: var(--bg-surface); border: 1px solid color-mix(in srgb, var(--border-default) 70%, transparent);
-  transition: transform 160ms var(--ease-out); }
-.dev-tile:active { transform: scale(0.97); }
-@media (prefers-reduced-motion: reduce) { .dev-tile:active { transform: none; } }
+.dev-split--roof { grid-template-columns: minmax(0, 1fr) 380px; }
+@media (max-width: 1099.98px) { .dev-split--roof { grid-template-columns: minmax(0, 1fr) 340px; } }
+@media (max-width: 767.98px) { .dev-split--roof { grid-template-columns: minmax(0, 1fr); } }
+.dev-split > div.dev-stack { gap: var(--gap-8); }
+.dev-split--roof .roof__scroll { max-height: 70vh; } /* zoomed in, the roof scrolls here, not the page */
+
+.dev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gap-16); }
+.dev-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--gap-16); overflow: hidden; min-width: 0; min-height: 200px; padding: 20px; border-radius: var(--radius-12); color: var(--texts-primary); text-align: left;
+  background: var(--bg-surface); border: 1px solid var(--border-default); transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+.dev-tile:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgb(15 22 36 / 0.06); }
+.dev-tile:active { background: var(--bg-surface-secondary); }
 /* Name and status top left, the device image bottom right. */
 .dev-tile__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-4); max-width: 100%; }
 .dev-tile__status { display: inline-flex; align-items: center; gap: 4px; color: var(--badge-subtle-neutral-text); }
@@ -25,11 +32,8 @@
 
 
 .dev-failed { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); padding: 16px; }
-.dev-pad { padding: 12px 16px 0; }
 
 /* Dust trend: a small line, no axes; the two ends carry the meaning. */
-.dev-trend { padding: 16px; display: flex; flex-direction: column; gap: var(--gap-8); }
-.dev-trend svg { width: 100%; height: 72px; overflow: visible; }
 .dev-trend__labels { display: flex; justify-content: space-between; }
 
 /* Hero: the device image, centred. */
@@ -64,11 +68,11 @@
 /* Available-time card, measured off the reference charge screen: label, big time, then the battery right under it. */
 /* Cards stacked 8px apart, matching the gap inside the pair (Home's spacing). */
 .dev-stack { display: flex; flex-direction: column; gap: var(--gap-8); }
-.dev-extra { margin-top: -16px; text-align: center; } /* sits close under the pair */
+.dev-extra { margin-top: -16px; } /* sits close under the pair */
 /* Backup time and today's in/out, two equal cards in a row. */
 .dev-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); }
 .dev-backup__stats { display: flex; flex-wrap: wrap; gap: 0 var(--gap-8); }
-.menu-list.dev-card { justify-content: space-between; align-items: flex-start; gap: var(--gap-12); padding: 20px; } /* the time: icon on top, figures left-aligned; 20px like Home's cards */
+.menu-list.dev-card { min-height: 136px; justify-content: space-between; align-items: flex-start; gap: var(--gap-12); padding: 20px; } /* the time: icon on top, figures left-aligned; 20px like Home's cards */
 .dev-card__icon { width: 24px; height: 24px; color: var(--icon-primary); } /* as Home's card icons */
 .dev-card__body { display: flex; flex-direction: column; gap: 2px; }
 /* Charged / discharged today, stacked and split by a hairline. */
@@ -77,8 +81,7 @@
 
 
 /* Helios battery: when it was last read, and its cells four to a row. */
-.dev-near { text-align: center; }
-.menu-list.dev-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; padding: 16px; list-style: none; }
+.menu-list.dev-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 16px 8px; padding: 16px; list-style: none; }
 .dev-cells li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 
 /* Battery controls (controls variation). */
@@ -89,9 +92,9 @@
 .dev-link { color: var(--texts-brand); }
 .dev-about { display: flex; flex-direction: column; gap: var(--gap-12); padding-bottom: 8px; }
 
-/* Power cut history: the covered total centred with no card, then a headed list (Energy Summary pattern: 19px heading, 16px to the card). */
-.dev-cover { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 0 8px; }
-.dev-group { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+/* Power cut history: the covered total with no card, then a table. */
+.dev-cover { display: flex; flex-direction: column; gap: 2px; }
+.dev-group { display: flex; flex-direction: column; gap: var(--gap-12); width: 100%; }
 .dev-group__head { display: flex; flex-direction: column; gap: 4px; }
 /* Battery mode switcher (reference: earbuds noise-control switch): a round track of icons only, a light pill on the
    selected one. Labels are hidden visually but still name each button; the mode name shows under the switch. */
@@ -102,15 +105,12 @@
 .dev-ctrl .segmented__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* General Information: long values (the address) wrap onto more lines and the row grows, instead of being cut off. */
-.plant-info .menu-item__content:has(+ .menu-item__value) { flex: 0 1 auto; } /* only rows with a value; a plain row keeps its chevron at the end */
+.plant-info .menu-item__content:has(+ .menu-item__value) { flex: 0 0 auto; max-width: 50%; } /* only rows with a value; a plain row keeps its chevron at the end */
 .plant-info .menu-item__value { flex: 1; min-width: 40%; white-space: normal; overflow-wrap: anywhere; text-align: right; }
 /* Inverter efficiency card: Home's card, value then today's chart. */
 .home-card.dev-eff { gap: var(--gap-16); }
 .dev-eff__chart { display: flex; flex-direction: column; gap: var(--gap-8); }
 .dev-eff__chart svg { width: 100%; height: 72px; overflow: visible; }
 
-/* Flow v2: the + device menu floats bottom centre, above the tab bar */
-.dev-add { position: absolute; left: 0; right: 0; bottom: calc(var(--bottom-nav-height) + var(--safe-bottom, 0px) + var(--gap-16)); display: flex; justify-content: center; pointer-events: none; z-index: 3; }
-.dev-add > .add-menu { pointer-events: auto; }
 /* Plant Photo row: a landscape thumbnail rather than a round avatar (it's a picture of the site, not a person). */
 .plant-info .menu-item > .avatar { width: 72px; height: 48px; border-radius: var(--radius-8); object-fit: cover; }

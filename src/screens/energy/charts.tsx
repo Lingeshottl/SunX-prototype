@@ -85,8 +85,8 @@ export function useSize<T extends HTMLElement>() {
     if (!el) return
     // Measure now, before the first paint: the observer only reports after paint, so a freshly mounted chart (every period
     // switch re-keys it) drew one empty frame and the card collapsed and sprang back.
-    const r = el.getBoundingClientRect(), k = r.width / el.offsetWidth || 1 // undo the phone frame's fit-to-window scale
-    setSize({ width: Math.round(r.width / k), height: Math.round(r.height / k) })
+    const r = el.getBoundingClientRect()
+    setSize({ width: Math.round(r.width), height: Math.round(r.height) })
     const ro = new ResizeObserver(([e]) => setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }))
     ro.observe(el)
     return () => ro.disconnect()
@@ -94,7 +94,9 @@ export function useSize<T extends HTMLElement>() {
   return [ref, size] as const
 }
 
-const CHART_H = 250, X_AXIS_H = 24, LABEL_H = 12, LABEL_GAP = 5
+const ROOMY = 600 // px of plot from which everything fits at once instead of scrolling sideways
+const chartH = (width: number) => (width >= ROOMY ? 320 : 250)
+const X_AXIS_H = 24, LABEL_H = 12, LABEL_GAP = 5
 // Figma 1943:29956: each value sits 5px above its gridline, right-aligned at the left; gridlines run the full width
 const MARGIN = { top: LABEL_H + LABEL_GAP, right: 0, bottom: 0, left: 0 }
 
@@ -133,9 +135,9 @@ const yAxisProps = (ticks: number[]) => ({ domain: [ticks[0], ticks[ticks.length
 
 const WINDOW_H = 17, OPEN_AT_H = 5 // Figma: the card shows ~5 AM–10 PM (6 AM … 9 PM ticks); the rest of the day is a sideways scroll
 
-/** Day: kW lines. On the card the plot is wider than the view and scrolls (y-axis pinned); full screen (wide) fits the whole day.
+/** Day: kW lines. On the card a narrow plot is wider than the view and scrolls (y-axis pinned); a roomy one, and full screen (wide), fits the whole day.
  *  Touch: drag scrolls, tap picks a moment (kept until tapped again or outside). Mouse: hover/drag scrubs. */
-export function PowerLines({ points, forecast, keys, on, active, onActive, height = CHART_H, wide }: {
+export function PowerLines({ points, forecast, keys, on, active, onActive, height: fixed, wide }: {
   points: Reading[]; forecast?: Reading[] | null; keys: Series[]; on: Set<Series>; active: number | null; onActive: (i: number | null) => void; height?: number; wide?: boolean
 }) {
   const [ref, { width }] = useSize<HTMLDivElement>()
@@ -145,7 +147,8 @@ export function PowerLines({ points, forecast, keys, on, active, onActive, heigh
   const [edge, setEdge] = useState({ start: true, end: true })
   const settled = useSettled()
   const avail = Math.max(0, width - cssPx('--chart-plot-inset') - cssPx('--chart-plot-end')) // the scroller's padding keeps data clear of the y-values
-  const plotW = Math.round(wide ? avail : (avail * 24) / WINDOW_H)
+  const height = fixed ?? chartH(width)
+  const plotW = Math.round(wide || avail >= ROOMY ? avail : (avail * 24) / WINDOW_H)
   const data = points.map((p, i) => ({ i, ...p, ...(forecast && Object.fromEntries(keys.map((k) => [`${k}Forecast`, forecast[i][k]]))) }))
   const ticks = niceTicks([...points, ...(forecast ?? [])].flatMap((p) => keys.map((k) => p[k]).filter((v): v is number => v !== null)))
   const at = (e: RPointerEvent) => {
@@ -222,7 +225,7 @@ export function PowerLines({ points, forecast, keys, on, active, onActive, heigh
 const cssPx = (name: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0
 
 /** Week/Month/Year/Lifetime: kWh per slot. Fixed slot per period; bars inside resize (tokens); scrolls when slots overflow. */
-export function EnergyBars({ buckets, keys, on, active, onActive, height = CHART_H, wide }: {
+export function EnergyBars({ buckets, keys, on, active, onActive, height: fixed, wide }: {
   buckets: Bucket[]; keys: Series[]; on: Set<Series>; active: number | null; onActive: (i: number | null) => void; height?: number; wide?: boolean
 }) {
   const [ref, { width }] = useSize<HTMLDivElement>()
@@ -231,13 +234,13 @@ export function EnergyBars({ buckets, keys, on, active, onActive, height = CHART
   const [edge, setEdge] = useState({ start: true, end: true })
   const settled = useSettled()
   const shown = keys.filter((k) => on.has(k))
-  const n = buckets.length
+  const n = buckets.length, height = fixed ?? chartH(width)
   const avail = Math.max(0, width - cssPx('--chart-plot-inset') - cssPx('--chart-plot-end'))
   const count = Math.min(4, Math.max(1, shown.length)), gap = cssPx('--chart-bar-gap'), tokenW = cssPx(`--chart-bar-w-${count}`)
   // Card: a slot fits its bars at token width plus a gutter, and grows to fill when there's room; past that the plot scrolls.
   // Full screen: fixed narrow slots so a month fits; bars shrink to keep the gutter.
   const need = count * tokenW + (count - 1) * gap + cssPx('--chart-slot-gutter')
-  const slot = Math.max(wide ? cssPx('--chart-slot-wide') : need, avail / n)
+  const slot = Math.max(wide || avail >= ROOMY ? cssPx('--chart-slot-wide') : need, avail / n)
   const plotW = Math.round(slot * n)
   const barW = Math.max(2, Math.min(tokenW, Math.floor((slot - gap - gap * (count - 1)) / count)))
   const data = buckets.map((b, i) => ({
@@ -267,10 +270,11 @@ export function EnergyBars({ buckets, keys, on, active, onActive, height = CHART
         <div ref={scroller} className="chart__scroll" data-settled={settled || undefined} data-scrolls={plotW > avail + 1 || undefined} data-at-start={edge.start || undefined} data-at-end={edge.end || undefined}
           onScroll={(e) => setEdge(edges(e.currentTarget))}>
           <div className="chart__plot" style={{ width: plotW, height }}>
-            <div className="chart__slots" style={{ bottom: axisH }}>
+            <div className="chart__slots" style={{ bottom: axisH }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') onActive(null) }}>
               {buckets.map((b, i) => (
                 <button key={i} type="button" className="chart__slot" style={{ width: slot }} aria-pressed={active === i} aria-label={`${b.label}${b.partial ? ', partial' : ''}`}
-                  onClick={() => { haptic('tap'); onActive(active === i ? null : i) }} />
+                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') onActive(i) }}
+                  onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === 'mouse') return; haptic('tap'); onActive(active === i ? null : i) }} />
               ))}
             </div>
             <BarChart {...common} width={plotW} className="chart__bars">

@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { CheckIcon, Logout2Icon, SmartphoneIcon, TabletIcon } from '@solar-icons/react/linear'
 import { Button } from '../../components/Button'
-import { Header, MenuItem, MenuList } from '../../components/Display'
-import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
+import { Badge, Header } from '../../components/Display'
+import { Modal, Dialog, useToast } from '../../components/Overlay'
 import { saveUser, useSession, type User } from '../../app/session'
 import { DEVICE_LIMIT, demoSessions, lastActiveLabel, leastRecent, signedInLabel, sortSessions, thisDevice, type DeviceSession } from '../../lib/sessions'
 import '../profile/profile.css'
 import './account.css'
 
-/** Phones and tablets signed in to this account: see each one, sign one out, or sign out of every other device. */
+/** Everything signed in to this account: see each device, sign one out, or sign out of every other device. */
 export function SignedInDevices() {
   const nav = useNavigate()
   const toast = useToast()
@@ -21,7 +21,6 @@ export function SignedInDevices() {
   if (!u) return <Navigate to="/sign-in" replace />
 
   const list = sortSessions(u.sessions ?? demoSessions(now))
-  const current = list.find((x) => x.current)
   const others = list.filter((x) => !x.current)
 
   const signOutOne = () => {
@@ -36,35 +35,31 @@ export function SignedInDevices() {
     setAsk(null)
   }
 
-  const row = (x: DeviceSession) => (
-    <MenuItem key={x.id} label={x.name} onClick={() => setOpen(x)}
-      leading={<span className="sessions__icon">{x.kind === 'tablet' ? <TabletIcon /> : <SmartphoneIcon />}</span>}
-      subtext={<>{x.lastActive === null && <span className="sessions__dot" aria-hidden />}{x.city} · {lastActiveLabel(x, now)}</>} />
-  )
-
   return (
-    <div className="screen">
-      <Header center title="Signed-In Devices" onBack={() => nav(-1)} />
-      <div className="screen__body sessions">
-        <p className="t-14-regular text-secondary sessions__hint">You can be signed in on up to {DEVICE_LIMIT} devices. {list.length >= DEVICE_LIMIT
-          ? `You're using ${DEVICE_LIMIT === 2 ? 'both' : `all ${DEVICE_LIMIT}`}. Sign out of one to add another.` : `You're using ${list.length}.`}</p>
-        {current && <MenuList title="This Device">{row(current)}</MenuList>}
-        {others.length > 0 && <div className="sessions__all">
-          <MenuList><MenuItem icon={Logout2Icon} label="Sign Out of Other Devices" tone="danger" trailing={null} onClick={() => setAsk('all')} /></MenuList>
-          <p className="t-12-regular text-secondary sessions__hint">You'll stay signed in on this phone.</p>
-        </div>}
-        {others.length > 0 && <MenuList title="Other Devices">{others.map(row)}</MenuList>}
+    <div className="screen screen--wide">
+      <Header title="Signed-In Devices" onBack={() => nav('/account')} sub={<>You can be signed in on up to {DEVICE_LIMIT} devices. {list.length >= DEVICE_LIMIT
+        ? `You're using ${DEVICE_LIMIT === 2 ? 'both' : `all ${DEVICE_LIMIT}`}. Sign out of one to add another.` : `You're using ${list.length}.`}</>}
+        end={others.length > 0 && <Button size={40} variant="destructive-tertiary" leadingIcon={Logout2Icon} onClick={() => setAsk('all')}>Sign Out of Other Devices</Button>} />
+      <div className="screen__body">
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Device</th><th>Location</th><th>Last Active</th><th>Signed In</th><th data-num><span className="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
+              {list.map((x) => (
+                <tr key={x.id}>
+                  <td><span className="table__main"><span className="sessions__icon">{x.kind === 'tablet' ? <TabletIcon /> : <SmartphoneIcon />}</span>
+                    <span><span className="t-14-semibold">{x.name}</span><span className="t-12-regular text-secondary">{x.os}</span></span></span></td>
+                  <td data-label="Location">{x.city}, {x.region}</td>
+                  <td data-label="Last Active"><span>{x.lastActive === null && <span className="sessions__dot" aria-hidden />}{lastActiveLabel(x, now)}</span></td>
+                  <td data-label="Signed In">{signedInLabel(x.signedIn)}</td>
+                  <td data-num>{x.current ? <Badge tone="info" showIcon={false}>This Device</Badge>
+                    : <Button size={32} variant="destructive-tertiary" aria-label={`Sign Out of ${x.name}`} onClick={() => { setOpen(x); setAsk('one') }}>Sign Out</Button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-
-      <BottomSheet open={!!open && !ask} onClose={() => setOpen(null)} title={open?.name ?? ''}
-        footer={open && !open.current && <Button block variant="destructive-secondary" onClick={() => setAsk('one')}>Sign Out This Device</Button>}>
-        {open && <div className="menu-list">
-          <MenuItem label="Device" value={`${open.name} · ${open.os}`} />
-          <MenuItem label="Location" value={`${open.city}, ${open.region}`} />
-          <MenuItem label="Last Active" value={lastActiveLabel(open, now)} />
-          <MenuItem label="Signed In" value={signedInLabel(open.signedIn)} />
-        </div>}
-      </BottomSheet>
 
       <Dialog open={ask === 'one'} onClose={() => setAsk(null)} title={`Sign Out of ${open?.name}?`}
         actions={<><Button block size={40} variant="destructive-secondary" onClick={signOutOne}>Sign Out</Button>
@@ -80,7 +75,7 @@ export function SignedInDevices() {
   )
 }
 
-/** Signing in on a new phone when the account already has DEVICE_LIMIT devices: pick one to sign out, then continue. */
+/** Signing in on a new device when the account already has DEVICE_LIMIT devices: pick one to sign out, then continue. */
 export const atLimit = (u: User) => (u.sessions ?? demoSessions(new Date())).filter((x) => !x.current).length >= DEVICE_LIMIT
 
 export function DeviceLimitSheet({ user, onCancel }: { user: User | null; onCancel: () => void }) {
@@ -99,11 +94,11 @@ export function DeviceLimitSheet({ user, onCancel }: { user: User | null; onCanc
     nav('/home', { replace: true })
   }
   return (
-    <BottomSheet open={!!user} onClose={onCancel} title="Device Limit Reached"
-      footer={<div className="sessions__actions">
-        <Button block variant="destructive-secondary" disabled={pick === undefined} onClick={go}>Sign Out and Continue</Button>
-        <Button block variant="tertiary" onClick={onCancel}>Cancel</Button>
-      </div>}>
+    <Modal open={!!user} onClose={onCancel} title="Device Limit Reached"
+      footer={<>
+        <Button variant="tertiary" onClick={onCancel}>Cancel</Button>
+        <Button variant="destructive-primary" disabled={pick === undefined} onClick={go}>Sign Out and Continue</Button>
+      </>}>
       <div className="sessions">
         <p className="t-14-regular text-secondary">You can be signed in on up to {DEVICE_LIMIT} devices. Choose one to sign out to continue.</p>
         <div className="menu-list" role="radiogroup" aria-label="Device to Sign Out">
@@ -118,6 +113,6 @@ export function DeviceLimitSheet({ user, onCancel }: { user: User | null; onCanc
           ))}
         </div>
       </div>
-    </BottomSheet>
+    </Modal>
   )
 }

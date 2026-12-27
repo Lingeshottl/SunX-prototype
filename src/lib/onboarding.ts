@@ -108,7 +108,7 @@ export function readScan(raw: string, target: ScanTarget): { kind?: SerialKind |
 const count = (n: number | undefined) => Number.isInteger(n) && n! >= 1
 const positive = (n: number | undefined) => typeof n === 'number' && n > 0
 // Local calendar date as YYYY-MM-DD, the same form as BatteryInfo.purchased.
-export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const isoDay = (d: Date) => `${String(d.getFullYear()).padStart(4, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export type BatteryField = 'brand' | 'type' | 'count' | 'capacity' | 'backup' | 'purchased' | 'serials'
 const compact = <K extends string>(e: Partial<Record<K, string | undefined>>) =>
@@ -175,6 +175,10 @@ export function capacityWarning(n: number | undefined, wp: number | undefined, k
 /** Specs for a recognised Luminous panel serial; null for any other serial. */
 export const luminousPanel = (serial: string) =>
   (classifySerial(serial).kind === 'panel' ? { brand: 'Luminous', model: 'Mono PERC 540 Wp', wp: '540', tech: 'Mono PERC' } : null)
+
+// shortcut: a serial ending in 0 reads as not working; ask the backend for the panel's real status once there is one.
+/** Whether a recognised Luminous panel works; undefined for other brands, which we can't check. */
+export const panelWorks = (serial: string) => (luminousPanel(serial) ? !cleanSerial(serial).endsWith('0') : undefined)
 
 /** Serials pasted as a list (one per line, or comma/semicolon separated): the good ones are added in order, the rest reported. */
 export function addSerials(text: string, list: string[], check: (serial: string, list: string[]) => string | undefined) {

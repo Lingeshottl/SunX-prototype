@@ -1,6 +1,7 @@
 import { useEffect, useId, type InputHTMLAttributes, type MouseEventHandler, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { useAnimate, useReducedMotion } from 'motion/react'
 import type { IconType } from './Button'
+import { isoDay } from '../lib/onboarding'
 
 type Common = { label?: string; helper?: string; error?: string }
 
@@ -29,6 +30,15 @@ export function Input({ label, helper, error, size = 48, leadingIcon: L, prefix,
     </div>
   )
 }
+
+type DateProps = Common & { value: Date | null; onChange: (d: Date | null) => void; max?: Date; min?: Date }
+
+/** A day, typed or picked from the browser's calendar. Date fields ignore placeholder, so the hint is drawn over an empty one until it's focused. */
+export const DateInput = ({ value, onChange, min, max, ...rest }: DateProps) => (
+  <Input type="date" {...rest} className={value ? '' : 'field--no-date'} prefix={!value && <span className="field__input field__date-hint t-17-medium" data-placeholder aria-hidden>Select a Date</span>}
+    value={value ? isoDay(value) : ''} min={isoDay(min ?? new Date(1900, 0, 1))} max={isoDay(max ?? new Date())}
+    onChange={(e) => onChange(e.target.value ? new Date(`${e.target.value}T00:00`) : null)} />
+)
 
 type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & Common
 

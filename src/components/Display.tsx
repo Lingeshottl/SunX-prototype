@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import { AltArrowRightIcon, ArrowLeftIcon, CloseIcon, InfoCircleIcon, DangerCircleIcon, CheckCircleIcon, DangerTriangleIcon } from '@solar-icons/react/linear'
 import { BoltIcon } from '@solar-icons/react/bold'
 import { haptic } from '../lib/haptics'
+import { trail } from '../app/nav'
 import type { IconType } from './Button'
 
 type Action = { icon: IconType; label: string; onClick: () => void; filled?: boolean }
@@ -15,18 +17,33 @@ export function HeaderAction({ icon: I, label, onClick, filled }: Action & { fil
   )
 }
 
-// page: back + title (+ filled actions on the right). sheet: title left, close right (Figma sheet header).
-// center: title centred between back and a right slot that keeps its width even when empty (Figma settings pages).
-export function Header({ title, onBack, onClose, actions = [], variant = 'page', center, end, start }: {
-  title?: ReactNode; onBack?: () => void; onClose?: () => void; actions?: Action[]; variant?: 'page' | 'sheet'; center?: boolean
-  start?: Action // a left icon in place of Back, e.g. Home
-  end?: ReactNode // a text action on the right, e.g. a Skip button
+/** page: breadcrumb and title on the left, actions on the right. Steps of a flow show Back instead of a breadcrumb (see app/nav).
+ *  modal: title left, close right. */
+export function Header({ title, sub, onBack, onClose, actions = [], variant = 'page', end }: {
+  title?: ReactNode; sub?: ReactNode // one line under the title
+  onBack?: () => void; onClose?: () => void; actions?: Action[]; variant?: 'page' | 'modal'
+  end?: ReactNode // buttons after the icon actions
 }) {
+  const { pathname, search } = useLocation()
+  const page = variant === 'page', up = page && !onClose ? trail(pathname) : undefined
+  useEffect(() => { if (page && typeof title === 'string') document.title = `${title} · SunX` }, [page, title])
+  const Title = page ? 'h1' : 'h2'
+  if (page && !title && !up?.length && !(onBack && !up) && !actions.length && !end) return null // the page's heading is in its body
   return (
-    <header className={`header header--${variant}`} data-center={center || undefined} data-end={(center && end) ? true : undefined}>
-      {onBack ? <HeaderAction icon={ArrowLeftIcon} label="Back" onClick={onBack} /> : start ? <HeaderAction {...start} /> : center && <span className="header__spacer" aria-hidden />}
-      {title && <h1 className="header__title t-19-semibold">{title}</h1>}
-      {(actions.length > 0 || onClose || center || end) && (
+    <header className={`header header--${variant}`}>
+      <div className="header__lead">
+        {!!up?.length && (
+          <nav className="crumbs t-14-regular" aria-label="Breadcrumb">
+            {up.map((c) => <span key={c.to}><Link to={c.to.startsWith('/devices') ? c.to + search : c.to} className="crumbs__link">{c.label}</Link><AltArrowRightIcon aria-hidden /></span>)}
+          </nav>
+        )}
+        <div className="header__row">
+          {onBack && !up && <HeaderAction icon={ArrowLeftIcon} label="Back" onClick={onBack} />}
+          {title && <Title className={`header__title ${page ? 't-23-semibold' : 't-19-semibold'}`}>{title}</Title>}
+        </div>
+        {sub && <p className="header__sub t-14-regular text-secondary">{sub}</p>}
+      </div>
+      {(actions.length > 0 || onClose || end) && (
         <div className="header__actions">
           {actions.map((a) => <HeaderAction key={a.label} {...a} filled={a.filled ?? true} />)}
           {onClose && <HeaderAction icon={CloseIcon} label="Close" onClick={onClose} />}

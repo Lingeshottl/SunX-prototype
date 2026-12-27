@@ -73,14 +73,14 @@ const CELL_DOTS = PANELS.flatMap(({ l, b }) => [1, 2, 3, 4].flatMap((i) => [1, 2
 const panes = (fill: string) => ['818.7,496.6 839.2,495.6 839.2,580.2 818.7,581.7', '843.6,495.4 863.7,494.4 863.7,578.5 843.6,579.9',
   '380.6,671.6 422.3,674.5 422.3,770.6 380.6,766.6', '428.5,675 468.7,677.8 468.7,775 428.5,771.1'].map((pts) => <polygon key={pts} points={pts} fill={fill} />)
 
-/** Colour matrix for the dark-mode walls: each colour's brightness, lowered by `drop` and tinted a cool grey. */
+/** Colour matrix for the dark-mode walls: each colour's brightness, lowered by `drop` and tinted a near-neutral grey. */
 const slate = (drop: number, tint: number[]) => tint.map((t) => `${0.17 * t} ${0.572 * t} ${0.058 * t} 0 ${-drop * t}  `).join('') + '0 0 0 1 0'
-const SLATE_FRONT = slate(0.11, [0.96, 1, 1.07]), SLATE_SIDE = slate(0.16, [0.94, 1, 1.1]) // the front catches the light, the gable is in shade
-const PANEL_LIGHT = { glass: ['#2a3b72', '#374c8a', '#475f9f'], sheet: '#d3dbea', rim: '#c3cddf', front: '#aeb9cc', side: '#8794ac', cells: '#dbe6ff', shade: '#1a0d0c', sheen: 1 }
-const PANEL_DARK = { glass: ['#1b1a2b', '#25233f', '#322e55'], sheet: '#101015', rim: '#3b3b43', front: '#2c2c32', side: '#1e1e23', cells: '#08080d', shade: '#050507', sheen: 0.45 }
+const SLATE_FRONT = slate(0.11, [0.993, 1, 1.015]), SLATE_SIDE = slate(0.16, [0.99, 1, 1.02]) // the front catches the light, the gable is in shade
+export const PANEL_LIGHT = { glass: ['#2a3b72', '#374c8a', '#475f9f'], sheet: '#d3dbea', rim: '#c3cddf', front: '#aeb9cc', side: '#8794ac', cells: '#dbe6ff', shade: '#1a0d0c', sheen: 1 }
+export const PANEL_DARK = { glass: ['#242c50', '#303a68', '#3f4b82'], sheet: '#96a1c4', rim: '#8791b2', front: '#3d4252', side: '#2a2e3b', cells: '#c9d4f7', shade: '#050507', sheen: 0.6 }
 
 /** The house: roof with solar panels, gable, door and window. Points are pixels of the 1108×1066 reference render, so parts can be placed straight from it;
- * in dark mode the walls are toned to cool greys, the roof is dimmed and the panels are near-black;
+ * in dark mode the walls are toned to neutral greys, the roof is dimmed and the panels are a deep blue;
  * the windows are lit at any hour while the home is `powered`, and no energy moves along the wires when it isn't;
  * the walls are taller, and the side wall and roof edges are squared to the same perspective. The viewBox crops the left eave so the house fills the screen. */
 export function House({ hour, charge, powered, children }: { hour: number; charge: number | null; powered: boolean; children?: ReactNode }) {
@@ -118,7 +118,6 @@ export function House({ hour, charge, powered, children }: { hour: number; charg
         <filter id={id + 'roofLight'} colorInterpolationFilters="sRGB"><feColorMatrix values={`${lr} 0 0 0 0  0 ${lg} 0 0 0  0 0 ${lb} 0 0  0 0 0 1 0`} /></filter>
         <filter id={id + 'slateFront'} colorInterpolationFilters="sRGB"><feColorMatrix values={SLATE_FRONT} /></filter>
         <filter id={id + 'slateSide'} colorInterpolationFilters="sRGB"><feColorMatrix values={SLATE_SIDE} /></filter>
-        <filter id={id + 'blend'}><feGaussianBlur stdDeviation="1.1" /></filter>
         <filter id={id + 'lift'}><feGaussianBlur stdDeviation="2" /></filter>
         <filter id={id + 'soft'} x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="8" /></filter>
       </defs>
@@ -183,8 +182,8 @@ export function House({ hour, charge, powered, children }: { hour: number; charg
           {/* Front fascia */}
           {at('16.4,561.2 656.2,594.8 656.2,609.9 16.4,574.6', url('fascia'))}
         </g>
-        {dark && panes('#4b4c57')} {/* the toning would swallow unlit glass */}
-        <HouseDevices charge={charge} />
+        {dark && panes('#4c4d50')} {/* the toning would swallow unlit glass */}
+        <HouseDevices charge={charge} powered={powered} />
 
         {/* The roof is drawn in its midday terracotta; the filter turns that to the hour's light */}
         <g filter={url('roofLight')}>
@@ -207,15 +206,14 @@ export function House({ hour, charge, powered, children }: { hour: number; charg
           </g>
         </g>
         <PanelWire />
-        {/* Solar array, raised off the tiles: the shade under it, its soft shadow, the frame's two visible sides, then the frame under the glass panels, their cells and one wide sheen */}
-        <path d={ARRAY_SHEET} fill={panel.shade} opacity="0.5" filter={url('blend')} />
-        <path d={ARRAY_SHEET} fill={panel.shade} opacity="0.35" transform="translate(0 2)" filter={url('lift')} />
+        {/* Solar array, raised off the tiles: its soft shadow, the frame's two visible sides, then the frame under the glass panels, their cells and one wide sheen */}
+        <path d={ARRAY_SHEET} fill={panel.shade} opacity="0.3" transform="translate(0 1)" filter={url('lift')} />
         <path d={FRAME_FRONT} fill={panel.front} />
         <path d={FRAME_RIGHT} fill={panel.side} />
         <g transform={`translate(0 ${-LIFT})`}>
           <path d={ARRAY_SHEET} fill={panel.sheet} />
           <path d={PANEL_GLASS} fill={url('glassBlue')} />
-          <g strokeOpacity={dark ? 0.6 : 0.2}>{line(CELL_LINES, panel.cells, 0.8)}</g>
+          <g strokeOpacity="0.2">{line(CELL_LINES, panel.cells, 0.8)}</g>
           <path d={CELL_DOTS} fill={panel.cells} fillOpacity="0.38" />
           <path d={ARRAY_SHEET} fill={url('sheen')} opacity={(0.35 + 0.65 * sun) * panel.sheen} />
           <path d={ARRAY_SHEET} fill="none" stroke={panel.rim} strokeWidth="1.8" />

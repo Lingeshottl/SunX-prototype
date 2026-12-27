@@ -61,11 +61,11 @@ function Form() {
 
   return (
     <div className="screen">
-      <Header center title="Inverter Details" onBack={() => nav(-1)} />
+      <Header title="Inverter Details" onBack={() => nav(-1)} />
       <SetupProgress step="devices" />
       <form ref={form} className="screen__body" id="inverter-form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
         <div className="onb__content">
-          <div className="onb__form">
+          <div className="form-row">
             <Select label="Brand" placeholder="Choose Brand" options={BRANDS} value={brandPick || null} error={brandPick === 'Other' ? undefined : errors.brand}
               onChange={(x: string) => { setBrandPick(x); setErrors((e) => ({ ...e, brand: undefined })) }} />
             {brandPick === 'Other' && <Input label="Brand Name" placeholder="e.g. Su-Kam" value={v.brand} error={errors.brand} onChange={(e) => set('brand', e.target.value)} />}

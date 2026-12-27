@@ -4,10 +4,12 @@ import { BillListIcon, InfoCircleIcon, PauseCircleIcon, PlayCircleIcon, TrashBin
 import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Button } from '../../components/Button'
 import { Dialog, useToast } from '../../components/Overlay'
-import { useSetActive } from '../../components/PlantSheet'
+import { useSetActive } from '../../components/PlantSwitcher'
 import { saveUser, useSession, withoutPlant } from '../../app/session'
 import { useDevices } from './Devices'
+import '../onboarding/onboarding.css'
 import '../profile/profile.css'
+import '../settings/settings.css'
 
 /** Plant Settings (gear on Devices): the owner's settings for the selected plant, in the Profile menu pattern. */
 export function PlantSettings() {
@@ -31,8 +33,8 @@ export function PlantSettings() {
 
   return (
     <div className="screen">
-      <Header center title="Plant Settings" onBack={() => nav(-1)} />
-      <div className="screen__body profile">
+      <Header title="Plant Settings" onBack={() => nav(-1)} />
+      <div className="screen__body settings">
         <MenuList>
           <MenuItem icon={InfoCircleIcon} label="General Information" onClick={() => nav('/devices/general')} />
           <MenuItem icon={BillListIcon} label="Tariff" onClick={() => nav('/devices/tariff')} />

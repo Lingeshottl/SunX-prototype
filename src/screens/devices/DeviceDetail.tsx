@@ -1,13 +1,19 @@
-import { useId } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { BoltIcon, HistoryIcon, InfoCircleIcon, PlugCircleIcon, SettingsIcon, SunIcon } from '@solar-icons/react/linear'
-import type { IconType } from '../../components/Button'
+import { Button, type IconType } from '../../components/Button'
 import { Header, Banner, MenuItem } from '../../components/Display'
 import { useSession } from '../../app/session'
 import { SUPPORT, na, type Logger, type Panels } from '../../lib/devices'
+import { solarsOf } from '../../lib/onboarding'
+import { SiteLayoutView } from '../../components/SiteLayoutView'
+import { PanelLosses, PanelRoof, PickedFacts, TodayCard } from '../../components/PanelsView'
+import { Heartbeat } from '../../components/Heartbeat'
 import { DeviceHero } from './DeviceHero'
 import { IMAGE, NearbyNote, Section, Skeleton, StateBanners, useDevices } from './Devices'
-import { NoLiveData } from '../../components/PlantSheet'
+import { NoLiveData } from '../../components/PlantSwitcher'
+import { usePanelSerial } from './usePanelSerial'
+import { PanelSerial } from '../addplant/parts'
 import { BatteryBody } from './BatteryBody'
 import { settings } from './DeviceInfo'
 import '../onboarding/onboarding.css'
@@ -30,50 +36,47 @@ export function DeviceDetail() {
 
   const live = data.live || (d.kind === 'logger' && !data.plant?.deactivated) || (d.kind === 'battery' && !!d.readAt) // a Helios battery has its own readings
 
+  const layout = d.kind === 'panels' && data.plant ? solarsOf(data.plant)[d.entry ?? 0]?.layout : undefined
+
   const back = () => (loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
 
   const info = (tab: 'info' | 'settings') => nav(`/devices/${d.id}/info${loc.search}`, { state: { fromDetail: true, tab } })
 
   return (
-    <div className="screen devices-detail">
-      {/* Settings stay a header button (only devices that have them); the device's details are a row at the end of the page. */}
-      <Header center title={d.name} onBack={back} actions={data.live && settings(d) ? [{ icon: SettingsIcon, label: 'Settings', onClick: () => info('settings') }] : undefined} />
+    <div className="screen screen--wide">
+      {/* Settings stay a header button (only devices that have them); the device's details are under its picture. */}
+      <Header title={d.name} onBack={back} end={data.live && settings(d) && <Button size={40} variant="tertiary" leadingIcon={SettingsIcon} onClick={() => info('settings')}>Settings</Button>} />
       <div className="screen__body dev__body">
         {d.status === 'Fault' && (
           <Banner tone="error" title={`Your ${d.name.toLowerCase()} has a problem`} action={{ label: `Call support · ${SUPPORT.phone}`, onClick: call }}>{d.reason}</Banner>
         )}
         <StateBanners updated={data.updated} phoneOffline={data.live && data.phoneOffline} plantOffline={data.state === 'offline'} />
 
-        {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : <>
-          <DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} />
-
+        {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : d.kind === 'panels' && live ? (
+          <PanelsBody d={d} data={data}><MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} /></PanelsBody>
+        ) : <div className="dev-split">
+          <div className="dev-split__side">
+            {d.kind !== 'panels' && <div className="home-card"><DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} /></div>}
+            <div className="menu-list">
+              {data.live && d.kind === 'battery' && <MenuItem icon={HistoryIcon} label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />}
+              <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} />
+            </div>
+          </div>
+          <div className="dev-split__main">
           {!live && <NoLiveData own={data.own} />}
           {!data.live && d.kind === 'battery' && d.readAt && <NearbyNote readAt={d.readAt} data={data} />}
           {live && <>
           {d.kind === 'inverter' && <InverterPower dc={d.dcKw} ac={d.powerKw} today={d.efficiencyToday} />}
-          {(d.kind === 'inverter' || d.kind === 'panels') && <>
-            {/* Same pair of cards as the battery page: power now, energy today. */}
-            {d.kind === 'panels' && <div className="dev-pair">
-              <StatCard icon={BoltIcon} value={d.powerKw} unit="kW" label="Being Produced Now" />
-              <StatCard icon={SunIcon} value={d.todayKwh} unit="kWh" label="Produced Today" />
-            </div>}
-            {d.kind === 'inverter' && (d.status === 'Standby' || d.grid === 'Power cut') && (
-              <p className="t-14-regular text-secondary dev-extra">{[d.status === 'Standby' && 'Standby', d.grid === 'Power cut' && 'Grid Is Off'].filter(Boolean).join(' · ')}</p>
-            )}
-          </>}
-
-          {d.kind === 'panels' && <PanelsBody d={d} />}
+          {d.kind === 'inverter' && (d.status === 'Standby' || d.grid === 'Power cut') && (
+            <p className="t-14-regular text-secondary dev-extra">{[d.status === 'Standby' && 'Standby', d.grid === 'Power cut' && 'Grid Is Off'].filter(Boolean).join(' · ')}</p>
+          )}
           {d.kind === 'battery' && <BatteryBody d={d} data={data} />}
-          {d.kind === 'logger' && <LoggerBody d={d} />}
+          {d.kind === 'logger' && <LoggerBody d={d} data={data} />}
           </>}
-
-          <div className="menu-list">
-            {data.live && d.kind === 'battery' && <MenuItem icon={HistoryIcon} label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />}
-            <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} />
+          {layout && !live && <Section title="Panel Layout"><SiteLayoutView grid={layout} /></Section>}
           </div>
-        </>}
+        </div>}
       </div>
-
     </div>
   )
 }
@@ -86,12 +89,10 @@ function InverterPower({ dc, ac, today }: { dc: number | null; ac: number | null
     <div className="dev-stack">
       <div className="home__row">
         <section className="home-card home-tile">
-          <SunIcon size={24} />
-          <div className="home-card__text">{kw(dc)}<span className="t-14-regular text-secondary">DC Input Power</span></div>
+          <div className="home-tile__head"><span className="t-14-regular text-secondary">DC Input Power</span><SunIcon size={20} aria-hidden /></div>{kw(dc)}
         </section>
         <section className="home-card home-tile">
-          <PlugCircleIcon size={24} />
-          <div className="home-card__text">{kw(ac)}<span className="t-14-regular text-secondary">AC Output Power</span></div>
+          <div className="home-tile__head"><span className="t-14-regular text-secondary">AC Output Power</span><PlugCircleIcon size={20} aria-hidden /></div>{kw(ac)}
         </section>
       </div>
       <section className="home-card dev-eff">
@@ -122,7 +123,7 @@ function EfficiencyChart({ today }: { today: number[] }) {
   )
 }
 
-/** A card in the pair: icon on top, a big figure with a small unit, and what it means. */
+/** A card: icon on top, a big figure with a small unit, and what it means. */
 function StatCard({ icon: Icon, value, unit, label }: { icon: IconType; value: number | null; unit: string; label: string }) {
   return (
     <div className="menu-list dev-card">
@@ -136,42 +137,28 @@ function StatCard({ icon: Icon, value, unit, label }: { icon: IconType; value: n
   )
 }
 
-function DustTrend({ trend }: { trend: number[] }) {
-  const max = Math.max(15, ...trend), w = 300, h = 72
-  const pts = trend.map((v, i) => `${(i / (trend.length - 1)) * w},${h - (v / max) * h}`).join(' ')
+/** The roof, panel by panel, with the figures, dust and shade beside it (below it on a narrow window). */
+function PanelsBody({ d, data, children }: { d: Panels; data: ReturnType<typeof useDevices>; children: ReactNode }) {
+  const [picked, setPicked] = useState<string[]>([]), losses = <PanelLosses set={d.panels} />
+  const { onAdd, ask } = usePanelSerial(d, data)
   return (
-    <div className="dev-trend">
-      <span className="t-14-medium">Dust Trend</span>
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Output lost to dust went from ${trend[0]}% to ${trend.at(-1)}% over the last ${trend.length} days`}>
-        <polyline points={`0,${h} ${pts} ${w},${h}`} fill="var(--energy-solar-tint)" stroke="none" />
-        <polyline points={pts} fill="none" stroke="var(--energy-solar)" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      </svg>
-      <span className="dev-trend__labels t-12-regular text-secondary"><span>{trend.length} days ago · {trend[0]}% lost</span><span>Today · {trend.at(-1)}% lost</span></span>
+    <div className="dev-split dev-split--roof">
+      <PanelRoof set={d.panels} picked={picked} onPick={setPicked} />
+      <div className="dev-stack" aria-live="polite">
+        {picked.length > 0 && <PickedFacts set={d.panels} picked={picked} onAdd={onAdd} />}
+        <StatCard icon={BoltIcon} value={d.powerKw} unit="kW" label="Being Produced Now" />
+        <TodayCard day={d.panels.day} todayKwh={d.todayKwh} />
+        {d.failed ? <Section failed>{losses}</Section> : losses}
+        <div className="menu-list">{children}</div>
+      </div>
+      {ask && <PanelSerial {...ask} />}
     </div>
   )
 }
 
-function PanelsBody({ d }: { d: Panels }) {
+function LoggerBody({ d, data }: { d: Logger; data: ReturnType<typeof useDevices> }) {
   return <>
-    {d.groups && (
-      <Section title="Panel Groups" note="Panels are wired in groups. If one group makes much less than the others, it may be shaded or dirty.">
-        {d.groups.map((g) => <MenuItem key={g.name} label={`${g.name} · ${g.panels} panels`} subtext={`${na(g.v, 'V', 0)} · ${na(g.a, 'A')}`} value={na(g.kw, 'kW')} />)}
-      </Section>
-    )}
-    <Section title="Panel Health" note="How well your panels perform for the sunlight they got." failed={!!d.failed}>
-      {d.health ? <>
-        <MenuItem label="Health" subtext={`Based on the last ${d.health.days} days`} value={`${d.health.score}%`} />
-        {d.health.belowPct !== null && d.health.belowPct >= 10 && (
-          <div className="dev-pad"><Banner tone="warning" title="Cleaning May Help">Your panels produced {d.health.belowPct}% less than expected for today's sunlight.</Banner></div>
-        )}
-        <DustTrend trend={d.health.trend} />
-      </> : <MenuItem label="Health" value="Not available" />}
-    </Section>
-  </>
-}
-
-function LoggerBody({ d }: { d: Logger }) {
-  return <>
+    <Heartbeat d={d} from={data.now} paused={data.phoneOffline} fast={data.state === 'fast-signals'} />
     <Section failed={!!d.failed}>
       <MenuItem label="Connection Type" value={d.type} />
       <MenuItem label="Signal Strength" value={na(d.signal)} />

@@ -68,15 +68,15 @@ function PlantForm() {
 
   return (
     <div className="screen">
-      <Header center title="Plant Details" onBack={leave.back} />
+      <Header title="Plant Details" onBack={leave.back} />
       <SetupProgress step="plant" />
       <form ref={form} className="screen__body" id="plant-form" onSubmit={submit} noValidate>
         <div className="onb__content">
-          <div className="onb__form">
+          <div className="form-row">
             <Input label="Plant Name" placeholder="e.g. Arjun Home" autoComplete="off" maxLength={40} value={name} error={errors.name} onChange={(e) => { setName(e.target.value); clear('name') }} />
             <Select label="Plant Type" placeholder="Choose Plant Type" options={TYPES} value={type ?? null} error={errors.type}
               onChange={(t: PlantType) => { setType(t); clear('type') }} />
-            <div className="field" data-error={!!errors.location || undefined}>
+            <div className="field form-row__full" data-error={!!errors.location || undefined}>
               <span className="field__label t-14-semibold">Location</span>
               <div className="menu-list">
               {a

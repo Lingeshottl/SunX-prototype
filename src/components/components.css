@@ -10,7 +10,11 @@
   transition: transform var(--motion-fast) var(--ease-out), background-color var(--motion-fast) ease;
 }
 .btn svg { width: var(--_icon-size); height: var(--_icon-size); color: var(--_icon); flex-shrink: 0; }
-.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:hover:not(:disabled) { background: var(--_bg-h, var(--bg-surface-secondary)); }
+.btn[data-variant="primary"] { --_bg-h: color-mix(in srgb, var(--button-primary-bg-default) 88%, #000); }
+.btn[data-variant="destructive-primary"] { --_bg-h: color-mix(in srgb, var(--button-destructive-primary-bg-default) 88%, #000); }
+.btn[data-variant^="destructive"]:not([data-variant$="primary"]) { --_bg-h: color-mix(in srgb, var(--texts-danger) 8%, transparent); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { cursor: default; background: var(--_bg-d); color: var(--_text-d); border-color: var(--_border-d); }
 .btn:disabled svg { color: var(--_icon-d); }
 .btn--block { width: 100%; }
@@ -73,6 +77,7 @@
 .field__box--48 { height: var(--input-size-48-height); border-radius: var(--input-size-48-radius); --_icon-size: var(--input-size-48-icon-size); }
 .field__box--56 { height: var(--input-size-56-height); border-radius: var(--input-size-56-radius); --_icon-size: var(--input-size-56-icon-size); }
 /* Focus border is 2px in Figma: draw the extra 1px as an inset shadow so the layout doesn't shift. */
+.field:not([data-disabled], [data-error]) .field__box:hover:not(:focus-within) { border-color: var(--texts-secondary); }
 .field__box:focus-within { border-color: var(--input-border-focus); box-shadow: inset 0 0 0 calc(var(--input-border-width-focus) - var(--input-border-width)) var(--input-border-focus); }
 .field[data-error] .field__box { background: var(--input-bg-error); border-color: var(--input-border-error); box-shadow: none; }
 .field[data-error] .field__box svg { color: var(--input-icon-error); }
@@ -80,6 +85,9 @@
 .field[data-disabled] .field__box svg { color: var(--input-icon-disabled); }
 .field__input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; text-align: left; }
 .field__input::placeholder, .field__input[data-placeholder] { color: var(--input-text-placeholder); }
+.field__date-hint { position: absolute; height: auto; pointer-events: none; }
+.field--no-date:focus-within .field__date-hint { display: none; }
+.field--no-date:not(:focus-within) input { color: transparent; }
 .field__note { color: var(--input-helper); }
 .field[data-error] .field__note { color: var(--input-text-error); }
 .field[data-disabled] .field__note { color: var(--input-helper-disabled); }
@@ -94,22 +102,30 @@
 .select__trigger { cursor: pointer; }
 .select__trigger:disabled { cursor: default; }
 .select__trigger .field__input { display: flex; align-items: center; }
-.select__results { height: 360px; overflow-y: auto; } /* fixed, so the sheet doesn't jump as a search narrows the list */
 .select__chevron { transition: rotate var(--motion-base) var(--ease-out); }
 .select__chevron[data-open] { rotate: 180deg; }
-.select__menu {
-  position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + var(--gap-4)); transform-origin: top center; /* grows out of the field */ scroll-margin-block: var(--gap-16);
-  list-style: none; padding: var(--padding-y-4); overflow: hidden;
-  background: var(--dropdown-menu-bg); border: var(--border-width-default) solid var(--border-default);
-  border-radius: var(--dropdown-menu-radius); transform-origin: top center;
+
+/* ---------- Popover: menus and select lists ---------- */
+.popover {
+  position: fixed; z-index: 80; display: flex; flex-direction: column; gap: 2px; min-width: 180px; max-width: calc(100vw - 16px); padding: var(--padding-y-4); overflow-y: auto; pointer-events: auto; outline: 0;
+  background: var(--dropdown-menu-bg); border: var(--border-width-default) solid var(--border-default); border-radius: var(--radius-12); box-shadow: var(--shadow-overlay);
+  transition: opacity 120ms var(--ease-out);
+  @starting-style { opacity: 0; }
 }
-.select__option {
-  display: flex; align-items: center; justify-content: space-between; width: 100%;
-  padding: var(--menu-item-padding-y) var(--menu-item-padding-x); border-radius: var(--menu-item-radius);
-  color: var(--menu-item-text); text-align: left;
+.popover__item {
+  display: flex; align-items: center; gap: var(--gap-10); flex-shrink: 0; width: 100%; min-height: 36px; padding: 6px var(--padding-x-10, 10px); border-radius: var(--radius-8); color: var(--menu-item-text); text-align: left;
 }
-.select__option svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); color: var(--dropdown-menu-option-icon); }
-[aria-selected="true"] > .select__option { background: var(--dropdown-menu-option-bg-selected); }
+.popover__item > svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--dropdown-menu-option-icon); }
+.popover__item:is(:hover, :focus-visible) { background: var(--bg-surface-secondary); outline: 0; }
+.popover__item:active, .popover__item[aria-selected='true'] { background: var(--dropdown-menu-option-bg-selected); }
+.popover__item[data-danger], .popover__item[data-danger] > svg { color: var(--menu-item-text-danger); }
+.popover__item:disabled { opacity: 0.45; cursor: default; background: none; }
+.popover__label { flex: 1; min-width: 0; }
+.popover__sep { flex-shrink: 0; height: 1px; margin: 2px 0; border: 0; background: var(--border-default); }
+.popover__search { position: sticky; top: calc(-1 * var(--padding-y-4)); z-index: 1; padding: var(--padding-y-4); margin: calc(-1 * var(--padding-y-4)) 0 0; background: var(--dropdown-menu-bg); }
+.popover__empty { padding: var(--padding-y-12) var(--padding-x-12); }
+.plant-menu { width: 300px; }
+.plant-menu__wifi { color: var(--texts-secondary) !important; } .plant-menu__wifi[data-online] { color: var(--icon-success) !important; }
 
 /* ---------- OTP ---------- */
 .otp-field { display: flex; flex-direction: column; gap: var(--input-label-gap); width: 100%; } /* Figma OTP Input 875:644: supporting text 8px under the cells */
@@ -140,6 +156,7 @@
 .checkbox--16 { --_s: var(--checkbox-size-16); --_r: var(--checkbox-size-16-radius); --_i: var(--checkbox-size-16-icon-size); }
 .checkbox--20 { --_s: var(--checkbox-size-20); --_r: var(--checkbox-size-20-radius); --_i: var(--checkbox-size-20-icon-size); }
 .checkbox__box svg { width: var(--_i); height: var(--_i); opacity: 0; scale: 0.6; transition: opacity var(--motion-fast) var(--ease-out), scale var(--motion-fast) var(--ease-out); }
+.checkbox:hover:not([data-disabled]) .checkbox__box { border-color: var(--checkbox-border-checked); }
 .checkbox__input:checked + .checkbox__box, .checkbox__box[data-checked] { background: var(--checkbox-bg-checked); border-color: var(--checkbox-border-checked); }
 .checkbox__input:checked + .checkbox__box svg, .checkbox__box[data-checked] svg { opacity: 1; scale: 1; } /* data-checked: the box drawn inside another control (energy series tabs) */
 .checkbox__input:focus-visible + .checkbox__box { outline: var(--border-width-focus) solid var(--border-brand); outline-offset: 2px; }
@@ -162,6 +179,7 @@
   border-radius: var(--toggle-radius); background: var(--toggle-track-off);
   transition: background-color var(--motion-base) var(--ease-out);
 }
+.toggle:hover:not(:disabled) .toggle__track { box-shadow: 0 0 0 4px color-mix(in srgb, var(--toggle-track-on) 12%, transparent); }
 .toggle[aria-checked="true"] .toggle__track { background: var(--toggle-track-on); }
 .toggle:disabled .toggle__track { background: var(--toggle-track-disabled); }
 .toggle__knob {
@@ -197,39 +215,41 @@
   transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out);
 }
 .chip svg { width: var(--filter-chip-icon-size); height: var(--filter-chip-icon-size); color: var(--filter-chip-icon-default); }
-.chip:active:not(:disabled) { transform: scale(0.97); }
+.chip:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--border-strong); background: var(--bg-surface-secondary); }
+.chip:active:not(:disabled) { transform: scale(0.98); }
 .chip[aria-pressed="true"] { background: var(--filter-chip-bg-selected); border-color: var(--filter-chip-border-selected); color: var(--filter-chip-text-selected); font-weight: var(--filter-chip-font-weight-selected); }
 .chip[aria-pressed="true"] svg { color: var(--filter-chip-icon-selected); }
 .chip:disabled { background: var(--filter-chip-bg-disabled); border-color: var(--filter-chip-border-disabled); color: var(--filter-chip-text-disabled); cursor: default; }
 
 /* ---------- Header ---------- */
-.header {
-  display: flex; align-items: center; gap: var(--header-gap); flex-shrink: 0;
-  height: var(--header-height); padding: 0 var(--padding-x-16); /* 16px on both sides, matching the page padding */ background: var(--header-bg);
-}
-.header__title { color: var(--header-title); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.header--sheet { padding-left: var(--header-padding-x); background: transparent; }
-.header__actions { display: flex; justify-content: flex-end; gap: var(--header-actions-gap); margin-left: auto; } /* flex-end: lets the ghost pull-out work when a centred title fixes this box at 36px */
+/* A page's heading: breadcrumb over the title, actions at the end. Its edges line up with .screen__body (--page-inset). */
+.header { display: flex; align-items: center; gap: var(--gap-16); flex-shrink: 0; min-height: 60px; padding: var(--padding-y-12) var(--page-inset, var(--padding-x-16)); }
+.header__lead { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.header__row { display: flex; align-items: center; gap: var(--gap-8); min-width: 0; }
+.header__title { color: var(--header-title); min-width: 0; overflow-wrap: anywhere; }
+.header--modal { min-height: 0; padding: var(--padding-y-16) var(--padding-x-12) var(--padding-y-4) var(--padding-x-20); }
+.header__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap-8); margin-left: auto; flex-shrink: 0; }
 .header__action {
-  display: grid; place-items: center; width: var(--header-actions-size); height: var(--header-actions-size);
-  padding: 0; border-radius: var(--header-actions-radius); color: var(--header-icon); /* Figma's 10px padding leaves 16px for a 24px icon; padding it here pushed the icon 4px off-centre */
-  transition: transform var(--motion-fast) var(--ease-out);
+  display: grid; place-items: center; flex-shrink: 0; width: var(--header-actions-size); height: var(--header-actions-size);
+  padding: 0; border-radius: var(--radius-8); color: var(--header-icon);
+  transition: background-color var(--motion-fast) ease;
 }
-.header__action svg { width: var(--header-actions-icon-size); height: var(--header-actions-icon-size); }
-.header__action[data-filled] { background: var(--header-actions-bg); color: var(--header-actions-icon); }
-.header__action:active { transform: scale(0.94); }
-.header[data-center] .header__title { text-align: center; }
-.header[data-center] .header__actions { min-width: var(--header-actions-size); }
-.header[data-center]:is([data-end], :has(.header__actions > :nth-child(2))) { display: grid; grid-template-columns: 1fr auto 1fr; } /* a wide text action, or two icons, on the right keeps the title centred */
-.header[data-center]:is([data-end], :has(.header__actions > :nth-child(2))) .header__actions { justify-self: end; }
-.header__spacer { width: var(--header-actions-size); flex-shrink: 0; } /* empty left slot so a centred title with no back button stays centred (Figma 1931:29457) */
-.header:has(> .header__spacer):has(.header__actions .header__action[data-filled]) { padding-left: var(--padding-x-16); } /* mirror the filled action's 16px inset */
-.header--sheet .header__action { color: var(--bottom-sheet-close-icon); }
+.header__action svg { width: 20px; height: 20px; }
+.header__action[data-filled] { background: var(--header-actions-bg); color: var(--header-actions-icon); border: 1px solid var(--border-default); }
+.header__action:hover { background: var(--bg-surface-secondary); }
+.header__action:active { background: var(--bg-muted); }
+.header--page .header__row > .header__action { margin-left: -8px; } /* the arrow itself sits on the page edge */
+.header--modal .header__action { color: var(--bottom-sheet-close-icon); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; color: var(--texts-secondary); }
+.crumbs > span { display: inline-flex; align-items: center; }
+.crumbs svg { width: 14px; height: 14px; margin: 0 var(--gap-4); }
+.crumbs__link { color: inherit; text-decoration: none; border-radius: 4px; }
+.crumbs__link:hover { color: var(--texts-brand); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Menu ---------- */
 .menu-section { display: flex; flex-direction: column; gap: var(--gap-8); width: 100%; }
 .menu-section__title { padding: 0 var(--padding-x-4); }
-.menu-list { display: flex; flex-direction: column; width: 100%; overflow: hidden; background: var(--bg-surface); border-radius: var(--radius-16); }
+.menu-list { display: flex; flex-direction: column; width: 100%; overflow: hidden; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-12); }
 .menu-item {
   display: flex; align-items: center; gap: var(--menu-item-gap); width: 100%; text-align: left;
   padding: var(--menu-item-padding-y) var(--menu-item-padding-x); border-radius: var(--list-item-radius);
@@ -237,11 +257,13 @@
   transition: background-color var(--motion-fast) ease;
 }
 .menu-item:not(:last-child) { border-bottom: var(--divider-thickness) solid var(--menu-item-divider); border-radius: 0; }
+button.menu-item:hover { background: var(--bg-surface-secondary); }
 button.menu-item:active { background: var(--list-item-bg-selected); }
+button.menu-item:focus-visible { outline-offset: -2px; border-radius: var(--radius-8); }
 .menu-item__content { display: flex; flex: 1; align-items: center; gap: var(--menu-item-gap); min-width: 0; overflow: hidden; }
 .menu-item__content > svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); color: var(--menu-item-icon); flex-shrink: 0; }
 .menu-item__label { flex: 1; }
-.menu-item__label[data-fixed] { flex: 0 0 124px; } /* Figma label column width when a value is shown */
+.menu-item__label[data-fixed] { flex: 0 0 min(220px, 40%); } /* Figma label column width when a value is shown */
 .menu-item__text { display: flex; flex-direction: column; gap: var(--menu-item-text-gap); min-width: 0; }
 .menu-item__text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-item__subtext, .menu-item__value { color: var(--menu-item-subtext); }
@@ -311,34 +333,37 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 .banner[data-fill="filled"][data-tone="warning"] { --_bg: var(--banner-filled-warning-bg); --_border: transparent; --_icon: var(--banner-filled-warning-icon); --_title: var(--banner-filled-warning-title); --_text: var(--banner-filled-warning-text); --_action: var(--banner-filled-warning-action); }
 .banner[data-fill="filled"][data-tone="error"] { --_bg: var(--banner-filled-error-bg); --_border: transparent; --_icon: var(--banner-filled-error-icon); --_title: var(--banner-filled-error-title); --_text: var(--banner-filled-error-text); --_action: var(--banner-filled-error-action); }
 
-/* ---------- Overlays: sheet, dialog ---------- */
-#overlay-root { position: absolute; inset: 0; pointer-events: none; z-index: 60; }
-.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: auto; }
-.overlay--sheet { justify-content: flex-end; }
-.overlay--dialog { justify-content: center; align-items: center; padding: var(--padding-x-20); }
+/* ---------- Overlays: modal, dialog ---------- */
+#overlay-root { position: fixed; inset: 0; pointer-events: none; z-index: 60; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: var(--padding-x-20); pointer-events: auto; }
 .scrim { position: absolute; inset: 0; background: var(--bg-scrim); }
-.sheet {
-  position: relative; display: flex; flex-direction: column; max-height: calc(100% - var(--safe-top));
-  padding-top: var(--padding-y-20); padding-bottom: var(--safe-bottom);
-  background: var(--bg-page); border-radius: var(--radius-16) var(--radius-16) 0 0; outline: 0;
+.modal {
+  position: relative; display: flex; flex-direction: column; width: 100%; max-height: min(100%, 760px);
+  background: var(--modal-bg, var(--bg-surface)); border: var(--divider-thickness) solid var(--border-default); border-radius: var(--radius-16); box-shadow: var(--shadow-overlay); outline: 0; overflow: hidden;
 }
-.sheet:has(.header--sheet) { padding-top: var(--padding-y-10); } /* the 44px title row already adds ~9px above the title; this keeps the title ~20px from the top edge */
-.sheet__grip { touch-action: none; } /* drag-to-dismiss owns vertical gestures here only */
-.sheet__content { display: flex; flex-direction: column; gap: var(--gap-20); padding: var(--padding-y-20) var(--padding-x-20); overflow-y: auto; }
-.sheet__footer { display: flex; gap: var(--gap-12); padding: var(--padding-y-16) var(--padding-x-20); }
-.sheet__footer > * { flex: 1; }
+.modal--sm { max-width: 440px; } .modal--md { max-width: 560px; } .modal--lg { max-width: 760px; }
+.modal__content { display: flex; flex-direction: column; gap: var(--gap-20); padding: var(--padding-y-16) var(--padding-x-20) var(--padding-y-20); overflow-y: auto; }
+.modal__footer { display: flex; justify-content: flex-end; gap: var(--gap-8); flex-shrink: 0; padding: var(--padding-y-12) var(--padding-x-20); border-top: 1px solid var(--border-default); }
+.modal .menu-list { border: 1px solid var(--border-default); }
 .dialog {
-  position: relative; display: flex; flex-direction: column; gap: var(--gap-32);
-  width: 100%; max-width: var(--modal-max-width); padding: var(--modal-padding);
-  background: var(--bg-surface); border: var(--divider-thickness) solid var(--border-default); border-radius: var(--modal-radius); outline: 0;
+  position: relative; display: flex; flex-direction: column; gap: var(--gap-24);
+  width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; padding: var(--padding-y-24) var(--padding-x-24) var(--padding-y-20);
+  background: var(--bg-surface); border: var(--divider-thickness) solid var(--border-default); border-radius: var(--radius-16); box-shadow: var(--shadow-overlay); outline: 0;
 }
-.dialog__text { display: flex; flex-direction: column; gap: var(--modal-content-gap); color: var(--modal-title); }
-.dialog__actions { display: flex; flex-direction: column; gap: var(--gap-8); }
-.dialog[data-center] .dialog__text { text-align: center; } /* Figma confirm-style dialogs (Add plant) */
-.dialog__actions > * { width: 100%; }
+.dialog__text { display: flex; flex-direction: column; gap: var(--gap-8); color: var(--modal-title); }
+.dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-8); }
+.modal__footer .btn--block, .dialog__actions .btn--block { width: auto; min-width: 88px; }
+
+/* A side panel: a modal along the right edge, for a table row's details. On a phone it is an ordinary one. */
+@media (min-width: 600px) {
+  .overlay--modal:has(.modal--side) { align-items: flex-end; padding: 0; }
+  .modal--side { height: 100%; max-height: 100%; max-width: 480px; border-width: 0 0 0 1px; border-radius: 0; }
+  .modal--side .modal__content { flex: 1; }
+  .modal--side .modal__footer { justify-content: flex-start; } /* the dev buttons sit in the right corner */
+}
 
 /* ---------- Toast ---------- */
-.toast-region { position: absolute; left: var(--padding-x-20); right: var(--padding-x-20); bottom: calc(var(--safe-bottom) + var(--padding-y-16)); z-index: 70; pointer-events: none; }
+.toast-region { position: fixed; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--float-space)); z-index: 90; width: min(380px, 100vw - 2 * var(--padding-x-16)); pointer-events: none; }
 .toast {
   display: flex; align-items: flex-start; gap: var(--toast-gap); pointer-events: auto;
   padding: var(--toast-padding-y) var(--toast-padding-x); border-radius: var(--toast-radius);
@@ -352,24 +377,9 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 .toast__content { display: flex; flex-direction: column; gap: var(--toast-content-gap); padding-top: 2px; }
 .toast__desc { color: var(--toast-text-description); }
 
-/* ---------- Wheel date picker (Figma: 228px wheel, 34px selection, columns gap 40) ---------- */
-.wheel { position: relative; height: 228px; padding: var(--padding-y-20) var(--padding-x-20); background: var(--date-picker-wheel-bg); }
-.wheel__highlight { position: absolute; left: var(--padding-x-20); right: var(--padding-x-20); top: 50%; height: 34px; translate: 0 -50%; background: var(--bg-surface); border-radius: var(--date-picker-selection-radius); }
-.wheel__cols { position: relative; display: flex; justify-content: center; gap: var(--gap-40); height: 100%; }
-.wheel__col {
-  height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain;
-  padding-block: calc((228px - 2 * var(--padding-y-20) - 34px) / 2); outline: 0;
-}
-.wheel__col::-webkit-scrollbar { display: none; }
-.wheel__col:focus-visible { outline: var(--border-width-focus) solid var(--border-brand); border-radius: var(--date-picker-selection-radius); }
-.wheel__item { height: 34px; display: flex; align-items: center; scroll-snap-align: center; color: var(--texts-secondary); white-space: nowrap; cursor: pointer; }
-.wheel__col[data-align="right"] .wheel__item { justify-content: flex-end; }
-.wheel__item[data-selected] { color: var(--texts-primary); }
-.wheel__fade { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 -54px 58px 0 var(--date-picker-wheel-fade), inset 0 54px 58px 0 var(--date-picker-wheel-fade); }
-
 @media (prefers-reduced-motion: reduce) {
   .btn, .chip, .header__action, .toggle__knob, .checkbox__box svg, .select__chevron { transition-duration: 0s; }
-  .btn:active:not(:disabled), .chip:active:not(:disabled), .header__action:active { transform: none; }
+  .btn:active:not(:disabled), .chip:active:not(:disabled) { transform: none; }
 }
 
 /* Image placeholder: Figma draws missing artwork as a checkerboard (blogs, FAQ, gallery). */
@@ -380,12 +390,6 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 
 /* Small icon button inside an input (e.g. show password) */
 .field__action { display: grid; place-items: center; flex-shrink: 0; } /* icon size and colour come from .field__box svg */
-
-/* No-fill header buttons have no visible edge, so the icon is what reads as the edge: pull the edge buttons out by the
-   space around the icon so the icon itself sits at the header padding (16px). Filled buttons keep their 16px. */
-.header { --_ghost-inset: calc((var(--header-actions-size) - var(--header-actions-icon-size)) / -2); }
-.header > .header__action:first-child:not([data-filled]) { margin-left: var(--_ghost-inset); }
-.header__actions > .header__action:last-child:not([data-filled]) { margin-right: var(--_ghost-inset); }
 
 /* Segmented control (Figma 1390:650): pill is one element moved with translate, so it slides instead of jumping. */
 .segmented {
@@ -403,6 +407,7 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
   font: var(--button-font-weight) var(--button-size-40-font-size)/var(--button-size-40-line-height) var(--button-font-family); /* same type as a 40px button */
   color: var(--segmented-control-segment-text-default); white-space: nowrap; transition: color var(--motion-fast) ease, scale 160ms var(--ease-out);
 }
+.segmented__item:hover:not(:disabled) { color: var(--segmented-control-segment-text-selected); }
 .segmented__item[aria-checked="true"] { color: var(--segmented-control-segment-text-selected); }
 .segmented__item { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .segmented__item svg { width: 16px; height: 16px; flex-shrink: 0; }
@@ -415,12 +420,16 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 /* Split button, ghost (Figma 1869): one rounded block, 1px dividers between segments. */
 .split-btn { display: flex; height: var(--button-size-40-height); border-radius: var(--button-size-40-radius); overflow: hidden; background: var(--split-button-ghost-divider-default); gap: var(--split-button-divider-width); }
 .split-btn > * { display: grid; place-items: center; background: var(--button-ghost-bg-default); color: var(--button-ghost-text-default); }
+.split-btn__pick { position: relative; display: flex; flex: 1; min-width: 0; height: 100%; }
+.split-btn__pick > button { display: flex; align-items: center; justify-content: center; gap: var(--gap-8); }
+.split-btn__main svg { width: 16px; height: 16px; color: var(--texts-secondary); }
+.split-btn__date { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; opacity: 0; pointer-events: none; } /* only gives the calendar its place */
 .split-btn__side { width: var(--icon-button-size-40, 40px); flex-shrink: 0; }
 .split-btn__side svg { width: var(--button-size-40-icon-size, 20px); height: var(--button-size-40-icon-size, 20px); color: var(--button-ghost-icon-default); }
 .split-btn__main { flex: 1; min-width: 0; padding: 0 var(--button-size-40-padding-x); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .split-btn > button:disabled { color: var(--button-ghost-text-disabled, var(--texts-disabled)); cursor: default; }
 .split-btn > button:disabled svg { opacity: 0.35; }
-.split-btn > button:active:not(:disabled) { background: var(--bg-surface-secondary); }
+.split-btn > button:hover:not(:disabled) { background: var(--bg-surface-secondary); }
 
 /* Sun: bright white core, soft halo, 8 faint blurred rays (Home sky and sign-in). Set --sun to tint it. */
 .sun-glow {
@@ -436,10 +445,63 @@ button.menu-item:active { background: var(--list-item-bg-selected); }
 
 /* Figma Tabs (1390:566 / Tab Item 1390:537): 48px, equal tabs, 1px bottom divider, 2px brand indicator that slides (transform only).
    Active text brand + semibold, default secondary + medium. */
-.line-tabs { position: relative; flex-shrink: 0; display: grid; grid-template-columns: repeat(var(--count), 1fr); width: 100%;
+.line-tabs { position: relative; flex-shrink: 0; display: flex; gap: var(--gap-24); overflow-x: auto; scrollbar-width: none;
   border-bottom: 1px solid var(--border-default); }
-.line-tabs__item { height: 48px; padding: 0 16px; font-weight: 500; color: var(--texts-secondary); transition: color var(--motion-fast) ease; }
-.line-tabs__item[aria-selected="true"] { font-weight: 600; color: var(--texts-brand); }
-.line-tabs__bar { position: absolute; left: 0; bottom: -1px; width: calc(100% / var(--count)); height: 2px; background: var(--texts-brand);
-  translate: calc(var(--index) * 100%) 0; transition: translate 200ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .line-tabs__bar { transition: none; } }
+.line-tabs__item { flex-shrink: 0; display: inline-flex; align-items: center; height: 44px; padding: 0 2px; font-weight: 500; color: var(--texts-secondary); text-decoration: none; border-bottom: 2px solid transparent; transition: color var(--motion-fast) ease; }
+.line-tabs__item:hover { color: var(--texts-primary); border-color: var(--border-strong); }
+.line-tabs__item:is([aria-selected="true"], [aria-current]) { font-weight: 600; color: var(--texts-brand); border-color: var(--texts-brand); }
+
+/* ---------- Panel and form rows ---------- */
+.panel { display: flex; flex-direction: column; gap: var(--gap-20); padding: var(--padding-y-24) var(--padding-x-24); background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-12); }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-16); align-items: start; }
+.form-row__full { grid-column: 1 / -1; }
+.form-actions { display: flex; justify-content: flex-end; gap: var(--gap-8); padding-top: var(--padding-y-4); }
+.modal__aside { margin-right: auto; } /* a destructive action, away from Cancel and Save */
+
+/* A row of filters above a list: search first, the rest after it. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-8) var(--gap-12); }
+.toolbar > .field, .toolbar > .select { width: 280px; flex-shrink: 0; }
+.toolbar > .select { width: 200px; }
+.toolbar__end { margin-left: auto !important; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-12); padding: var(--padding-y-48) var(--padding-x-16); text-align: center; color: var(--texts-primary); }
+
+/* ---------- Data table ---------- */
+/* Rows of the same facts, to scan and compare. Below 768px each row stacks: the first cell, then the rest as "label value". */
+.table-wrap { flex-shrink: 0; width: 100%; overflow-x: auto; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-12); }
+.table { width: 100%; border-collapse: collapse; font: var(--font-weight-regular) var(--font-size-14)/var(--line-height-14) var(--font-family-body); color: var(--texts-primary); }
+.table th { padding: 10px var(--padding-x-16); text-align: left; font-size: var(--font-size-12); font-weight: var(--font-weight-medium); color: var(--texts-secondary); white-space: nowrap; background: var(--bg-surface-secondary); }
+.table td { padding: 12px var(--padding-x-16); border-top: 1px solid var(--border-default); vertical-align: middle; }
+.table [data-num] { text-align: right; font-variant-numeric: tabular-nums; }
+.table__sort { display: inline-flex; align-items: center; gap: 4px; margin: -6px; padding: 6px; border-radius: 6px; color: inherit; font: inherit; }
+.table__sort:hover, th[aria-sort] .table__sort { color: var(--texts-primary); }
+.table__sort svg { width: 14px; height: 14px; }
+.table tbody tr[data-link] { cursor: pointer; transition: background-color var(--motion-fast) ease; }
+.table tbody tr[data-link]:hover { background: var(--bg-surface-secondary); }
+.table tbody tr[data-selected] { background: var(--list-item-bg-selected); }
+.table__main { display: flex; align-items: center; gap: var(--gap-12); min-width: 0; text-align: left; color: inherit; }
+.table__main > span:last-child:has(> span) { display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 767.98px) {
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table, .table tbody, .table tr, .table td { display: block; }
+  .table tr { padding: var(--padding-y-12) var(--padding-x-16); } .table tr + tr { border-top: 1px solid var(--border-default); }
+  .table td { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-16); padding: 3px 0; border: 0; text-align: right; }
+  .table td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: var(--texts-secondary); }
+  .table td:first-child { padding-bottom: 6px; text-align: left; }
+  .table [data-num] { text-align: right; }
+}
+
+/* Between a phone's stacked rows and a full table: columns that are also in the row's details step aside. */
+@media (min-width: 768px) and (max-width: 1099.98px) { .table__low { display: none; } }
+
+/* ---------- Density: a mouse needs less room than a thumb ---------- */
+@media (min-width: 768px) {
+  .modal__footer .icon-btn--48 { width: var(--icon-button-size-40); height: var(--icon-button-size-40); border-radius: var(--icon-button-size-40-radius); }
+  .btn--48 { --_h: var(--button-size-40-height); --_py: var(--button-size-40-padding-y); --_px: var(--button-size-40-padding-x); --_gap: var(--button-size-40-gap); --_r: var(--button-size-40-radius); --_fs: var(--button-size-40-font-size); --_lh: var(--button-size-40-line-height); --_icon-size: var(--button-size-40-icon-size); }
+  .field__box--48, .field__box--56 { height: 40px; border-radius: var(--radius-8); --_icon-size: 18px; }
+  .field__box .field__input:is(.t-17-medium, .t-19-medium) { font: var(--font-weight-medium) var(--font-size-14)/var(--line-height-14) var(--font-family-body); letter-spacing: var(--letter-spacing-14); }
+  .field { gap: 6px; }
+  .menu-item { padding-block: 12px; }
+  .otp { max-width: 384px; } .otp__cell { height: 52px; border-radius: var(--radius-8); }
+}
+@media (max-width: 767.98px) { .header__action { width: 40px; height: 40px; } .popover__item { min-height: 44px; } }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

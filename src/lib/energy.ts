@@ -16,14 +16,14 @@ export type Totals = { generated: number; consumed: number; exported: number; im
 export const POINTS = 288 // 5-min readings per day
 const KWH = 5 / 60
 const MS_DAY = 86_400_000
-const SHORT = MONTHS.map((m) => m.slice(0, 3))
+export const SHORT = MONTHS.map((m) => m.slice(0, 3))
 
 export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 const sameDay = (a: Date, b: Date) => startOfDay(a).getTime() === startOfDay(b).getTime()
-const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / MS_DAY)
+export const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / MS_DAY)
 
-function rng(seed: number) { // mulberry32
+export function rng(seed: number) { // mulberry32
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
@@ -31,7 +31,7 @@ function rng(seed: number) { // mulberry32
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-const seedOf = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
+export const seedOf = (d: Date) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
 
 /** Demo readings for one day. Every third day loses 12:00–12:30 (a logger dropout); today stops at `now`,
     and `forecast` (today only) predicts the rest of the day from the last reading on, null before it. */
@@ -187,5 +187,11 @@ export function gridCost(t: Totals, r?: Rate) {
   return r ? t.imported * r.buy : null
 }
 
-/** Splits an amount across appliances by their demo share. */
-export const deviceSplit = (total: number) => DEVICES.map((d) => ({ ...d, value: total * d.share }))
+/** Splits an amount across appliances by their demo share, in whole rupees that always add up to the rounded total (largest remainder). */
+export const deviceSplit = (total: number) => {
+  const parts = DEVICES.map((d) => ({ ...d, value: Math.floor(total * d.share) }))
+  const left = Math.round(total) - parts.reduce((a, p) => a + p.value, 0)
+  const byRemainder = [...parts].sort((a, b) => (total * b.share - b.value) - (total * a.share - a.value))
+  byRemainder.slice(0, left).forEach((p) => p.value++)
+  return parts
+}

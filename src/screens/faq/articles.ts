@@ -10,6 +10,14 @@ export const FAQS: Faq[] = [
     a: 'Once a month is enough for most homes. Clean more often in dusty areas or after a dust storm, and early in the morning while the panels are cool.' },
   { id: 'clean-how', category: 'Cleaning', q: 'What Should I Use to Clean My Panels?',
     a: 'Plain water and a soft cloth or sponge. Avoid detergents, pressure washers and abrasive brushes, as they can scratch the glass and reduce output.' },
+  { id: 'gen-low', category: 'Generation', q: 'Why Is My Generation Low on Some Days?',
+    a: 'Clouds, rain, haze and shorter winter days all reduce output, so some change from day to day is normal. If it stays low in clear weather, check your panels for dust or new shade, then raise a service ticket.' },
+  { id: 'gen-night', category: 'Generation', q: 'Do Solar Panels Work at Night?',
+    a: 'No. Panels need daylight to make power. At night your home runs on your battery if you have one, or on the grid.' },
+  { id: 'bill-net', category: 'Billing', q: 'What Is Net Metering?',
+    a: 'With net metering, the surplus units your plant sends to the grid are set off against the units you take from it. The rules and rates depend on your state and DISCOM.' },
+  { id: 'app-offline', category: 'App', q: 'Why Does My Plant Show as Offline?',
+    a: 'The app shows this when your data logger stops sending readings. Check that your Wi-Fi router and data logger are switched on, and update the Wi-Fi details in Plant Settings if your network has changed.' },
 ]
 
 export const CATEGORIES = [...new Set(FAQS.map((f) => f.category))]

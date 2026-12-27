@@ -1,4 +1,5 @@
 import { DEMO_CODE } from '../lib/otp'
+import { isoDay } from '../lib/onboarding'
 import { SI_ID } from '../lib/siPlants'
 import { demoSerial } from '../screens/addplant/parts'
 
@@ -12,6 +13,8 @@ const VALUES: [RegExp, () => string][] = [
   [/last name/i, () => 'Sharma'],
   [/customer name/i, () => 'Priya Sharma'],
   [/plant name/i, () => `Demo Plant ${digits(4)}`],
+  [/birth/i, () => '1994-01-01'],
+  [/(purchase|start|end) date/i, () => isoDay(new Date())],
   [/^name$/i, () => 'My Device'],
   [/installation address/i, () => '12, 4th Cross, Indiranagar, Bengaluru 560038'],
   [/serial/i, () => demoSerial(location.hash.includes('/battery') ? 'LMB' : location.hash.includes('/solar') ? 'LMP' : location.hash.includes('/datalogger') ? 'SXDL' : '12A')()],
@@ -55,10 +58,12 @@ export async function fillForm() {
 
   for (const el of all('.select__trigger:has([data-placeholder])')) {
     el.click()
-    // From this field's own menu: the previous one may still be animating out.
-    const option = await until(() => el.parentElement!.querySelector<HTMLElement>('[role="option"] button'))
+    // Mobile: from this field's own menu, as the previous one may still be animating out. Web: menus open over the page.
+    const option = await until(() => el.parentElement!.querySelector<HTMLElement>('[role="option"] button') ?? document.querySelector<HTMLElement>('.popover [role="option"]'))
     option?.click()
+    await until(() => !document.querySelector('.popover'))
   }
+  // Mobile's date wheels; the web version has plain date fields, filled with the text below.
   for (const el of all<HTMLInputElement>('input[readonly][aria-haspopup="dialog"]')) {
     if (el.value) continue
     el.click()

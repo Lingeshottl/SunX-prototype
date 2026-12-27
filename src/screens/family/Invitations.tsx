@@ -4,9 +4,8 @@ import { Avatar, Badge } from '../../components/Display'
 import { Button } from '../../components/Button'
 import { useToast } from '../../components/Overlay'
 import { saveUser, useSession, type User } from '../../app/session'
-import { haptic } from '../../lib/haptics'
 import { inviteStatus, isExpired } from '../../lib/family'
-import '../onboarding/onboarding.css'
+import { AuthLayout } from '../onboarding/AuthLayout'
 import './family.css'
 
 type Received = NonNullable<User['invites']>[number]
@@ -50,14 +49,13 @@ export function InviteList() {
           const expired = isExpired(asInvite(i))
           return (
             <li key={i.id} className="invites__row" data-expired={expired || undefined}>
-              <Avatar name={i.owner} size={48} />
+              <Avatar name={i.owner} size={40} />
               <div className="invites__text">
-                <p className="t-17-regular"><b>{i.owner}</b> wants to share <b>{i.plant}</b> with you</p>
+                <p className="t-14-regular"><b>{i.owner}</b> wants to share <b>{i.plant}</b> with you</p>
                 {expired ? <Badge tone="error" showIcon={false}>Expired</Badge> : <span className="t-12-regular text-secondary">{inviteStatus(asInvite(i))}</span>}
-                {expired
-                  ? <button type="button" className="invites__link t-14-semibold" onClick={() => { haptic('tap'); remove(i) }}>Remove</button>
-                  : <button type="button" className="invites__link t-14-semibold" onClick={() => { haptic('tap'); nav(`/invited?id=${i.id}`) }}>View Invitation</button>}
               </div>
+              {expired ? <Button size={32} variant="tertiary" aria-label={`Remove Invitation from ${i.owner}`} onClick={() => remove(i)}>Remove</Button>
+                : <Button size={32} aria-label={`View Invitation from ${i.owner}`} onClick={() => nav(`/invited?id=${i.id}`)}>View Invitation</Button>}
             </li>
           )
         })}
@@ -69,6 +67,7 @@ export function InviteList() {
 /** "You Were Invited!": one invitation as a card. Opened from the list (?id=), or straight after sign-in, when it walks through every live invite. */
 export function Invited() {
   const s = useSession()
+  const nav = useNavigate()
   const id = Number(useSearchParams()[0].get('id')) || null
   const [skipped, setSkipped] = useState<number[]>([])
   const actions = useInviteActions()
@@ -79,8 +78,7 @@ export function Invited() {
   if (!i) return <Navigate to={id ? '/family?tab=invites' : '/home'} replace />
 
   return (
-    <div className="screen invited">
-      <div className="screen__body invited__body">
+    <AuthLayout title="Invitation" onBack={id ? () => nav('/family?tab=invites', { replace: true }) : undefined}>
         <div className="invited__intro">
           <h1 className="t-23-semibold">You Were Invited!</h1>
           <p className="t-14-regular text-secondary">Accept to see how their plant is doing. You can view everything, but not change anything.</p>
@@ -94,7 +92,6 @@ export function Invited() {
           <Button block onClick={() => actions.accept(i)}>Accept</Button>
           <Button block variant="tertiary" onClick={() => setSkipped([...skipped, i.id])}>Decide Later</Button>
         </div>
-      </div>
-    </div>
+    </AuthLayout>
   )
 }

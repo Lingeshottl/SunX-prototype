@@ -6,7 +6,7 @@ import { Textarea } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { useToast } from '../../components/Overlay'
 import '../onboarding/onboarding.css'
-import '../profile/profile.css'
+import { SettingsHeader } from '../settings/Settings'
 import './about.css'
 
 const VERSION = '2.6.3'
@@ -23,8 +23,8 @@ export function About() {
   const toast = useToast()
   return (
     <div className="screen">
-      <Header center title="About" onBack={() => nav(-1)} />
-      <div className="screen__body profile__menu">
+      <SettingsHeader />
+      <div className="screen__body settings">
         <MenuList><MenuItem label="Blogs" onClick={() => nav('/about/blogs')} /></MenuList>
         <MenuList>
           <MenuItem label="Feedback" onClick={() => nav('/about/feedback')} />
@@ -47,8 +47,8 @@ export function Policy() {
   if (!p) return <Navigate to="/about" replace />
   return (
     <div className="screen">
-      <Header center title={p.title} onBack={() => nav(-1)} />
-      <div className="screen__body onb__intro">
+      <Header title={p.title} onBack={() => nav(-1)} />
+      <div className="screen__body onb__form">
         <p className="t-12-regular text-secondary">Last Updated: {UPDATED}</p>
         <p className="t-14-regular">{p.body}</p>
       </div>
@@ -60,7 +60,7 @@ export function Blogs() {
   const nav = useNavigate()
   return (
     <div className="screen">
-      <Header center title="Blogs" onBack={() => nav(-1)} />
+      <Header title="Blogs" onBack={() => nav(-1)} />
       <div className="screen__body">
         <article className="blog">
           <div className="placeholder-img" role="img" aria-label="Rooftop Solar Panels in Winter" />
@@ -83,7 +83,7 @@ export function Feedback() {
   const send = () => { toast({ tone: 'success', message: 'Thanks for your feedback' }); nav(-1) }
   return (
     <div className="screen feedback">
-      <Header center title="Feedback" onBack={() => nav(-1)} />
+      <Header title="Feedback" onBack={() => nav(-1)} />
       <div className="screen__body">
         <Textarea label="How Could We Improve Your Experience?" placeholder="Share Your Feedback" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
       </div>

@@ -2,6 +2,14 @@
 import { DEMO_MODEL } from './plant'
 
 export const SI_ID = 'SI-KA-20481' // demo: the installer's own System Integrator ID
+export const SI_NAME = 'SunPower Solutions' // demo: the company that ID belongs to
+
+/** Checks the ID a customer types to invite their installer. shortcut: only the demo installer exists; look the ID up once there is a backend. */
+export function siIdError(typed: string) {
+  const id = typed.trim().toUpperCase()
+  return !id ? 'Enter the System Integrator ID' : !/^SI-[A-Z]{2}-\d{5}$/.test(id) ? 'Enter a valid ID, like SI-KA-12345'
+    : id !== SI_ID ? 'We couldn\'t find this ID. Check it with your System Integrator.' : undefined
+}
 
 export type SiStatus = 'Normal' | 'Fault' | 'Offline'
 export type SiPlant = {

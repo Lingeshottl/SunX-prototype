@@ -19,9 +19,9 @@ type Trip = Partial<At> & { back?: number; area?: Area | null }
 const ZOOM = 17, INDIA = { lat: 21, lng: 79, z: 5 } // street level; the idle map shows India
 
 /** OpenStreetMap tiles around `at`, whose point sits at the pin (50%, 40% of the canvas). */
-function Tiles({ at, z, top = '40%' }: { at: At; z: number; top?: string }) {
+function Tiles({ at, z, top = '40%', r = 4 }: { at: At; z: number; top?: string; r?: number /* tiles each way: 4 fills a desktop map */ }) {
   const c = toWorld(at.lat, at.lng, z), tx = Math.floor(c.x / 256), ty = Math.floor(c.y / 256), n = 2 ** z, out = []
-  for (let y = ty - 3; y <= ty + 3; y++) for (let x = tx - 2; x <= tx + 2; x++) {
+  for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) {
     if (y < 0 || y >= n) continue
     out.push(<img key={`${x}/${y}`} className="loc-map__tile" alt="" draggable={false} src={`https://tile.openstreetmap.org/${z}/${(x % n + n) % n}/${y}.png`}
       style={{ left: `calc(50% + ${x * 256 - c.x}px)`, top: `calc(${top} + ${y * 256 - c.y}px)` }} />)
@@ -38,7 +38,7 @@ export const currentPosition = () => new Promise<At>((ok, fail) => {
     { enableHighAccuracy: true, timeout: 15_000 })
 })
 
-/** Add Plant › Location: search an area, then drag the map under the centre pin. Opened from GPS (centred on the phone) or manually.
+/** Add Plant › Location: search an area, then drag the map under the centre pin. Opened from GPS (centred on this device) or manually.
  *  shortcut: OpenStreetMap tiles straight from tile.openstreetmap.org and the public Nominatim (lib/places): fine for a demo, not for app traffic;
  *  use a tile and search provider before release. */
 export function PlantMap() {
@@ -84,16 +84,22 @@ export function PlantMap() {
   }
 
   return (
-    <div className="screen loc-map">
+    <div className="screen screen--wide loc-map">
+      <Header title="Plant Location" onBack={() => nav(-1)} />
+      <div className="loc-map__main">
       <div className={`loc-map__canvas${at ? '' : ' loc-map__canvas--idle'}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}
-        role="img" aria-label={at ? 'Map. Drag to move the pin.' : 'Map'}>
+        onKeyDown={(e) => {
+          const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [0, 0]
+          if (!at || !(dx || dy)) return
+          e.preventDefault()
+          const w = toWorld(at.lat, at.lng, ZOOM); setAt(fromWorld(w.x + dx * 24, w.y + dy * 24, ZOOM))
+        }}
+        tabIndex={at ? 0 : undefined} role="img" aria-label={at ? 'Map. Drag it, or use the arrow keys, to move the pin.' : 'Map'}>
         <Tiles at={at ?? INDIA} z={at ? ZOOM : INDIA.z} />
         {at && <span className="loc-map__hint t-12-medium">Move the map to place the pin on your plant</span>}
         {at && <PinIcon className="loc-map__pin" />}
       </div>
-      <Header title="Plant Location" onBack={() => nav(-1)} />
-
       <div className="loc-map__sheet">
         <h2 className="t-19-semibold">{at ? 'Confirm Plant Location' : 'Search Plant Location'}</h2>
         <Input label="Area" placeholder="Search area, city or PIN code" leadingIcon={MagnifierIcon} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -117,6 +123,7 @@ export function PlantMap() {
               </MenuList>
               <Button block loading={area === undefined} onClick={() => { haptic('tap'); nav('/add/plant/address', { state: { ...at, back: trip.back, area } }) }}>Confirm Location</Button>
             </>}
+      </div>
       </div>
     </div>
   )
@@ -165,19 +172,19 @@ export function PlantAddress() {
 
   return (
     <div className="screen">
-      <Header center title="Full Address" onBack={() => nav(-1)} />
+      <Header title="Full Address" onBack={() => nav(-1)} />
       <form ref={form} className="screen__body" id="address-form" onSubmit={save} noValidate>
         <div className="onb__content">
-          <div className="onb__form">
             <MenuList title="Pinned Location">
-              <MenuItem icon={MapPointIcon} leading={pinned ? <span className="loc-mini" aria-hidden><Tiles at={pinned} z={16} top="70%" /><PinIcon className="loc-map__pin loc-mini__pin" /></span> : undefined} label={area?.name || (trip.lat === undefined && old?.line) || 'Pinned Location'}
+              <MenuItem icon={MapPointIcon} leading={pinned ? <span className="loc-mini" aria-hidden><Tiles at={pinned} z={16} top="70%" r={1} /><PinIcon className="loc-map__pin loc-mini__pin" /></span> : undefined} label={area?.name || (trip.lat === undefined && old?.line) || 'Pinned Location'}
                 subtext={area ? [area.city, area.state].filter(Boolean).join(', ') : trip.lat === undefined && old ? `${old.city}, ${old.state}` : pinned ? `${pinned.lat.toFixed(5)}, ${pinned.lng.toFixed(5)}` : 'Not available'}
                 trailing={<Button type="button" size={32} variant="tertiary" onClick={() => { haptic('tap'); nav('/add/plant/map', { state: { ...pinned, back: trip.back } }) }}>Change</Button>} />
             </MenuList>
+          <div className="form-row">
             {FIELDS.map((f) => {
               const props = { label: f.label, placeholder: f.placeholder, autoComplete: f.auto, maxLength: f.k === 'pin' ? 7 : f.k === 'line' ? 160 : 80, value: v[f.k], error: errors[f.k],
                 onChange: (e: { target: { value: string } }) => { setV((p) => ({ ...p, [f.k]: e.target.value })); setErrors((x) => ({ ...x, [f.k]: undefined })) } }
-              return f.k === 'line' ? <Textarea key={f.k} {...props} rows={3} /> : <Input key={f.k} {...props} inputMode={f.inputMode} />
+              return f.k === 'line' ? <div key={f.k} className="form-row__full"><Textarea {...props} rows={2} /></div> : <Input key={f.k} {...props} inputMode={f.inputMode} />
             })}
           </div>
         </div>

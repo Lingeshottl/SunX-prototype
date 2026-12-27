@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { CloseIcon } from '@solar-icons/react/linear'
 import { haptic } from '../../lib/haptics'
 import { useSize } from './charts'
 
 /**
  * Full-screen landscape chart. Shares every bit of state with the Energy screen (the parent renders the pieces).
- * Android Chrome: real fullscreen + orientation lock. Elsewhere (iOS, the desktop phone frame) the overlay is laid
- * out landscape by rotating it 90° while the host is portrait; the rotation is applied before first paint, never tweened.
+ * Android Chrome: real fullscreen + orientation lock. Elsewhere on a phone held upright (iOS) the overlay is laid
+ * out landscape by rotating it 90°; the rotation is applied before first paint, never tweened.
  * Back (hardware or browser) closes it: opening pushes a history entry, ✕ and Esc go back through it.
  */
 export function ChartFullscreen({ origin, onClosed, controls, toggles, chart }: {
@@ -47,10 +48,10 @@ export function ChartFullscreen({ origin, onClosed, controls, toggles, chart }: 
   const ready = !!hostSize
   useEffect(() => { if (ready) closeBtn.current?.focus() }, [ready]) // focus ✕ once the frame exists
   const close = () => { haptic('tap'); window.history.back() }
-  const rotate = !!hostSize && hostSize.h > hostSize.w
+  const rotate = !!hostSize && hostSize.w < 600 && hostSize.h > hostSize.w
   const size = hostSize && (rotate ? { width: hostSize.h, height: hostSize.w } : { width: hostSize.w, height: hostSize.h })
 
-  return (
+  return createPortal(
     <div ref={host} className="chart-fs" data-closing={closing || undefined} style={{ transformOrigin: `${origin.x}px ${origin.y}px` }}
             onKeyDown={(e) => {
         if (e.key === 'Escape') { e.preventDefault(); close() }
@@ -73,6 +74,5 @@ export function ChartFullscreen({ origin, onClosed, controls, toggles, chart }: 
           </div>
         </div>
       )}
-    </div>
-  )
+    </div>, document.getElementById('overlay-root')!)
 }

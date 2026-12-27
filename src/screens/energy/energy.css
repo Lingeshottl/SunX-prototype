@@ -1,31 +1,37 @@
-/* Energy (Figma 1931:29455): 20px sides, 16px between blocks, cards reuse .home-card. */
-.energy__body { display: flex; flex-direction: column; gap: var(--gap-24); padding: var(--padding-y-20) var(--padding-x-16) calc(var(--safe-bottom) + 104px); } /* Figma 1931:29460: 20 top, 24 between blocks; 16px sides (app-wide page padding); bottom clears the floating nav */
+/* Energy: period and date in one toolbar, the chart across the page, then the breakdowns side by side. */
+.energy__body { display: flex; flex-direction: column; gap: var(--gap-24); }
 .energy__body > * { flex-shrink: 0; }
-.energy__section { display: flex; flex-direction: column; gap: 16px; } /* Figma 1954:33465: 16 heading → card */
-.energy__section + * { margin-top: 8px; } /* 24 body gap + 8 = 32 between charts (Figma 1954:33465) */
+.energy__section { display: flex; flex-direction: column; gap: var(--gap-12); min-width: 0; }
+.energy__split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-24); align-items: stretch; }
+.energy__split > .energy__section > .home-card { flex: 1; justify-content: center; }
+.energy__split > :only-child { grid-column: 1 / -1; }
+@media (max-width: 1099.98px) { .energy__split { grid-template-columns: minmax(0, 1fr); } }
 .energy__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 /* Chart card */
 .energy__chart-card { gap: 12px; overflow: visible; }
-.energy__filters { display: flex; flex-direction: column; gap: 8px; } /* Figma: 8px between the period tabs and the date stepper */
+.energy__filters { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); }
+.energy__filters > .segmented { flex: 0 1 440px; }
+.energy__filters > .split-btn { flex: 0 0 280px; }
+@media (max-width: 767.98px) { .energy__filters { flex-direction: column; align-items: stretch; gap: var(--gap-8); } .energy__filters > * { flex: none !important; } }
 .energy__plot { animation: energy-plot-in var(--motion-fast) var(--ease-out); } /* re-keyed per period/date: a short cross-fade, nothing grows in */
 @keyframes energy-plot-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .energy__plot { animation: none; } }
 
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .energy__chart-card { position: relative; }
 .energy__expand {
   display: grid; place-items: center; width: 36px; height: 36px; margin: -6px -8px -6px 0; border-radius: 10px;
   color: var(--icon-primary, var(--texts-primary)); transition: transform 160ms var(--ease-out);
 }
 .energy__expand svg { width: 18px; height: 18px; }
+.energy__expand:hover { background: var(--bg-surface); }
 .energy__expand:active { transform: scale(0.94); }
 
 /* Series tabs (Figma 1943:29954): a flush strip across the top of the chart card, 150×80 tabs, each a vertical gradient
    from its series tint to the card surface. The tint shows only while the series is on; off, the card is plain. The strip scrolls. */
 .energy__chart-card { padding: 0 12px 24px; gap: 24px; } /* Figma 1867:12155 */
 .series-cards {
-  display: flex; margin: 0 -12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  display: flex; margin: -8px -12px 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
   border-radius: 14px 14px 0 0; overscroll-behavior-x: contain;
   --fade-l: 1; --fade-r: 1; transition: --fade-l 150ms ease, --fade-r 150ms ease; /* side fades while there are tabs beyond that edge */
   /* lighter than the chart's: the tabs are controls, so the cut-off one stays readable (~40% at the edge) */
@@ -37,11 +43,12 @@
 .series-cards:not([data-at-end]) { --fade-r: 0; }
 .series-cards--compact { mask-image: none; }
 .series-card {
-  flex: 0 0 150px; min-height: 80px; scroll-snap-align: start;
+  flex: 1 0 150px; min-height: 80px; scroll-snap-align: start;
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; text-align: left; color: var(--texts-primary);
   background: linear-gradient(var(--tint-dir, 180deg), var(--tint) 1.2%, color-mix(in srgb, var(--tint) 50%, var(--bg-surface)) 27%, color-mix(in srgb, var(--tint) 20%, var(--bg-surface)) 65%, var(--bg-surface) 99%); /* Figma stops: tint → 50% → 20% → surface */
   transition: transform 160ms var(--ease-out);
 }
+.series-card:hover { background-color: var(--bg-surface-secondary); }
 .series-card:active { transform: scale(0.98); }
 .series-card[aria-pressed='false'] { background: none; } /* off: no tint, only the empty checkbox and the label remain */
 .series-card__head { width: 100%; min-width: 0; align-items: center; color: var(--checkbox-label-default, var(--texts-primary)); }
@@ -68,7 +75,6 @@
 .chart__flow { position: absolute; inset: 0 0 0 auto; z-index: 2; pointer-events: none; } /* In / Out, pinned on the right edge */
 .chart__flow span { position: absolute; right: 0; white-space: nowrap; font-family: var(--font-family-body); font-size: 10px; line-height: 12px; color: var(--texts-secondary); }
 .chart__scroll { flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.chart__scroll::-webkit-scrollbar { display: none; }
 /* Edge fades on the data only (gridlines and values are drawn outside the scroller). The left edge always fades out under
    the y-values; the right edge fades while there's more to scroll to, so both ends say "scroll". */
 .chart__grid { position: absolute; inset: 0; pointer-events: none; }
@@ -99,7 +105,7 @@
 
 /* Full screen chart: grows out of the expand button; laid out landscape (rotated in a portrait host). */
 .chart-fs {
-  position: absolute; inset: 0; z-index: 30; overflow: hidden; background: var(--bg-surface); /* same surface as the portrait chart card */
+  position: fixed; inset: 0; z-index: 60; overflow: hidden; background: var(--bg-surface); color: var(--texts-primary); --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
   transition: opacity 250ms var(--ease-out), scale 250ms var(--ease-out);
   @starting-style { opacity: 0; scale: 0.96; }
 }
@@ -134,8 +140,6 @@
 .share__val { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; white-space: nowrap; }
 
 .energy__savings { gap: 8px; align-items: flex-start; }
-
-.energy__pick-error { color: var(--input-text-error); text-align: center; padding-top: 8px; }
 
 /* Appliance breakdown (Figma 1964:34385): the list sits on the right; a right-half ring hangs off the card's left edge,
    sized from the list (see fitRing). Each appliance has its own colour on its slice, list icon and connector; slices are solid. */

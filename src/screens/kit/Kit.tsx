@@ -2,11 +2,10 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowRightIcon, BellIcon, UserIcon, LetterIcon, PhoneIcon, CalendarIcon, TrashBin2Icon, Logout2Icon, PenIcon, MagnifierIcon, UsersGroupRoundedIcon, DangerCircleIcon } from '@solar-icons/react/linear'
 import { Button, IconButton, Spinner, type ButtonVariant } from '../../components/Button'
-import { Input, Textarea, OtpInput } from '../../components/Field'
+import { DateInput, Input, Textarea, OtpInput } from '../../components/Field'
 import { Checkbox, Toggle, Chip } from '../../components/Controls'
 import { Header, MenuList, MenuItem, Avatar, Badge, Banner } from '../../components/Display'
-import { BottomSheet, Dialog, Select, useToast } from '../../components/Overlay'
-import { WheelDatePicker } from '../../components/WheelDatePicker'
+import { Modal, Dialog, Select, useToast } from '../../components/Overlay'
 import { formatDate } from '../../lib/date'
 import './kit.css'
 
@@ -31,9 +30,8 @@ export function Kit() {
   const [chip, setChip] = useState('Installation')
   const [duration, setDuration] = useState<string | null>(null)
   const [sheet, setSheet] = useState(false)
-  const [picker, setPicker] = useState(false)
   const [dialog, setDialog] = useState(false)
-  const [dob, setDob] = useState(new Date(1988, 7, 14))
+  const [dob, setDob] = useState<Date | null>(new Date(1988, 7, 14))
   const emailErr = email && !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a valid email address' : undefined
 
   const checkOtp = (v: string) => {
@@ -44,9 +42,9 @@ export function Kit() {
   }
 
   return (
-    <div className="kit">
+    <div className="screen">
       <Header title="Component Kit" onBack={() => nav('/')} actions={[{ icon: BellIcon, label: 'Notifications', onClick: () => toast({ tone: 'info', message: 'Header action' }) }]} />
-      <div className="kit__body">
+      <div className="screen__body kit__body">
         <Section title="Buttons · 48">
           {VARIANTS.map((v) => <Button key={v} variant={v} block>{v}</Button>)}
           <Button block trailingIcon={ArrowRightIcon}>Continue</Button>
@@ -71,6 +69,7 @@ export function Kit() {
           <Input size={56} placeholder="Mobile Number" inputMode="tel" leadingIcon={PhoneIcon} />
           <Input label="Phone (Disabled)" value="+91 98450 21736" disabled readOnly />
           <Input label="Search" placeholder="Search FAQs" leadingIcon={MagnifierIcon} />
+          <DateInput label="Date of Birth" value={dob} onChange={setDob} />
           <Textarea label="Feedback" placeholder="Tell Us What You Think" helper="Optional" />
           <Select label="Duration" value={duration} onChange={setDuration} placeholder="Select Duration"
             options={[{ value: '7', label: 'Last 7 Days' }, { value: '30', label: 'Last 30 Days' }, { value: '90', label: 'Last 90 Days' }, { value: 'custom', label: 'Custom' }]} />
@@ -103,7 +102,7 @@ export function Kit() {
         <Section title="Menu">
           <MenuList title="Account">
             <MenuItem icon={UserIcon} label="Name" value="Arjun Mehta" onClick={() => setSheet(true)} />
-            <MenuItem icon={CalendarIcon} label="Date of Birth" value={formatDate(dob)} onClick={() => setPicker(true)} />
+            <MenuItem icon={CalendarIcon} label="Date of Birth" value={dob ? formatDate(dob) : 'Add'} />
             <MenuItem icon={LetterIcon} label="Email Address" subtext="arjun.mehta@gmail.com" badge={<Badge tone="warning" icon={DangerCircleIcon}>Verification Pending</Badge>} onClick={() => setDialog(true)} />
             <MenuItem icon={BellIcon} label="Push Notifications" trailing={<Toggle label="Push Notifications" hideLabel checked={push} onChange={setPush} />} />
           </MenuList>
@@ -120,8 +119,7 @@ export function Kit() {
           <Banner tone="warning" title="Warning Banner" />
         </Section>
         <Section title="Overlays and Toasts">
-          <Button variant="secondary" block onClick={() => setSheet(true)}>Open Bottom Sheet</Button>
-          <Button variant="secondary" block onClick={() => setPicker(true)}>Open Date Picker</Button>
+          <Button variant="secondary" block onClick={() => setSheet(true)}>Open Modal</Button>
           <Button variant="secondary" block onClick={() => setDialog(true)}>Open Dialog</Button>
           <div className="kit__inline">
             <Button size={32} variant="secondary" onClick={() => toast({ tone: 'success', message: 'Name updated' })}>Success Toast</Button>
@@ -131,15 +129,11 @@ export function Kit() {
         </Section>
       </div>
 
-      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="Update Name"
+      <Modal open={sheet} onClose={() => setSheet(false)} title="Update Name"
         footer={<Button block disabled>Save</Button>}>
         <Input label="First Name" defaultValue="Arjun" />
         <Input label="Last Name" defaultValue="Mehta" />
-      </BottomSheet>
-      <BottomSheet open={picker} onClose={() => setPicker(false)} title="Date of Birth"
-        footer={<Button block onClick={() => setPicker(false)}>Done</Button>}>
-        <WheelDatePicker value={dob} onChange={setDob} />
-      </BottomSheet>
+      </Modal>
       <Dialog open={dialog} onClose={() => setDialog(false)} title="Email Not Verified"
         actions={<>
           <Button size={40} onClick={() => { setDialog(false); toast({ tone: 'success', message: 'Verification email sent' }) }}>Yes, Send Email</Button>

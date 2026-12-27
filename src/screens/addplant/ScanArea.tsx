@@ -6,7 +6,7 @@ import { Dialog } from '../../components/Overlay'
 import { haptic } from '../../lib/haptics'
 import './addplant.css'
 
-/** The back camera while mounted. Asking makes the browser show the phone's own permission prompt. Needs HTTPS (or localhost). */
+/** The back camera while mounted. Asking makes the browser show its own permission prompt. Needs HTTPS (or localhost). */
 export function useCamera() {
   const [camera, setCamera] = useState<'ask' | 'on' | 'off'>('ask')
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -27,16 +27,15 @@ export function ScanControls({ disabled, onCapture, onType }: { disabled: boolea
   const [noQr, setNoQr] = useState(false)
   return <>
     <div className="scan__controls">
-      <button type="button" className="scan__tool" aria-label="Scan from Gallery"
-        onClick={() => { haptic('tap'); gallery.current?.click() }}><GalleryIcon /></button>
-      {/* Opens the phone's own photo picker. shortcut: no QR decoding, so any photo shows "No valid QR"; add a decoder library to read real codes. */}
+      <button type="button" className="scan__tool t-14-medium" onClick={() => { haptic('tap'); gallery.current?.click() }}><GalleryIcon />Scan from Gallery</button>
+      {/* Opens the device's own photo picker. shortcut: no QR decoding, so any photo shows "No valid QR"; add a decoder library to read real codes. */}
       <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => { if (e.target.files?.length) setNoQr(true); e.target.value = '' }} />
       <button type="button" className="scan__capture" aria-label="Capture" disabled={disabled} onClick={() => { haptic('tap'); onCapture() }}>
         <span><CameraIcon /></span>
       </button>
-      <button type="button" className="scan__tool" aria-label="Enter Serial Number" onClick={() => { haptic('tap'); onType() }}><TextFormatIcon /></button>
+      <button type="button" className="scan__tool t-14-medium" onClick={() => { haptic('tap'); onType() }}><TextFormatIcon />Enter Serial Number</button>
     </div>
-    <Dialog open={noQr} onClose={() => setNoQr(false)} center title="No Valid QR Detected. Please Try Again"
+    <Dialog open={noQr} onClose={() => setNoQr(false)} title="No Valid QR Detected. Please Try Again"
       actions={<Button block size={40} onClick={() => setNoQr(false)}>Ok</Button>} />
   </>
 }

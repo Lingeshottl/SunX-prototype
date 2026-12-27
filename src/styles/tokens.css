@@ -1139,18 +1139,23 @@
 }
 
 /* ── App-only additions (NOT from Figma) ─────────────────────────────────────
-   Motion and preview-shell values the Figma file does not define. Keep this block small. */
+   Motion and web-layout values the Figma file does not define. Keep this block small. */
 :root {
   --motion-fast: 150ms;
   --motion-base: 240ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  /* Preview shell around the phone (desktop only) */
+  /* Preview shell around the phone (mobile version on a wide screen) */
   --shell-bg: #1f2430;
   --frame-width: 412px;
   --frame-height: 917px;
   --frame-radius: 44px;
+  /* Web app layout. --page-width: the widest a page's content gets; --text-width: forms, settings and reading. */
+  --page-width: 1200px; --text-width: 720px;
+  --shadow-overlay: 0 12px 32px rgb(15 22 36 / 0.16);
 }
+
+[data-theme="dark"] { --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.6); }
 
 /* Segmented control + split button: light values from Figma variables (1931:29461); the Figma export
    excluded these, so dark values are derived from the matching filter-chip / surface tokens. */
@@ -1180,11 +1185,10 @@
 }
 
 /* Appliance colours (app-only), one per appliance in a fixed order: AC blue, geyser orange, lights teal, fridge amber,
-   pump violet, everything else rose. All one brightness and one chroma (OKLCH L 0.72 / C 0.14 light, 0.695 / 0.14 dark),
-   so none reads muddy, neon or pastel; warm and cool alternate so neighbouring slices differ. Pass the dataviz validator
-   (CVD and normal vision) in both modes. On white they're about 2.5:1, so every slice is always named in the list. */
-:root { --device-1: #59aaf8; --device-2: #eb8656; --device-3: #08beaf; --device-4: #cd9c1f; --device-5: #9c96f8; --device-6: #ec7c99; }
-[data-theme="dark"] { --device-1: #51a2f0; --device-2: #e37e4e; --device-3: #04b5a7; --device-4: #c4950d; --device-5: #958ff0; --device-6: #e37491; }
+   pump violet, everything else rose. As vivid as the energy series colours above (OKLCH chroma 0.14 to 0.20),
+   the same in both themes; warm and cool alternate so neighbouring slices differ, for colour-blind vision too. Amber is faint on white,
+   so every slice is always named in the list. */
+:root { --device-1: #2e90ff; --device-2: #ff8a2b; --device-3: #00c9a7; --device-4: #ffc21a; --device-5: #8f75ff; --device-6: #ff5c8a; }
 
 /* Energy bar charts (app-only): every day/month gets a fixed slot; only the bars inside it resize with how many series are on. */
 :root {

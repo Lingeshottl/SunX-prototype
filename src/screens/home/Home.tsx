@@ -1,30 +1,37 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
-import { AltArrowDownIcon } from '@solar-icons/react/bold'
-import { Avatar, Banner, HeaderAction } from '../../components/Display'
-import { BottomNav } from '../../components/BottomNav'
-import { NoLiveData, PlantSheet, useAddPlant, usePlants, useResumePlant } from '../../components/PlantSheet'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { Navigate, useSearchParams } from 'react-router'
+import { Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon } from '@solar-icons/react/linear'
+import type { IconType } from '../../components/Button'
+import { Header } from '../../components/Display'
+import { Select } from '../../components/Overlay'
+import { NoLiveData, usePlants } from '../../components/PlantSwitcher'
 import { partnerView, useSession } from '../../app/session'
 import { hasHeliosReadings, hasLiveData } from '../../lib/onboarding'
 import { backup, na, type Battery } from '../../lib/devices'
 import { NearbyNote, useDevices } from '../devices/Devices'
-import { haptic } from '../../lib/haptics'
 import { skyAt, useDayHour } from '../../lib/daylight'
 import { HomeSky } from './HomeSky'
+import { House } from './House'
+import { IsoHouse } from './IsoHouse'
+import { HouseReadings, type Power } from './HouseReadings'
+import { Slides } from './Slides'
 import { WeatherPill, WeatherSheet } from './Weather'
-import { demoForecast, useDevWeather } from '../../lib/weather'
-import { MonthDial } from './MonthDial'
+import { demoForecast } from '../../lib/weather'
 import { energyFor, INSTALLED, periodRange } from '../../lib/energy'
 import goalFlag from '../../assets/goal-flag.svg'
-import sprout from '../../assets/sprout.png'
-import inverterImg from '../../assets/device-inverter.png'
+import sprout from '../../assets/sprout.svg'
 import '../onboarding/onboarding.css'
-import '../addplant/addplant.css'
 import './home.css'
+import './house.css'
 
 // shortcut: demo figures from Figma 1931:29614; swap for plant data once there is a backend.
 const DEMO = { generated: 25.34, goal: 50, used: 2.76, saved: 223.9, battery: 70, backupHours: 10.5, exported: 19.22, purchased: 1.7 }
+// The same figures around the house, so they add up: by day the battery takes what the home and grid leave, at night it gives what the grid doesn't
+const POWER: Record<'day' | 'night' | 'out', Power> = {
+  day: { produced: DEMO.generated, consuming: DEMO.used, grid: DEMO.exported, battery: DEMO.generated - DEMO.used - DEMO.exported, charging: true },
+  night: { produced: 0, consuming: DEMO.used, grid: DEMO.purchased, battery: DEMO.used - DEMO.purchased, charging: false },
+  out: { produced: 0, consuming: 0, grid: 0, battery: 0, charging: false },
+}
 // Demo equivalences (500 kWh ≈ 45 trees planted, 50.5 kg CO2 avoided).
 const TREES_PER_KWH = 45 / 500
 const CO2_PER_KWH = 50.5 / 500
@@ -35,35 +42,8 @@ const MONTHS = (() => {
   for (let d = new Date(INSTALLED.getFullYear(), INSTALLED.getMonth(), 1); d <= now; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push(d)
   return out
 })()
+const MONTH_OPTIONS = MONTHS.map((m, i) => ({ value: String(i), label: i === MONTHS.length - 1 ? 'This Month' : MONTH_LONG.format(m) })).reverse()
 
-// The story ring draws itself once per app launch (first Home visit), then stays still.
-let ringPlayed = false
-
-/** Avatar in a gradient story ring (Figma header 2003:36429). On launch a dashed lead races round and the solid ring fills in behind it. */
-function StoryRing({ name, photo }: { name: string; photo?: string }) {
-  const [play] = useState(() => !ringPlayed)
-  useEffect(() => { ringPlayed = true }, [])
-  const id = useId(), grad = `${id}g`, lead = `${id}m`
-  return (
-    <span className="story-ring" data-play={play || undefined}>
-      <svg className="story-ring__svg" viewBox="0 0 40 40" aria-hidden>
-        <defs>
-          {/* Drawn mirrored (starts at 3 o'clock, runs anticlockwise), so these coordinates are flipped: yellow bottom-left, orange top-right on screen. */}
-          <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="38" y2="38">
-            {/* Brand yellow into brand orange (the LumiAI orb's colours). */}
-            <stop offset="0" stopColor="var(--energy-solar)" /><stop offset="0.5" stopColor="#ffc21f" /><stop offset="1" stopColor="var(--energy-home)" />
-          </linearGradient>
-          <mask id={lead}><circle className="story-ring__lead-mask" cx="20" cy="20" r="19" pathLength="100" /></mask>
-        </defs>
-        <g transform="translate(0 40) scale(1 -1)">
-          {play && <circle className="story-ring__lead" cx="20" cy="20" r="19" pathLength="100" stroke={`url(#${grad})`} mask={`url(#${lead})`} />}
-          <circle className="story-ring__arc" cx="20" cy="20" r="19" pathLength="100" stroke={`url(#${grad})`} />
-        </g>
-      </svg>
-      <Avatar name={name} src={photo} size={32} />
-    </span>
-  )
-}
 const SunSolarIcon = () => <span className="sun-solar-icon" />
 
 export function Stat({ value, unit, size = 't-27-semibold', unitSize = 't-14-regular' }: { value: string; unit?: string; size?: string; unitSize?: string }) {
@@ -166,126 +146,107 @@ export function BatteryReadings() {
   </>
 }
 
+/** The plant at a glance: what it made, used, stored and saved. The sky fills the screen, and the drawing of the house with its live power stays on the left while the cards scroll on the right. */
 export function Home() {
-  const nav = useNavigate()
   const s = useSession()
   const { hour, live } = useDayHour()
-  // Dev sidebar's "Goal Reached" state (#/home?goal=reached): demo generation just past the goal.
-  const generated = useSearchParams()[0].get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
-  // Weather: the pill on the sky opens the forecast sheet.
-  const devWeather = useDevWeather()
-  const forecast = useMemo(() => demoForecast(new Date(), devWeather ?? undefined), [devWeather, Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Dev states: ?goal=reached puts generation just past the goal; ?power=out has no sun, no grid and an empty battery.
+  const params = useSearchParams()[0]
+  const generated = params.get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
+  const out = params.get('power') === 'out'
+  const level = out ? 0 : DEMO.battery
+  const forecast = useMemo(() => demoForecast(new Date()), [Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
   const [weather, setWeather] = useState(false)
-  const addPlant = useAddPlant()
-  const unfinished = useResumePlant()
-  const [picking, setPicking] = useState(false)
-  const { list, current } = usePlants()
+  const { current } = usePlants()
   const [monthIdx, setMonthIdx] = useState(MONTHS.length - 1)
   const own = s.user?.current?.startsWith('own:') ? Number(s.user.current.slice(4)) : 0 // same plant lookup as Energy
   const battery = !s.user?.current?.startsWith('guest:') && !!s.user?.plants?.[own]?.battery
   const readings = !!s.user?.current?.startsWith('guest:') || hasLiveData(s.user?.plants?.[own])
   const helios = !readings && hasHeliosReadings(s.user!.plants![own]!)
+  const nearby = useDevices().list.find((d) => d.kind === 'battery' && !!d.readAt)
+  const charge = readings ? level : helios && nearby?.kind === 'battery' ? nearby.pct : null // the same figure as the battery card; none without data
+  const power = POWER[out ? 'out' : skyAt(hour).sun ? 'day' : 'night']
+  const powered = !readings || power.produced > 0 || power.grid > 0 || level > 0 // any one source keeps the lights on; without data we can't say it's out
   const monthKwh = useMemo(() => Math.round(energyFor(periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
-  const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
   const user = s.user
   if (!user) return <Navigate to="/sign-in" replace />
 
+  const tiles: [IconType, string, string, string][] = [
+    [Home2Icon, 'Home Used', DEMO.used.toFixed(2), 'kW'], [PiggyBankIcon, 'You Saved', DEMO.saved.toFixed(2), 'INR'],
+    [ArrowRightUpIcon, 'Given to Grid', DEMO.exported.toFixed(2), 'kW'], [ArrowLeftDownIcon, 'Taken from Grid', DEMO.purchased.toFixed(2), 'kW'],
+  ]
   return (
-    <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
-      {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
-      <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
+    <div className="screen screen--wide home-screen">
       <HomeSky hour={hour} live={live} />
-      <header className="header header--home">
-        <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else addPlant() }}>
-          <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={current?.photo ?? inverterImg} /> {/* the plant photo from General Information; the inverter until one is added */}
-          <span className="header__title t-19-semibold">{current?.name ?? `${user.firstName}'s Home`}</span><AltArrowDownIcon />
-        </button>
-        <div className="header__actions">
-          <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
-          <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/profile')} />
-        </div>
-      </header>
-
-      <div className="home__body" data-no-data={!readings || undefined}>
-        {unfinished.draft && <Banner title={`Continue Setting Up ${unfinished.draft.name}`} action={{ label: 'Continue', onClick: () => { haptic('tap'); unfinished.resume() } }}>
-          Your plant isn't added yet. Pick up where you left off.
-        </Banner>}
-        {!readings && (helios ? <BatteryReadings /> : <NoLiveData own={own} />)}
-        {readings && <>
-        <section className="home-card home-gen">
-          <div className="home-gen__head">
-            <div className="home-card__text">
-              <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
-              <span className="t-17-regular text-secondary">Solar Made</span>
-            </div>
-            <SunSolarIcon />
-          </div>
-          <GoalBar generated={generated} goal={DEMO.goal} />
-        </section>
-
-        <div className="home__row">
-          <section className="home-card home-tile">
-            <Home2Icon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.used.toFixed(2)} unit="kW" /><span className="t-14-regular text-secondary">Home Used</span></div>
+      <div className="screen__body home">
+        <div className="home__grid">
+          <section className="home-hero" aria-label="Your Plant Now" data-night={skyAt(hour).night > 0.5 || undefined}>
+            <Header title={current?.name ?? `${user.firstName}'s Home`} end={<WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />} />
+            <Slides>
+              <div className="home-hero__house"><House hour={hour} charge={charge} powered={powered}>{readings && <HouseReadings power={power} />}</House></div>
+              {readings && <div className="home-hero__house"><IsoHouse hour={hour} charge={charge} powered={powered}><HouseReadings iso power={power} /></IsoHouse></div>}
+            </Slides>
           </section>
-          <section className="home-card home-tile">
-            <PiggyBankIcon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.saved.toFixed(2)} unit="INR" /><span className="t-14-regular text-secondary">You Saved</span></div>
-          </section>
-        </div>
 
-        <div className="home__row">
-          <section className="home-card home-battery">
-            <div className="home-battery__ring">
-              <BatteryRing pct={DEMO.battery} />
-              <div className="home-battery__center">
-                <BatteryChargeIcon size={24} />
-                <span className="t-23-semibold">{DEMO.battery}%</span>
-                <span className="t-14-regular text-secondary">Charged</span>
+          <div className="home__cards">
+            {!readings && <div className="home__nodata">{helios ? <BatteryReadings /> : <NoLiveData own={own} />}</div>}
+            {readings && <>
+              <div className="home__side">
+                <section className="home-card home-gen">
+                  <div className="home-gen__head">
+                    <div className="home-card__text">
+                      <span className="t-14-regular text-secondary">Solar Made</span>
+                      <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
+                    </div>
+                    <SunSolarIcon />
+                  </div>
+                  <GoalBar generated={generated} goal={DEMO.goal} />
+                </section>
+                <section className="home-card home-battery">
+                  <div className="home-battery__ring">
+                    <BatteryRing pct={level} />
+                    <div className="home-battery__center">
+                      <BatteryChargeIcon size={24} />
+                      <span className="t-23-semibold">{level}%</span>
+                      <span className="t-14-regular text-secondary">Charged</span>
+                    </div>
+                  </div>
+                  <span className="t-14-regular text-secondary">~{out ? 0 : DEMO.backupHours}h Backup Available</span>
+                </section>
               </div>
-            </div>
-            <span className="t-12-regular text-secondary">~{DEMO.backupHours}h Backup Available</span>
-          </section>
-          <div className="home__col">
-            <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Given to Grid</span><Stat value={DEMO.exported.toFixed(2)} unit="kW" /></div>
-              <ArrowRightUpIcon size={24} />
-            </section>
-            <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Taken from Grid</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
-              <ArrowLeftDownIcon size={24} />
-            </section>
+
+              {tiles.map(([I, label, value, unit]) => (
+                <section key={label} className="home-card home-tile">
+                  <div className="home-tile__head"><span className="t-14-regular text-secondary">{label}</span><I size={20} aria-hidden /></div>
+                  <Stat value={value} unit={unit} />
+                </section>
+              ))}
+
+              {!partnerView(s.user) && <section className="home-card home-impact" aria-labelledby="home-impact">
+                <div className="home-impact__text">
+                  <img className="home-impact__sprout" src={sprout} alt="" />
+                  <h2 id="home-impact" className="t-19-semibold">Your Impact</h2>
+                  <p className="t-17-regular text-secondary">Your plant generated {monthKwh.toLocaleString('en-IN')} kWh of energy {thisMonth ? 'so far this month' : `in ${MONTH_LONG.format(MONTHS[monthIdx])}`}, which is equivalent to…</p>
+                  <div className="home-impact__month"><Select label="Month" value={String(monthIdx)} onChange={(v: string) => setMonthIdx(Number(v))} options={MONTH_OPTIONS} /></div>
+                </div>
+                <div className="home-impact__stats">
+                  <div className="impact impact--trees">
+                    <span className="impact__icon"><TreeIcon size={24} /></span>
+                    <Stat value={String(Math.round(monthKwh * TREES_PER_KWH))} size="t-23-semibold" />
+                    <span className="t-14-regular text-secondary">Trees Planted</span>
+                  </div>
+                  <div className="impact impact--co2">
+                    <span className="impact__icon"><WindIcon size={24} /></span>
+                    <Stat value={(monthKwh * CO2_PER_KWH).toFixed(1)} unit="kg" size="t-23-semibold" />
+                    <span className="t-14-regular text-secondary">CO2 Reduced</span>
+                  </div>
+                </div>
+              </section>}
+            </>}
           </div>
         </div>
-
-        {!partnerView(s.user) && <section className="home-impact">
-          <img className="home-impact__sprout" src={sprout} alt="" />
-          <div className="home-impact__hill" aria-hidden />
-          <div className="home-impact__content">
-            <p className="t-19-medium">Your plant generated {monthKwh.toLocaleString('en-IN')} kWh of energy {thisMonth ? 'so far this month' : `in ${MONTH_LONG.format(MONTHS[monthIdx])}`}, which is equivalent to…</p>
-            <div className="home-impact__stats">
-              <div className="impact impact--trees">
-                <span className="impact__icon"><TreeIcon size={24} /></span>
-                <Stat value={String(Math.round(monthKwh * TREES_PER_KWH))} size="t-23-semibold" />
-                <span className="t-14-regular text-secondary">Trees Planted</span>
-              </div>
-              <div className="impact impact--co2">
-                <span className="impact__icon"><WindIcon size={24} /></span>
-                <Stat value={(monthKwh * CO2_PER_KWH).toFixed(1)} unit="kg" size="t-23-semibold" />
-                <span className="t-14-regular text-secondary">CO2 Reduced</span>
-              </div>
-            </div>
-          </div>
-          <MonthDial months={MONTHS} value={monthIdx} onChange={setMonthIdx} />
-        </section>}
-        </>}
       </div>
-      </div>
-
-      <BottomNav />
-
-      <PlantSheet open={picking} onClose={() => setPicking(false)} />
       <WeatherSheet open={weather} onClose={() => setWeather(false)} list={forecast} />
     </div>
   )

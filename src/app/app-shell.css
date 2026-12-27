@@ -1,0 +1,68 @@
+/* The web app's frame: navigation bar + page. Sizes, colours and corners all come from tokens.css. */
+.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--bg-page); color: var(--texts-primary); }
+.app-viewport {
+  position: relative; flex: 1; min-height: 0; overflow: hidden; outline: 0; background: var(--bg-page);
+  --safe-top: 0px; --safe-bottom: env(safe-area-inset-bottom, 0px); /* screens pad their own edges with these */
+}
+.skip-link { position: fixed; z-index: 100; top: var(--padding-y-8); left: var(--padding-x-8); translate: 0 -200%; --_h: var(--icon-button-size-40); }
+.skip-link:focus-visible { translate: 0 0; }
+
+.brand { flex-shrink: 0; padding-right: var(--padding-x-4); }
+.brand img { display: block; height: var(--gap-24); width: auto; }
+.brand .brand__dark, [data-theme='dark'] .brand .brand__light { display: none; }
+[data-theme='dark'] .brand .brand__dark { display: block; }
+
+/* A full-width bar; its contents keep the same left and right edges as the page (see .screen). */
+.topnav {
+  position: relative; z-index: 50; flex-shrink: 0; display: flex; align-items: center; gap: var(--gap-12);
+  padding: var(--padding-y-8) max(var(--padding-x-32), calc((100% - var(--page-width)) / 2));
+  background: var(--bg-surface); border-bottom: var(--border-width-default) solid var(--border-default);
+}
+.topnav__menu, .topnav__group { display: flex; align-items: center; gap: var(--gap-4); }
+.topnav__menu { flex-wrap: wrap; justify-content: center; min-width: 0; margin-inline: auto; } /* a second group (an installer in a customer's plant) wraps as a whole */
+.topnav__link {
+  display: flex; align-items: center; justify-content: center; gap: var(--gap-6); flex-shrink: 0; height: var(--icon-button-size-40); padding-inline: var(--padding-x-12);
+  border-radius: var(--radius-full); color: var(--texts-secondary); text-decoration: none; white-space: nowrap; transition: color var(--motion-fast) ease;
+}
+.topnav__link:is(:hover, [aria-expanded='true']) { color: var(--texts-primary); }
+/* The current page has the gradient of the mobile app's bottom navigation. */
+.topnav__link[aria-current] { background: linear-gradient(var(--color-blue-100), var(--color-slate-000)); color: var(--bottom-nav-item-label-active); }
+[data-theme='dark'] .topnav__link[aria-current] { background: linear-gradient(var(--bottom-nav-item-indicator), var(--bottom-nav-bg)); }
+.topnav__link > svg:first-child { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); flex-shrink: 0; }
+.topnav__link .lumi__orb { --lumi-s: calc(var(--menu-item-icon-size) / 200); flex-shrink: 0; }
+.topnav__title { flex-shrink: 0; margin-left: var(--gap-8); padding-inline: var(--padding-x-12) var(--padding-x-4); border-left: var(--border-width-default) solid var(--border-strong); color: var(--texts-secondary); white-space: nowrap; }
+
+.topnav__actions { display: flex; align-items: center; gap: var(--gap-4); flex-shrink: 0; }
+.topnav__icon, .topnav__avatar { position: relative; display: grid; place-items: center; width: var(--icon-button-size-40); height: var(--icon-button-size-40); border-radius: var(--radius-full); color: var(--texts-primary); transition: background-color var(--motion-fast) ease; }
+.topnav__icon svg { width: var(--icon-button-size-40-icon-size); height: var(--icon-button-size-40-icon-size); }
+.topnav__icon:hover { background: var(--bg-surface-secondary); }
+.topnav__icon:active { background: var(--bg-muted); }
+.topnav__icon[aria-current] { background: var(--list-item-bg-selected); color: var(--texts-brand); }
+.topnav__avatar { margin-left: var(--gap-4); }
+.topnav__count { position: absolute; top: 0; right: 0; display: grid; place-items: center; min-width: var(--gap-16); height: var(--gap-16); padding-inline: var(--padding-x-4); border-radius: var(--radius-full); background: var(--badge-filled-info-bg); color: var(--badge-filled-text); }
+
+/* Plant switcher. Its picture and text styles are used again in both menus. */
+.plant-btn {
+  display: flex; align-items: center; gap: var(--gap-8); min-width: 0; height: var(--icon-button-size-40); padding: 0 var(--padding-x-12) 0 var(--padding-x-4); text-align: left; color: var(--texts-primary);
+  border: var(--border-width-default) solid var(--border-default); border-radius: var(--radius-full); transition: border-color var(--motion-fast) ease;
+}
+.plant-btn:hover, .plant-btn[aria-expanded='true'] { border-color: var(--border-strong); }
+.plant-btn__img { width: var(--avatar-size-32); height: var(--avatar-size-32); flex-shrink: 0; border-radius: var(--radius-full); object-fit: cover; background: var(--bg-surface-secondary); }
+.plant-btn__img[data-device] { object-fit: contain; padding: var(--padding-x-6); }
+.plant-btn__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.plant-btn__text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plant-btn .plant-btn__text { max-width: calc(2 * var(--padding-x-64)); }
+.plant-btn__chevron { width: var(--gap-16); height: var(--gap-16); flex-shrink: 0; color: var(--texts-secondary); }
+
+.popover:is(.plant-menu, .nav-menu) { gap: var(--gap-4); padding: var(--padding-y-8); border-radius: var(--radius-20); }
+:is(.plant-menu, .nav-menu) .popover__item { min-height: var(--icon-button-size-40); border-radius: var(--radius-12); }
+.nav-menu__who { display: flex; align-items: center; gap: var(--gap-12); padding: var(--padding-y-8) var(--padding-x-10); }
+
+/* Tablet: the links take a row of their own. */
+@media (max-width: 1099.98px) {
+  .topnav { flex-wrap: wrap; row-gap: var(--gap-8); padding-inline: var(--padding-x-24); }
+  .topnav__actions { margin-left: auto; }
+  .topnav__menu { order: 1; flex: 1 0 100%; }
+  .topnav__group, .topnav__link { flex-grow: 1; }
+}
+@media (max-width: 767.98px) { .topnav { padding-inline: var(--padding-x-16); } }

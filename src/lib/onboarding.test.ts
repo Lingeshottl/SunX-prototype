@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { withoutLogger, hasLuminous, loggerTypeOf, hasInverter, hasLiveData, inverterErrors, nextStep, readScan, supportsBattery, batteriesOf, batteryErrors, canCreate, fileError, luminousBattery, inverterCategoryOf, otherSerials, plantDetailsErrors, plantFrom, classifySerial, serialListError, solarErrors, solarsOf, solarTotals, capacityWarning, luminousPanel, addSerials, wrongKindError } from './onboarding'
+import { withoutLogger, hasLuminous, loggerTypeOf, hasInverter, hasLiveData, inverterErrors, nextStep, readScan, supportsBattery, batteriesOf, batteryErrors, canCreate, fileError, luminousBattery, inverterCategoryOf, otherSerials, plantDetailsErrors, plantFrom, classifySerial, serialListError, solarErrors, solarsOf, solarTotals, capacityWarning, luminousPanel, panelWorks, addSerials, wrongKindError } from './onboarding'
 import { DEMO_SERIAL, type BatteryInfo, type SolarInfo } from './plant'
 
 const BAT: BatteryInfo = { brand: 'Luminous', type: 'Lithium', count: 2, capacity: 150, serials: [], images: [] }
@@ -90,6 +90,10 @@ test('capacityWarning: count x Wp more than 10% off the total kWp', () => {
   expect(capacityWarning(10, 540, 5.9)).toBeUndefined() // within 10%
   expect(capacityWarning(10, 540, 7)).toMatch(/10 panels of 540 Wp make 5.4 kWp/)
   expect(capacityWarning(10, undefined, 7)).toBeUndefined() // nothing to compare
+})
+
+test('panelWorks: a Luminous panel works or not; other brands are unknown', () => {
+  expect(['LMP1234567890123', 'lmp1234567890120', 'WR12340'].map(panelWorks)).toEqual([true, false, undefined])
 })
 
 test('luminousPanel: a recognised Luminous panel serial fills in its specs', () => {

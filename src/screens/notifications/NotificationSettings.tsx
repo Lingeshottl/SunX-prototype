@@ -1,9 +1,9 @@
-import { Navigate, useNavigate } from 'react-router'
-import { Header, MenuItem, MenuList } from '../../components/Display'
+import { Navigate } from 'react-router'
+import { MenuItem, MenuList } from '../../components/Display'
 import { Toggle } from '../../components/Controls'
 import { useSession, type NotifyPrefs } from '../../app/session'
 import '../onboarding/onboarding.css'
-import './notifications.css'
+import { SettingsHeader } from '../settings/Settings'
 
 const KINDS: { key: Exclude<keyof NotifyPrefs, 'push'>; label: string; subtext: string }[] = [
   { key: 'alerts', label: 'Alerts', subtext: 'Issues that need your attention right away' },
@@ -12,15 +12,14 @@ const KINDS: { key: Exclude<keyof NotifyPrefs, 'push'>; label: string; subtext: 
 ]
 
 export function NotificationSettings() {
-  const nav = useNavigate()
   const s = useSession()
   if (!s.user) return <Navigate to="/sign-in" replace />
   const set = (k: keyof NotifyPrefs, v: boolean) => s.update({ notify: { ...s.notify, [k]: v } })
 
   return (
     <div className="screen">
-      <Header center title="Notification Settings" onBack={() => nav(-1)} />
-      <div className="screen__body notif-settings">
+      <SettingsHeader />
+      <div className="screen__body settings">
         <MenuList>
           <MenuItem label="Push Notifications" trailing={<Toggle hideLabel label="Push Notifications" checked={s.notify.push} onChange={(v) => set('push', v)} />} />
         </MenuList>

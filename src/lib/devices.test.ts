@@ -73,7 +73,7 @@ test('a plant added through Add Plant shows only the devices it has, with the en
     batteries: [{ brand: 'Exide', type: 'Tubular', count: 2, capacity: 7.2, serials: [], images: [] }],
     solars: [{ count: 6, capacityKwp: 3.3, serials: [], specs: { brand: 'Luminous', wp: '550' }, images: [] }] }, 'normal', NOW)
   const panels = list.find((d) => d.kind === 'panels'), battery = list.find((d) => d.kind === 'battery')
-  expect(panels).toMatchObject({ id: 'panels', entry: 0, model: 'Luminous 550 Wp', count: 6, capacityKwp: 3.3, groups: null })
+  expect(panels).toMatchObject({ id: 'panels', entry: 0, model: 'Luminous 550 Wp', count: 6, capacityKwp: 3.3, powerKw: 2, todayKwh: 8.7 }) // the demo's figures, scaled to its size
   expect(battery).toMatchObject({ id: 'battery', model: 'Exide Tubular', capacityKwh: 7.2 })
 })
 

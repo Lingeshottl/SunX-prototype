@@ -35,13 +35,9 @@ export function ContactUpdate({ kind }: { kind: 'phone' | 'email' }) {
 
   return (
     <div className="screen">
-      <Header onBack={() => nav(-1)} />
+      <Header title={phone ? 'Enter Your Mobile Number' : 'Enter Your Email'} sub={phone ? 'Enter your mobile number to verify and update your account' : 'Enter your new email address to verify and update your account'} />
       <form className="screen__body" id="contact-form" onSubmit={submit} noValidate>
         <div className="onb__content">
-          <div className="onb__intro">
-            <h1 className="t-23-semibold">{phone ? 'Enter Your Mobile Number' : 'Enter Your Email'}</h1>
-            <p className="t-17-regular text-secondary">{phone ? 'Enter your mobile number to verify and update your account' : 'Enter your new email address to verify and update your account'}</p>
-          </div>
           {phone
             ? <Input aria-label="Mobile Number" placeholder="98450 21736" inputMode="tel" autoComplete="tel-national" autoFocus
                 prefix={<span className="phone-prefix"><IndiaFlag />+91</span>} value={value} error={error} onChange={(e) => { setValue(e.target.value); setError(undefined) }} />

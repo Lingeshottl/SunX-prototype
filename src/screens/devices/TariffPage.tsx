@@ -54,11 +54,11 @@ export function TariffPage() {
 
   return (
     <div className="screen">
-      <Header center title="Tariff" onBack={() => nav(-1)} />
+      <Header title="Tariff" onBack={() => nav(-1)} />
       <div className="screen__body onb__form">
         <SegmentedControl label="Tariff Source" value={source} onChange={(v) => { setSource(v); setTried(false) }}
           options={[{ value: 'table', label: 'Tariff Table' }, { value: 'bill', label: 'From Your Bill' }]} />
-        {source === 'table' ? <>
+        {source === 'table' ? <div className="form-row">
           <Select label="State" value={pick.state || null} onChange={choose('state')} options={opts(STATES)} error={req(pick.state, 'your state')} />
           <Select label="DISCOM" value={pick.discom || null} onChange={choose('discom')} options={opts(discoms.map((x) => x.name))}
             placeholder={pick.state ? 'Select' : 'Select a State First'} error={req(pick.discom, 'your DISCOM')} />
@@ -68,14 +68,16 @@ export function TariffPage() {
             placeholder={pick.category ? 'Select' : 'Select a Category First'} error={req(pick.slab, 'a slab')} />
           <Select label="Time-of-Use" value={pick.tou || null} onChange={choose('tou')} options={opts(discom?.tou ?? [])}
             placeholder={discom ? 'Select' : 'Select a DISCOM First'} error={req(pick.tou, 'a time-of-use plan')} />
-        </> : <>
+        </div> : <>
           <p className="t-14-regular text-secondary">Copy these from your latest electricity bill.</p>
+          <div className="form-row">
           <Input label="Unit Rate" prefix="₹" trailing={<span className="t-14-regular text-secondary">/unit</span>} inputMode="decimal" value={rates.unitRate}
             onChange={(e) => setRates((r) => ({ ...r, unitRate: e.target.value }))} error={rateErr(rates.unitRate, 'the unit rate') ?? (tried && num(rates.unitRate) === 0 ? 'Enter the unit rate' : undefined)} />
           <Input label="Fixed Charge" prefix="₹" trailing={<span className="t-14-regular text-secondary">/month</span>} inputMode="decimal" value={rates.fixedCharge}
             onChange={(e) => setRates((r) => ({ ...r, fixedCharge: e.target.value }))} error={rateErr(rates.fixedCharge, 'the fixed charge')} />
           <Input label="Taxes" trailing={<span className="t-14-regular text-secondary">%</span>} inputMode="decimal" value={rates.taxes}
             onChange={(e) => setRates((r) => ({ ...r, taxes: e.target.value }))} error={rateErr(rates.taxes, 'taxes')} />
+          </div>
         </>}
       </div>
       <div className="screen__footer"><Button block onClick={save}>Save</Button></div>

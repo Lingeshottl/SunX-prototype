@@ -1,96 +1,44 @@
-/* SI/CIP Dashboard. */
-.si { display: flex; flex-direction: column; gap: var(--gap-12); }
+/* Installer pages: search and filters over a table; a row's details open in a side panel. */
+.si { display: flex; flex-direction: column; gap: var(--gap-16); }
 .si > * { flex-shrink: 0; }
-.si__search { display: flex; align-items: center; gap: var(--gap-8); }
-.si__search > :first-child { flex: 1; min-width: 0; }
-.si__empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-16); padding: 48px 0; text-align: center; }
-
-/* Header row: greeting and the installer's copyable ID, the add button, then the menu that drops from the hamburger. */
-.si__head { display: flex; align-items: center; gap: var(--gap-8); padding: var(--padding-y-12) var(--padding-x-16); } /* bottom padding: the greeting and ID make it two rows */
-/* Add Customer: an elevated + filled as the primary action, floating bottom right; the list ends clear of it. */
-.si-fab { position: absolute; right: var(--padding-x-16); bottom: calc(24px + var(--safe-bottom, 0px)); z-index: 3; }
-.si-fab__btn {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-full);
-  border: 1.5px solid var(--button-primary-border-default);
-  box-shadow: 0 6px 16px rgb(15 22 36 / 0.2);
-  transition: transform 160ms var(--ease-out);
-  background: var(--button-primary-bg-default);
-  color: var(--button-primary-icon-default);
-}
-.si-fab__btn:active { transform: scale(0.95); }
-.si-fab__btn svg { width: 28px; height: 28px; }
-.screen__body.si { padding-bottom: 104px; }
-.si__hello { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; min-width: 0; color: var(--texts-primary); }
-.si__hello h1 { margin: 0; }
-.si__id { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--texts-secondary); cursor: pointer; }
-.si__id .t-12-semibold { color: var(--texts-primary); }
+.si__fleet { display: flex; flex-wrap: wrap; gap: var(--gap-8); }
+.si__sort { display: none; }
+@media (max-width: 1099.98px) { .si__sort { display: block; } }
+.si__nowrap { white-space: nowrap; }
+.si__id { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; margin: -2px -4px; border-radius: 6px; color: inherit; font: inherit; }
+.si__id:hover { background: var(--bg-muted); color: var(--texts-primary); }
 .si__id svg { width: 14px; height: 14px; }
-.si__id:active { opacity: 0.6; }
-.si-menu { position: relative; display: flex; }
-.si-menu__list {
-  position: absolute; z-index: 10; top: calc(100% + var(--gap-4)); right: 0; min-width: 200px; margin: 0; padding: var(--padding-y-4); list-style: none;
-  background: var(--dropdown-menu-bg); border: var(--border-width-default) solid var(--border-default); border-radius: var(--dropdown-menu-radius);
-  box-shadow: 0 12px 32px rgb(15 22 36 / 0.16);
-  transform-origin: top right; /* grows out of the hamburger */
-  transition: opacity 150ms var(--ease-out), scale 150ms var(--ease-out);
-  @starting-style { opacity: 0; scale: 0.95; }
-}
-.si-menu__item {
-  display: flex; align-items: center; gap: var(--gap-12); width: 100%; padding: var(--menu-item-padding-y) var(--menu-item-padding-x);
-  border: 0; border-radius: var(--menu-item-radius); background: none; color: var(--menu-item-text); text-align: left; cursor: pointer;
-}
-.si-menu__item svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); color: var(--dropdown-menu-option-icon); }
-.si-menu__item[data-danger], .si-menu__item[data-danger] svg { color: var(--badge-subtle-error-text); }
-.si-menu__item:active { background: var(--dropdown-menu-option-bg-selected); }
-.si-menu__sep { height: 1px; margin: var(--padding-y-4) 0; background: var(--border-default); }
-
-/* A card and its optional nudge, one pressable unit. The nudge is a tinted ledge the card sits on. */
-.si-item { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; border-radius: var(--radius-16); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-  transition: transform 160ms var(--ease-out); }
-.si-item:active { transform: scale(0.98); } /* press feedback: the card heard the tap */
-.si-item:focus-visible { outline: 2px solid var(--input-border-focus); outline-offset: 2px; }
-.si-item:has(.si-nudge) { background: var(--bg-surface-secondary); }
-
-.si-card { position: relative; z-index: 1; display: flex; flex-direction: column; gap: var(--gap-12); padding: 16px; border-radius: var(--radius-16); background: var(--bg-surface); color: var(--texts-primary); }
+.si-table__photo { width: 48px; height: 36px; flex-shrink: 0; border-radius: 6px; object-fit: cover; }
+.si-table__name { display: flex; align-items: center; gap: var(--gap-8); }
+.si-table__sizes { display: flex; flex-direction: column; align-items: flex-end; }
 .si-card__top { display: flex; align-items: flex-start; gap: var(--gap-12); }
-.si-card__photo { width: 72px; height: 56px; flex-shrink: 0; border-radius: var(--radius-8); object-fit: cover; }
 .si-card__id { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; min-width: 0; }
-.si-card__id .si-status { margin-top: 4px; }
+.si-status { margin-top: 4px; }
 .si-status { display: inline-flex; align-items: center; gap: 4px; color: var(--badge-subtle-neutral-text); }
 .si-status svg { width: 14px; height: 14px; }
 .si-status[data-tone='success'] { color: var(--badge-subtle-success-text); }
 .si-status[data-tone='error'] { color: var(--badge-subtle-error-text); }
-.si-card__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* long names don't push the tag off */
 .si-card__shared { flex-shrink: 0; padding: 2px 8px; border-radius: var(--radius-8); background: var(--bg-surface-secondary); color: var(--texts-secondary); }
-.si-card__sizes { display: block; padding-top: var(--gap-12); border-top: 1px solid var(--border-default); }
-.si-card__stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap-8); }
-.si-card__stats > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
-/* A customer: avatar, who and where, status at the end (dashboard cards and the customer sheet) */
 .si-person { flex-direction: row; align-items: center; }
-.si-person > .badge, .si-person > .si-status { flex-shrink: 0; }
 .si-customer__name { margin: 0; color: var(--texts-primary); overflow-wrap: anywhere; }
 
-.si-nudge { display: flex; align-items: center; gap: var(--gap-8); padding: 10px 16px; border-radius: 0 0 var(--radius-16) var(--radius-16); color: var(--texts-secondary); }
+.si-nudge { display: flex; align-items: center; gap: var(--gap-8); padding-top: 6px; color: var(--texts-secondary); }
 .si-nudge svg { width: 16px; height: 16px; flex-shrink: 0; }
 .si-nudge[data-kind="service"] svg { color: var(--badge-subtle-info-text); }
 .si-nudge[data-kind="amc"] svg { color: var(--badge-subtle-warning-text); }
 .si-nudge[data-kind="goal"] svg { color: var(--badge-subtle-success-text); }
-.si-nudge--flat { border-radius: var(--radius-12); background: var(--bg-surface-secondary); }
+.si-nudge--flat { padding: 10px 16px; border-radius: var(--radius-12); background: var(--bg-surface-secondary); }
 
-/* Plant sheet, laid out like a stay's detail page: photo across the top, big name, place and contact, tiles. */
-.sheet.si-plant { padding-top: 0; overflow: hidden; }
-.si-plant .sheet__content { gap: 0; padding: 0; }
+/* Plant details, laid out like a stay's detail page: photo across the top, big name, place and contact, tiles. */
+
+.si-plant .modal__content { gap: 0; padding: 0; }
 .si-plant__hero { position: relative; display: block; height: 200px; flex-shrink: 0; }
 .si-plant__hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.si-plant__tools { position: absolute; top: 12px; right: 12px; gap: var(--gap-8); }
+.si-plant__tools { position: absolute; top: 12px; right: 12px; display: flex; gap: var(--gap-8); }
 .si-plant__round { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%;
   background: rgb(15 22 36 / 0.55); color: #fff; cursor: pointer; transition: transform 160ms var(--ease-out); }
-.si-plant__round:active { transform: scale(0.95); }
+.si-plant__round:hover { background: rgb(15 22 36 / 0.75); }
 .si-plant__round svg { width: 20px; height: 20px; }
 .si-plant__body { display: flex; flex-direction: column; gap: var(--gap-24); padding: var(--padding-y-20) var(--padding-x-20); }
 .si-plant__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-8); margin-top: 2px; }
@@ -110,33 +58,9 @@
 .si-plant__kv { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--texts-primary); }
 .si-plant__models { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .si-plant__models > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* each model on one line; a long one ends in … */
-.si-plant .sheet__footer { border-top: 1px solid var(--border-default); }
+.si-plant .modal__footer { border-top: 1px solid var(--border-default); }
 
 /* Onboarding request timeline (SX-076) */
 .si-steps { display: flex; flex-direction: column; gap: var(--gap-20, 20px); }
-.si-steps__field { display: flex; flex-direction: column; gap: var(--gap-8); }
-.si-steps__actions { display: flex; flex-direction: column; gap: var(--gap-12); }
-.si-steps__field > p { margin: 0; color: var(--texts-primary); }
-.si-steps ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.si-steps li { position: relative; display: flex; align-items: flex-start; gap: var(--gap-12); padding-bottom: var(--gap-20, 20px); color: var(--texts-secondary); }
-.si-steps li:last-child { padding-bottom: 0; }
-.si-steps li > span { display: flex; flex-direction: column; gap: 2px; }
-.si-steps li[data-done] { color: var(--texts-primary); }
-.si-steps li svg { width: 20px; height: 20px; flex-shrink: 0; }
-/* the rail joining each step to the next */
-.si-steps li:not(:last-child)::before { content: ''; position: absolute; left: 9.5px; top: 22px; bottom: 2px; width: 1px; background: var(--border-default); }
-.si-steps li[data-done]:not(:last-child)::before { background: var(--badge-subtle-success-text); }
-.si-steps li[data-cancelled] svg { color: var(--badge-subtle-error-text); }
-.si-steps li[data-done] svg { color: var(--badge-subtle-success-text); }
+.si-invite__actions { display: flex; justify-content: flex-end; gap: var(--gap-8); }
 
-/* Panel layout editor (SX-077) */
-.si-layout { display: grid; gap: 6px; padding: var(--padding-x-12); border-radius: var(--radius-12, 12px); background: var(--bg-surface); }
-.si-layout__slot { aspect-ratio: 3 / 5; border-radius: 4px; border: 1.5px dashed var(--border-default); background: transparent; transition: background-color 150ms ease; }
-.si-layout__slot[aria-pressed='true'] { border-style: solid; border-color: #1d3a6b; background: linear-gradient(160deg, #2c5aa0, #173463); }
-.si-layout__slot:disabled { cursor: default; }
-.si-layout__step { display: flex; align-items: center; gap: var(--gap-12); }
-.si-layout__step > :first-child { flex: 1; }
-.si-layout__step .t-17-semibold { min-width: 2ch; text-align: center; }
-
-/* Fleet counts as a status filter (SX-070) */
-.si__fleet { display: flex; flex-wrap: wrap; gap: var(--gap-8); }

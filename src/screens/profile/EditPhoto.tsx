@@ -1,11 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { CameraIcon, GalleryAddIcon, TrashBinMinimalisticIcon } from '@solar-icons/react/linear'
 import { MenuItem, MenuList } from '../../components/Display'
-import { BottomSheet, useToast } from '../../components/Overlay'
+import { Modal, useToast } from '../../components/Overlay'
 import { Button } from '../../components/Button'
 import { PhotoCrop } from './PhotoCrop'
 
-// "Edit Image" button with its options sheet (take, upload, delete) and the crop step. Used for the Account avatar and the plant photo.
+// "Edit Image" button with its options (take, upload, delete) and the crop step. Used for the Account avatar and the plant photo.
 // trigger: render your own opener (e.g. a list row) instead of the "Edit Image" button.
 export function EditPhoto({ title, photo, onChange, trigger }: { title: string; photo?: string; onChange: (photo: string | undefined) => void; trigger?: (open: () => void) => ReactNode }) {
   const toast = useToast()
@@ -15,8 +15,8 @@ export function EditPhoto({ title, photo, onChange, trigger }: { title: string; 
   const camera = useRef<HTMLInputElement>(null), upload = useRef<HTMLInputElement>(null)
   return (
     <>
-      {trigger ? trigger(() => setPhotoSheet(true)) : <Button size={28} variant="tertiary" onClick={() => setPhotoSheet(true)}>Edit Image</Button>}
-      <BottomSheet open={photoSheet} onClose={() => setPhotoSheet(false)} title={title}>
+      {trigger ? trigger(() => setPhotoSheet(true)) : <Button size={32} variant="tertiary" onClick={() => setPhotoSheet(true)}>Edit Image</Button>}
+      <Modal size="sm" open={photoSheet} onClose={() => setPhotoSheet(false)} title={title}>
         <MenuList>
           <MenuItem icon={CameraIcon} label="Take Picture" onClick={() => camera.current?.click()} />
           <MenuItem icon={GalleryAddIcon} label="Upload from Device" onClick={() => upload.current?.click()} />
@@ -24,7 +24,7 @@ export function EditPhoto({ title, photo, onChange, trigger }: { title: string; 
             onChange(undefined); setPhotoSheet(false); toast({ tone: 'success', message: `${noun} removed` })
           }} />}
         </MenuList>
-      </BottomSheet>
+      </Modal>
       {/* capture opens the camera on phones; desktops fall back to the file picker. */}
       <input ref={camera} type="file" accept="image/*" capture="user" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPhotoSheet(false) } e.target.value = '' }} />
       <input ref={upload} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPhotoSheet(false) } e.target.value = '' }} />

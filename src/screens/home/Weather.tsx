@@ -3,7 +3,7 @@ import { EyeIcon, SunriseIcon, SunsetIcon, Sun2Icon, ThermometerIcon, WaterdropI
 import type { IconType } from '../../components/Button'
 // Weekly forecast hidden for now; uncomment the lines marked "weekly forecast" to bring the Today / This Week tabs back.
 // import { LineTabs } from '../../components/Controls' // weekly forecast
-import { BottomSheet } from '../../components/Overlay'
+import { Modal } from '../../components/Overlay'
 import { SUNRISE, SUNSET } from '../../lib/daylight'
 import { haptic } from '../../lib/haptics'
 import { CONDITION_LABEL, demoForecast, /* demoWeek, */ range, type Condition, type HourForecast } from '../../lib/weather'
@@ -73,8 +73,8 @@ export function WeatherSheet({ open, onClose, list }: { open: boolean; onClose: 
     [EyeIcon, 'Visibility', `${now.visibilityKm} km`, now.visibilityKm >= 8 ? 'Clear' : 'Reduced'],
   ]
   return (
-    <BottomSheet open={open} onClose={() => { onClose(); setTab('today') }} title="Weather"
-      className="weather-sheet">
+    <Modal open={open} onClose={() => { onClose(); setTab('today') }} title="Weather"
+      className="weather-sheet" size="lg">
       <div className="weather">
         {/* Big temperature left; condition and today's high / low right. Stays pinned while the rest scrolls under it. */}
         <div className="weather__now">
@@ -137,6 +137,6 @@ export function WeatherSheet({ open, onClose, list }: { open: boolean; onClose: 
         */}
         </div>
       </div>
-    </BottomSheet>
+    </Modal>
   )
 }

@@ -39,13 +39,9 @@ export function FamilyInvite() {
 
   return (
     <div className="screen">
-      <Header onBack={() => nav(-1)} />
+      <Header title="Invite a Family Member" sub={`They'll get view-only access to ${plant.name ?? plant.model}.`} />
       <form className="screen__body onb__content" id="invite-form" onSubmit={submit} noValidate>
-        <div className="onb__intro">
-          <h1 className="t-23-semibold">Invite a Family Member</h1>
-          <p className="t-14-regular text-secondary">They'll get view-only access to {plant.name ?? plant.model}.</p>
-        </div>
-        <Input label="Email" size={56} placeholder="yourname@email.com" type="email" inputMode="email" autoComplete="off" autoFocus
+        <Input label="Email" placeholder="yourname@email.com" type="email" inputMode="email" autoComplete="off" autoFocus
           value={email} error={error} onChange={(e) => { setEmail(e.target.value); setError(undefined) }} />
       </form>
       <div className="screen__footer"><Button type="submit" form="invite-form" block disabled={!email.trim()}>Send Invite</Button></div>

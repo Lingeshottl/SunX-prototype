@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { breakdown, dayReadings, dayTotals, energyFor, flow, niceDomain, periodRange, savings, step } from './energy'
+import { breakdown, dayReadings, dayTotals, deviceSplit, energyFor, flow, niceDomain, periodRange, savings, step } from './energy'
 
 const TODAY = new Date(2026, 11, 7, 15, 0) // Mon 7 Dec 2026, 3pm
 const gapDay = new Date(2026, 11, 5) // seed 20261205 % 3 === 0 → 12:00–12:30 missing
@@ -73,4 +73,12 @@ test('today predicts the rest of the day from the last reading; past days have n
   expect(forecast!.slice(now + 1).every((p) => p.solar !== null)).toBe(true)
   expect(points.slice(now + 1).every((p) => p.solar === null)).toBe(true)
   expect(dayReadings(fullDay, true, TODAY).forecast).toBeNull()
+})
+
+test('deviceSplit gives whole rupees that add up to the shown total', () => {
+  for (const total of [0, 0.4, 12.6, 210.4, 99999.5]) {
+    const values = deviceSplit(total).map((p) => p.value)
+    expect(values.every((v) => Number.isInteger(v) && v >= 0)).toBe(true)
+    expect(values.reduce((a, v) => a + v, 0)).toBe(Math.round(total))
+  }
 })

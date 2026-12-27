@@ -1,21 +1,14 @@
-/* Positions are the Figma frame's (node 1904:21638), in px of the 412-wide design. */
+/* Fills its box: the house stands on the bottom edge and grows with the width; sun and logo keep their places in the sky. */
 .weather-scene {
-  position: absolute; inset: 0 0 auto; height: 644px; overflow: visible;
+  position: absolute; inset: 0; container-type: size;
   /* Shown if WebGPU is unavailable (ShaderFill renders nothing): the shader's own sky gradient stops. */
   background: linear-gradient(#98c5fa, #f3f6fc);
 }
 .weather-scene__sky { position: absolute; inset: 0; }
 .weather-scene__space { position: absolute; inset: 0; overflow: clip; }
-.weather-scene__tint { position: absolute; left: -55px; top: 143px; width: 467px; height: 297px; background: #8cadf5; mix-blend-mode: saturation; }
-.weather-scene__roof { position: absolute; left: -11px; bottom: 37px; width: 538px; height: auto; transform: scaleX(-1); } /* the photo's own ratio (1024×636): a fixed 292px box cut ~42px off the ridge; bottom edge unchanged at 607px */
-.weather-scene__sun {
-  position: absolute; left: calc(50% - 143.21px); top: calc(50% - 179px); translate: -50% -50%;
-  width: 203.34px; height: 180.23px; --sun: var(--color-slate-000); /* same drawn sun as Home, white */
-}
-.weather-scene__logo { position: absolute; left: calc(50% + 3.32px); top: 117px; translate: -50% 0; width: 182.64px; height: 48px; }
-/* Figma fade is a blurred #F5F7FC rect; used as a mask so it blends into --bg-page in both themes. */
-.weather-scene__fade {
-  position: absolute; left: calc(-114px - 58.8px); top: calc(556px - 58.8px); width: 764.6px; height: 252.6px;
-  background: var(--bg-page);
-  mask: url('../../assets/scene-fade.svg') center / 100% 100% no-repeat;
-}
+.weather-scene__roof { position: absolute; left: -3%; bottom: -2px; width: max(106%, 420px); max-width: none; height: auto; transform: scaleX(-1); }
+.weather-scene__sun { position: absolute; left: 22%; top: 30%; translate: -50% -50%; width: 203px; height: 180px; --sun: var(--color-slate-000); } /* same drawn sun as Home, white */
+.weather-scene__logo { position: absolute; left: 50%; top: min(18%, 117px); translate: -50% 0; width: 183px; height: 48px; }
+/* On a phone the scene melts into the form under it. */
+.weather-scene__fade { display: none; }
+@media (max-width: 767.98px) { .weather-scene__fade { display: block; position: absolute; inset: auto 0 0; height: 96px; background: linear-gradient(transparent, var(--bg-surface)); } .weather-scene__roof { bottom: 24px; } }

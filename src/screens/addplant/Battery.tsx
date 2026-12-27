@@ -1,14 +1,11 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { CalendarIcon } from '@solar-icons/react/linear'
 import { Header } from '../../components/Display'
-import { Input } from '../../components/Field'
+import { DateInput, Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { BottomSheet, Select } from '../../components/Overlay'
-import { WheelDatePicker } from '../../components/WheelDatePicker'
+import { Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { formatDate } from '../../lib/date'
 import type { BatteryInfo } from '../../lib/plant'
 import { batteriesOf, batteryErrors, hasInverter, hasLuminous, isLuminous, isoDay, luminousBattery, otherSerials, serialListError, wrongKindError, type BatteryField } from '../../lib/onboarding'
 import { useDeviceDone } from './finish'
@@ -45,11 +42,9 @@ function BatteryForm() {
   const [type, setType] = useState(b?.type ?? lum?.type ?? '')
   const [v, setV] = useState({ count: b ? String(b.count) : '', capacity: b ? String(b.capacity) : '', backup: b?.backupCapacity?.toString() ?? '' })
   const [purchased, setPurchased] = useState<Date | null>(b?.purchased ? new Date(`${b.purchased}T00:00`) : null)
-  const [wheel, setWheel] = useState(() => purchased ?? new Date())
   const [serials, setSerials] = useState<string[]>(() => { const own = b?.serials ?? []; return scanned && !own.includes(scanned) ? [...own, scanned] : own })
   const [bill, setBill] = useState(b?.bill ?? '')
   const [photos, setPhotos] = useState<string[]>(b?.images ?? [])
-  const [sheet, setSheet] = useState(false) // the purchase date wheel
   const [errors, setErrors] = useState<Err>({})
   const clear = (k: keyof Err) => setErrors((e) => ({ ...e, [k]: undefined }))
   const set = (k: keyof typeof v, val: string) => { setV((p) => ({ ...p, [k]: val })); clear(k === 'backup' ? 'backup' : k) }
@@ -91,11 +86,11 @@ function BatteryForm() {
 
   return (
     <div className="screen">
-      <Header center title="Battery Details" onBack={() => nav(-1)} />
+      <Header title="Battery Details" onBack={() => nav(-1)} />
       <SetupProgress step="devices" />
       <form ref={form} className="screen__body" id="battery-form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
         <div className="onb__content">
-          <div className="onb__form">
+          <div className="form-row">
             <Select label="Brand" disabled={locked} placeholder="Choose Brand" options={BRANDS} value={brandPick || null} error={brandPick === 'Other' ? undefined : errors.brand}
               onChange={(x: string) => { setBrandPick(x); clear('brand') }} />
             {brandPick === 'Other' && <Input label="Brand Name" placeholder="e.g. Okaya" value={otherBrand} error={errors.brand}
@@ -107,9 +102,7 @@ function BatteryForm() {
               trailing={<span className="t-14-regular text-secondary">kWh</span>} onChange={(e) => set('capacity', e.target.value)} />
             <Input label="Backup Capacity (Optional)" placeholder="e.g. 4" inputMode="decimal" value={v.backup} error={errors.backup}
               trailing={<span className="t-14-regular text-secondary">kWh</span>} onChange={(e) => set('backup', e.target.value)} />
-            <Input label="Purchase Date (Optional)" placeholder="Select a Date" value={purchased ? formatDate(purchased) : ''} error={errors.purchased}
-              trailing={<CalendarIcon />} readOnly aria-haspopup="dialog" onClick={() => setSheet(true)}
-              onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSheet(true) } }} />
+            <DateInput label="Purchase Date (Optional)" value={purchased} error={errors.purchased} onChange={(d) => { setPurchased(d); clear('purchased') }} />
           </div>
           <SerialList title="Serial Numbers (Optional)" device="Battery" serials={serials} onChange={setSerials}
             hint="Find the serial number on the label of each battery. Luminous batteries fill in their brand and type." check={check} onAdded={onAdded} error={errors.serials} demo={demoSerial('LMB')} />
@@ -119,11 +112,6 @@ function BatteryForm() {
       <div className="screen__footer">
         <Button type="submit" form="battery-form" block>Continue</Button>
       </div>
-
-      <BottomSheet open={sheet} onClose={() => setSheet(false)} title="" label="Choose Purchase Date" className="sheet--picker"
-        footer={<Button block onClick={() => { setPurchased(wheel); clear('purchased'); setSheet(false) }}>Done</Button>}>
-        <WheelDatePicker value={wheel} onChange={setWheel} />
-      </BottomSheet>
     </div>
   )
 }

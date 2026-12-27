@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { createPortal } from 'react-dom'
 import { AddCircleIcon, CloseIcon, DocumentTextIcon, QrCodeIcon, TrashBinMinimalisticIcon } from '@solar-icons/react/linear'
-import { Header, MenuItem, MenuList } from '../../components/Display'
+import { Badge, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button, IconButton } from '../../components/Button'
-import { BottomSheet, useToast } from '../../components/Overlay'
+import { Modal, useToast } from '../../components/Overlay'
 import { ScanArea, ScanControls, useCamera } from './ScanArea'
 import { haptic } from '../../lib/haptics'
 import { useSession } from '../../app/session'
 import { cleanSerial } from '../../lib/plant'
-import { addSerials, fileError } from '../../lib/onboarding'
+import type { PanelAsk } from '../../components/SiteLayoutEditor'
+import { addSerials, fileError, luminousPanel, panelWorks } from '../../lib/onboarding'
 import '../onboarding/onboarding.css'
 import './addplant.css'
 import '../service/service.css'
@@ -66,14 +66,58 @@ export function SerialList({ title, device, hint, serials, onChange, check, onAd
     {error && <p className="terms__error t-12-regular" role="alert" tabIndex={-1}>{error}</p>}
 
     {sheet === 'scan' && <SerialScanner device={device} onType={open} demo={demo} onScan={scanned} onClose={() => setSheet(null)} />}
-    <BottomSheet open={sheet === 'one'} onClose={() => setSheet(null)} title={`Enter ${device} Serial Number`} footer={<Button block onClick={add}>Add</Button>}>
+    <Modal open={sheet === 'one'} onClose={() => setSheet(null)} title={`Enter ${device} Serial Number`} footer={<Button block onClick={add}>Add</Button>}>
       <form className="onb__form" onSubmit={(e) => { e.preventDefault(); add() }} noValidate>
         <p className="t-14-regular text-secondary">{hint} Add several at once by separating them with commas.</p>
         <Input aria-label="Serial Numbers" placeholder="e.g. SN0001, SN0002" autoCapitalize="characters" autoComplete="off" spellCheck={false}
           value={draft} error={draftErr} onChange={(e) => { setDraft(e.target.value.toUpperCase()); setDraftErr(undefined) }} />
       </form>
-    </BottomSheet>
+    </Modal>
   </>
+}
+
+/** One panel of the site layout: scan or type its serial number, then see what it says about the panel. */
+export function PanelSerial({ name, serial, onSave, onClose, check }: PanelAsk & { check: (serial: string) => string | undefined }) {
+  const [step, setStep] = useState<'info' | 'scan' | 'type'>(serial ? 'info' : 'scan')
+  const [draft, setDraft] = useState(''), [draftErr, setDraftErr] = useState<string>()
+  const toast = useToast()
+  const save = (value: string) => {
+    const err = check(value)
+    if (err) { haptic('error'); return err }
+    onSave(cleanSerial(value)); setStep('info'); haptic('success')
+  }
+  const add = () => setDraftErr(save(draft))
+  const specs = serial ? luminousPanel(serial) : null, works = serial ? panelWorks(serial) : undefined
+  const demo = () => { const x = demoSerial('LMP')(); return Math.random() < 0.25 ? x.slice(0, -1) + '0' : x } // some come out as not working
+  if (step === 'scan') return <SerialScanner device="Solar Panel" demo={demo} onClose={onClose} onType={() => setStep('type')}
+    onScan={(x) => { const err = save(x); if (err) toast({ tone: 'error', message: err }) }} />
+  return step === 'type' ? (
+    <Modal key="type" open onClose={onClose} title={`Panel ${name} Serial Number`} footer={<Button block onClick={add}>Add</Button>}>
+      <form className="onb__form" onSubmit={(e) => { e.preventDefault(); add() }} noValidate>
+        <p className="t-14-regular text-secondary">Find it on the label on the back of the panel.</p>
+        <Input aria-label="Serial Number" placeholder="e.g. LMP1234567890123" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+          value={draft} error={draftErr} onChange={(e) => { setDraft(e.target.value.toUpperCase()); setDraftErr(undefined) }} />
+      </form>
+    </Modal>
+  ) : (
+    <Modal key="info" open onClose={onClose} title={`Panel ${name}`} footer={<>
+      <IconButton icon={TrashBinMinimalisticIcon} label="Remove Serial Number" variant="destructive-secondary" size={48} onClick={() => { onSave(undefined); onClose() }} />
+      <Button variant="secondary" onClick={() => setStep('scan')}>Scan Again</Button>
+      <Button onClick={onClose}>Done</Button>
+    </>}>
+      <div className="menu-list">
+        <MenuItem label={serial ?? ''} subtext="Serial Number" />
+        {works !== undefined && <MenuItem label="Status" badge={<Badge tone={works ? 'success' : 'error'} showIcon={false}>{works ? 'Working' : 'Not Working'}</Badge>} />}
+        {specs && <>
+          <MenuItem label="Brand" value={specs.brand} />
+          <MenuItem label="Model" value={specs.model} />
+          <MenuItem label="Panel Wattage" value={`${specs.wp} Wp`} />
+          <MenuItem label="Technology" value={specs.tech} />
+        </>}
+      </div>
+      {!specs && <p className="t-14-regular text-secondary">We can only show details for Luminous panels. The serial number is saved.</p>}
+    </Modal>
+  )
 }
 
 const MAX_PHOTOS = 5
@@ -133,27 +177,21 @@ const SCAN_MS = 900 // simulated decode time after capture
 export const demoSerial = (prefix: 'LMB' | 'LMP' | '12A' | 'SXDL') => () =>
   prefix + Array.from({ length: { LMB: 10, LMP: 13, '12A': 11, SXDL: 16 }[prefix] }, () => '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 34)]).join('')
 
-/** Full-screen QR scanner for one serial on the Battery and Solar forms. shortcut: capture "reads" `demo()` (no QR decoding);
+/** QR scanner for one serial on the Battery and Solar forms. shortcut: capture "reads" `demo()` (no QR decoding);
  *  add a decoder library to read real codes. */
 function SerialScanner({ device, demo, onScan, onType, onClose }: { device: 'Battery' | 'Solar Panel'; demo: () => string; onScan: (serial: string) => void; onType: () => void; onClose: () => void }) {
   const { camera, stream } = useCamera()
   const [busy, setBusy] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.dialog')) onClose() }
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [onClose])
   const capture = () => { setBusy(true); timer.current = window.setTimeout(() => { setBusy(false); onScan(demo()) }, SCAN_MS) }
-  const root = document.getElementById('overlay-root')
-  return root && createPortal(
-    <div className="screen scan serial-scan" role="dialog" aria-modal="true" aria-label="Scan Serial Number">
-      <Header center title="Scan Serial Number" onClose={onClose} /> {/* closes back to the form: not a setup step, so no Back or progress bar */}
+  return (
+    <Modal open size="lg" onClose={onClose} title="Scan Serial Number" className="scan">
       <ScanArea stream={stream} active={camera === 'on' && !busy}
         status={camera === 'off' ? 'Camera access is off. Allow it in your browser settings, or enter the serial number manually.' : busy ? 'Reading QR code…' : undefined}>
-        Scan the QR code on the {device.toLowerCase()} (or) enter the serial number manually by selecting input button near capture button
+        Scan the QR code on the {device.toLowerCase()} or enter its serial number
       </ScanArea>
       <ScanControls disabled={camera !== 'on' || busy} onCapture={capture} onType={onType} />
-    </div>, root)
+    </Modal>
+  )
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import { AltArrowRightIcon, LetterIcon, MagnifierIcon, PhoneCallingIcon } from '@solar-icons/react/linear'
+import { LetterIcon, MagnifierIcon, PhoneCallingIcon } from '@solar-icons/react/linear'
 import { DislikeIcon, LikeIcon, VerifiedCheckIcon } from '@solar-icons/react/bold'
-import { Header, HeaderAction } from '../../components/Display'
+import { Header, MenuItem, MenuList } from '../../components/Display'
+import { Button } from '../../components/Button'
 import { Input } from '../../components/Field'
 import { Chip } from '../../components/Controls'
 import { useToast } from '../../components/Overlay'
@@ -12,16 +13,16 @@ import '../onboarding/onboarding.css'
 import '../about/about.css'
 import './faq.css'
 
-// "Still need help?" bar shared by the list and the answer (Figma 1904:23891 / 23967).
+// "Still need help?" card shared by the list and the answer (Figma 1904:23891 / 23967).
 function HelpBar() {
   const toast = useToast()
   // shortcut: support's phone number and address aren't in the design; wire tel:/mailto: links once they are.
   const soon = (what: string) => () => toast({ tone: 'info', message: `${what} support is coming soon` })
   return (
-    <div className="faq__help">
-      <p className="t-17-semibold">Still need help?</p>
-      <HeaderAction icon={PhoneCallingIcon} label="Call Support" onClick={soon('Phone')} />
-      <HeaderAction icon={LetterIcon} label="Email Support" onClick={soon('Email')} />
+    <div className="faq__help panel">
+      <h2 className="t-17-semibold">Still need help?</h2>
+      <Button size={40} variant="secondary" leadingIcon={PhoneCallingIcon} onClick={soon('Phone')}>Call Support</Button>
+      <Button size={40} variant="tertiary" leadingIcon={LetterIcon} onClick={soon('Email')}>Email Support</Button>
     </div>
   )
 }
@@ -32,52 +33,45 @@ export function Faq() {
   const [category, setCategory] = useState<string | null>(null)
   const results = searchFaqs(query, category)
   return (
-    <div className="screen">
-      <Header center title="Support & FAQ" onBack={() => nav(-1)} />
+    <div className="screen screen--wide">
+      <Header title="Support & FAQ" />
       <div className="screen__body faq">
-        <div className="faq__filters">
-          <Input aria-label="Search" type="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} trailing={<MagnifierIcon />} />
-          <div className="faq__chips">
+        <div className="toolbar">
+          <Input aria-label="Search" type="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} leadingIcon={MagnifierIcon} />
+          <div className="faq__chips" role="group" aria-label="Topics">
             {CATEGORIES.map((c) => <Chip key={c} selected={category === c} onClick={() => setCategory(category === c ? null : c)}>{c}</Chip>)}
           </div>
         </div>
-        {results.length === 0 && <p className="faq__empty t-14-regular text-secondary">No Articles Match "{query.trim()}"</p>}
-        {CATEGORIES.map((c) => {
-          const items = results.filter((f) => f.category === c)
-          return items.length > 0 && (
-            <section key={c}>
-              <h2 className="faq__group t-17-semibold">{c}</h2>
-              <ul className="faq__list">
-                {items.map((f) => (
-                  <li key={f.id}><button type="button" className="faq__q t-14-regular" onClick={() => { haptic('tap'); nav(`/faq/${f.id}`) }}>
-                    {f.q}<AltArrowRightIcon className="menu-item__chevron" />
-                  </button></li>
-                ))}
-              </ul>
-            </section>
-          )
-        })}
+        <div className="faq__cols">
+          <div className="faq__main">
+            {results.length === 0 && <p className="empty t-14-regular text-secondary">No Articles Match "{query.trim()}"</p>}
+            {CATEGORIES.map((c) => {
+              const items = results.filter((f) => f.category === c)
+              return items.length > 0 && <MenuList key={c} title={c}>{items.map((f) => <MenuItem key={f.id} label={f.q} onClick={() => nav(`/faq/${f.id}`)} />)}</MenuList>
+            })}
+          </div>
+          <HelpBar />
+        </div>
       </div>
-      <HelpBar />
     </div>
   )
 }
 
 export function FaqAnswer() {
-  const nav = useNavigate()
   const f = FAQS.find((x) => x.id === useParams().id)
   // Per visit only: with no backend the vote isn't kept anywhere.
   const [voted, setVoted] = useState(false)
   if (!f) return <Navigate to="/faq" replace />
   const vote = () => { haptic('success'); setVoted(true) }
   return (
-    <div className="screen">
-      <Header center title="Support & FAQ" onBack={() => nav(-1)} />
+    <div className="screen screen--wide">
+      <Header title={f.q} />
       <div className="screen__body faq">
-        <article className="faq__answer">
-          <h1 className="t-17-semibold">{f.q}</h1>
+        <div className="faq__cols">
+        <div className="faq__main">
+        <article className="faq__answer panel">
           <div className="placeholder-img" role="img" aria-label="Article Illustration" />
-          <p className="t-14-regular text-secondary">{f.a}</p>
+          <p className="t-17-regular">{f.a}</p>
         </article>
         <div className="faq__vote" aria-live="polite">
           {voted ? <>
@@ -93,8 +87,10 @@ export function FaqAnswer() {
             </div>
           </>}
         </div>
+        </div>
+        <HelpBar />
+        </div>
       </div>
-      <HelpBar />
     </div>
   )
 }

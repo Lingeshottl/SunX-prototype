@@ -6,7 +6,7 @@ import { PartnerRequestSheet } from './PartnerRequest'
 import { EditPhoto } from '../profile/EditPhoto'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { BottomSheet, Dialog, useToast } from '../../components/Overlay'
+import { Modal, Dialog, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { day, na } from '../../lib/devices'
@@ -14,6 +14,7 @@ import { infoError, type InfoField } from '../../lib/plant'
 import { useDevices } from './Devices'
 import '../onboarding/onboarding.css'
 import '../profile/profile.css'
+import '../settings/settings.css'
 
 // shortcut: the plant record has no address yet; demo values stand in until the plant API sends them.
 const DEMO_PLACE = { location: '12, 4th Cross, Indiranagar, Bengaluru, Karnataka 560038, India', pincode: '560038', timeZone: 'India (IST)', currency: 'INR (₹)' }
@@ -27,7 +28,7 @@ const FIELD: Record<Field, { label: string; prefix?: string; inputMode?: 'numeri
   integratorId: { label: 'System Integrator ID', note: 'The company that installs and looks after your system. Adding it lets them see your system data.' },
 }
 
-/** General Information (reference: Plant Info): plant details; the owner edits the ones the system can't know, each in a sheet. */
+/** General Information (reference: Plant Info): plant details; the owner edits the ones the system can't know, each in a dialog. */
 export function PlantInfo() {
   const nav = useNavigate()
   const s = useSession()
@@ -72,8 +73,8 @@ export function PlantInfo() {
 
   return (
     <div className="screen">
-      <Header center title="General Information" onBack={() => nav(-1)} />
-      <div className="screen__body profile plant-info">
+      <Header title="General Information" onBack={() => nav(-1)} />
+      <div className="screen__body settings plant-info">
         <MenuList title="Plant">
           {/* The plant's photo: shown in Home's header ring. */}
           <EditPhoto title="Plant Photo" photo={p.photo} onChange={(photo) => {
@@ -124,13 +125,13 @@ export function PlantInfo() {
         <p>{partner?.name} will lose access to this plant and your contact details straight away, on every device.</p>
       </Dialog>
 
-      <BottomSheet open={editing !== null} onClose={() => setEditing(null)} title={editing ? FIELD[editing].label : ''}
+      <Modal size="sm" open={editing !== null} onClose={() => setEditing(null)} title={editing ? FIELD[editing].label : ''}
         footer={<Button block disabled={editing !== null && draft.trim() === saved(editing).trim()} onClick={save}>Save</Button>}>
         {editing && <form className="onb__form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
           <Input label={FIELD[editing].label} prefix={FIELD[editing].prefix} inputMode={FIELD[editing].inputMode} maxLength={editing === 'name' ? 30 : 20}
             value={draft} onChange={(e) => setDraft(e.target.value)} error={err} helper={FIELD[editing].note} />
         </form>}
-      </BottomSheet>
+      </Modal>
     </div>
   )
 }

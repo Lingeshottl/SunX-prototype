@@ -13,7 +13,7 @@ import { useCountdown } from '../../lib/useCountdown'
 import { haptic } from '../../lib/haptics'
 import { graceDaysLeft } from '../../lib/account'
 import { liveInvites } from '../family/Invitations'
-import './onboarding.css'
+import { AuthLayout } from './AuthLayout'
 
 type Mode = 'signin' | 'email' | 'update'
 
@@ -77,7 +77,7 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
     if (existing && atLimit(existing)) return setFull(existing)
     if (existing) {
       const list = existing.sessions
-      const user = list && !list.some((x) => x.current) // signed out everywhere before: this phone joins the list again
+      const user = list && !list.some((x) => x.current) // signed out everywhere before: this device joins the list again
         ? { ...existing, sessions: [...list, thisDevice(new Date(), Math.max(0, ...list.map((x) => x.id)) + 1)] } : existing
       s.update({ users: s.users.map((x) => (x === existing ? user : x)), user })
       return nav(liveInvites(user).length ? '/invited' : '/home', { replace: true }) // family invitations waiting: show them first
@@ -91,28 +91,29 @@ function VerifyForm({ mode, target }: { mode: Mode; target: Contact }) {
     toast({ tone: 'info', message: `New code sent to ${contactTitle(target)}` })
   }
 
-  return (
-    <div className="screen otp-screen">
-      <Header onBack={() => nav(-1)} />
-      {locked && <Banner tone="error" fill="filled" title="Verification Locked">Too many wrong codes. Try again in {mmss(lockLeft)}.</Banner>}
-      <form className="screen__body" id="otp-form" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
-        <div className="onb__content">
-          <h1 className="t-23-semibold">Enter the 6-digit code sent to<br />{mode === 'update' && target.kind === 'phone' ? `+91 ${phoneField(target.value)}` : contactTitle(target)}
-            {mode === 'update' && ` to verify your ${target.kind === 'phone' ? 'mobile number' : 'email'}`}</h1>
-          <OtpInput value={code} disabled={locked} autoFocus error={error} errorKey={shake}
-            onChange={(v) => { setCode(v); setError(undefined); if (v.length === 6) submit(v) }} />
-          <div className="otp-screen__msg t-14-medium" aria-live="polite">
-            <span>Didn't Receive?</span>
-            {locked ? <span>Request Code in {mmss(lockLeft)}</span>
-              : resendLeft > 0 ? <span>Request Code in {mmss(resendLeft)}</span>
-              : <button type="button" className="link" onClick={resend}>Resend Code</button>}
-          </div>
-        </div>
-      </form>
-      <div className="screen__footer">
-        <Button type="submit" form="otp-form" block disabled={locked}>Continue</Button>
+  const phone = target.kind === 'phone'
+  const body = <>
+    {locked && <Banner tone="error" fill="filled" title="Verification Locked">Too many wrong codes. Try again in {mmss(lockLeft)}.</Banner>}
+    <form className="onb__content" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
+      {mode !== 'update' && <div className="onb__intro">
+        <h1 className="t-23-semibold">Enter the 6-digit code sent to<br />{contactTitle(target)}</h1>
+      </div>}
+      <OtpInput value={code} disabled={locked} autoFocus error={error} errorKey={shake}
+        onChange={(v) => { setCode(v); setError(undefined); if (v.length === 6) submit(v) }} />
+      <div className="otp-screen__msg t-14-medium" aria-live="polite">
+        <span>Didn't Receive?</span>
+        {locked ? <span>Request Code in {mmss(lockLeft)}</span>
+          : resendLeft > 0 ? <span>Request Code in {mmss(resendLeft)}</span>
+          : <button type="button" className="link" onClick={resend}>Resend Code</button>}
       </div>
-      <DeviceLimitSheet key={full?.email} user={full} onCancel={() => { setFull(null); nav('/sign-in', { replace: true }) }} />
+      <div className="onb__actions"><Button type="submit" block={mode !== 'update'} disabled={locked}>Continue</Button></div>
+    </form>
+    <DeviceLimitSheet key={full?.email} user={full} onCancel={() => { setFull(null); nav('/sign-in', { replace: true }) }} />
+  </>
+  return mode === 'update' ? (
+    <div className="screen">
+      <Header title={`Enter the 6-digit code sent to ${phone ? `+91 ${phoneField(target.value)}` : target.value} to verify your ${phone ? 'mobile number' : 'email'}`} onBack={() => nav(-1)} />
+      <div className="screen__body onb__content">{body}</div>
     </div>
-  )
+  ) : <AuthLayout title="Enter Code" onBack={() => nav(-1)}>{body}</AuthLayout>
 }

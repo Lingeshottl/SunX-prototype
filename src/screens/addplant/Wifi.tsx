@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { AddIcon, EyeClosedIcon, EyeIcon, QrCodeIcon, RefreshIcon, WiFiIcon, WiFiLowIcon } from '@solar-icons/react/linear'
-import wifiArt from '../../assets/wifi-3d.png'
 import { Badge, Banner, Header } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button, Spinner } from '../../components/Button'
@@ -30,19 +29,10 @@ function useSetup() {
   return { s, logger, saved, full: saved.length >= MAX_NETWORKS, redirect: ok ? null : <Navigate to={s.user ? '/home' : '/sign-in'} replace /> }
 }
 
-const FULL = `Your data logger can save up to ${MAX_NETWORKS} networks. Tap a saved one to change its password.`
+const FULL = `Your data logger can save up to ${MAX_NETWORKS} networks. Choose a saved one to change its password.`
 
 const back = (nav: ReturnType<typeof useNavigate>, startIdx: number) => nav(startIdx - ((window.history.state?.idx as number | undefined) ?? 0))
 
-function Intro({ title, children }: { title: string; children?: string }) {
-  return (
-    <div className="wifi__intro">
-      <img className="wifi__icon" src={wifiArt} alt="" /> {/* Figma 1904:24228 */}
-      <h1 className="t-23-semibold">{title}</h1>
-      {children && <p className="t-14-regular text-secondary">{children}</p>}
-    </div>
-  )
-}
 
 // Wi-Fi setup (Figma 1904:24222)
 export function WifiList() {
@@ -66,10 +56,10 @@ export function WifiList() {
   const refresh = () => { setRefreshing(true); timer.current = window.setTimeout(() => setRefreshing(false), SIMULATED_MS.refresh) }
   return (
     <div className="screen">
-      <Header onBack={leave.back} actions={[{ icon: RefreshIcon, label: 'Refresh Networks', filled: false, onClick: refresh }]} />
+      <Header title="Wi-Fi Setup" sub="Choose the Wi-Fi network your datalogger should use. Only 2.4 GHz networks or above can be used for this setup." onBack={leave.back}
+        end={<Button size={40} variant="tertiary" leadingIcon={RefreshIcon} onClick={refresh}>Refresh Networks</Button>} />
       {!logger && <SetupProgress step="devices" />}
       <div className="screen__body wifi">
-        <Intro title="Wi-Fi Setup">Choose the Wi-Fi network your datalogger should use. Only 2.4 GHz networks or above can be used for this setup.</Intro>
         {full && <Banner tone="warning" title={FULL} />}
         <div className="wifi__list" aria-busy={refreshing}>
           {refreshing ? <div className="wifi__loading" role="status" aria-label="Searching for Networks"><Spinner /></div>
@@ -138,17 +128,18 @@ export function WifiPassword() {
 
   return (
     <div className="screen">
-      <Header onBack={() => nav(-1)} />
+      <Header title={setup.ssid!} onBack={() => nav(-1)} />
       <form className="screen__body wifi" onSubmit={(e) => { e.preventDefault(); if (!busy) connect() }} noValidate>
-        <Intro title={setup.ssid!} />
         <div className="onb__form">
           <Input label="Wi-Fi Password" placeholder="Enter Wi-Fi Password" type={show ? 'text' : 'password'} autoComplete="off" autoFocus
             value={pw} error={error} disabled={busy} onChange={(e) => { setPw(e.target.value); setError(undefined) }}
             trailing={<button type="button" className="field__action" aria-label={show ? 'Hide Password' : 'Show Password'} aria-pressed={show}
               onClick={() => setShow(!show)}>{show ? <EyeIcon /> : <EyeClosedIcon />}</button>} />
-          <Button type="submit" block loading={busy}>{changing ? 'Save' : 'Connect'}</Button>
+          <div className="form-actions">
+            {changing && <Button type="button" className="modal__aside" variant="destructive-tertiary" disabled={busy || saved.length < 2} onClick={() => setForget(true)}>Forget Network</Button>}
+            <Button type="submit" loading={busy}>{changing ? 'Save' : 'Connect'}</Button>
+          </div>
           {changing && <>
-            <Button type="button" block variant="destructive-tertiary" disabled={busy || saved.length < 2} onClick={() => setForget(true)}>Forget Network</Button>
             {saved.length < 2 && <p className="t-12-regular text-secondary">Your data logger needs at least one network.</p>}
           </>}
         </div>
@@ -180,13 +171,12 @@ export function WifiOther() {
   }
   return (
     <div className="screen">
-      <Header onBack={() => nav(-1)} actions={[{ icon: QrCodeIcon, label: 'Scan Wi-Fi QR Code', filled: false, onClick: () => nav('/add/wifi/scan') }]} />
+      <Header title="Add Other Network" onBack={() => nav(-1)} end={<Button size={40} variant="tertiary" leadingIcon={QrCodeIcon} onClick={() => nav('/add/wifi/scan')}>Scan Wi-Fi QR Code</Button>} />
       <form className="screen__body wifi" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
-        <Intro title="Add Other Network" />
         <div className="onb__form">
           <Input label="Network Name (SSID)" placeholder="Enter Network Name (SSID)" autoComplete="off" spellCheck={false}
             value={ssid} error={error} onChange={(e) => { setSsid(e.target.value); setError(undefined) }} />
-          <Button type="submit" block>Save</Button>
+          <div className="form-actions"><Button type="submit">Save</Button></div>
         </div>
       </form>
     </div>
@@ -211,7 +201,7 @@ export function WifiScan() {
   if (redirect) return redirect
   return (
     <div className="screen scan">
-      <Header center title="Scan Wi-Fi" onBack={() => nav(-1)} />
+      <Header title="Scan Wi-Fi" onBack={() => nav(-1)} />
       <ScanArea>Add Wi-Fi by scanning QR code</ScanArea>
     </div>
   )

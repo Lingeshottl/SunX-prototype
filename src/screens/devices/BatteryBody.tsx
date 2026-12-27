@@ -4,7 +4,7 @@ import { ConditionerIcon, FridgeIcon, HourglassIcon, LightbulbIcon, ShieldCheckI
 import type { IconType } from '../../components/Button'
 import { Badge, Header, MenuItem } from '../../components/Display'
 import { SegmentedControl, Toggle } from '../../components/Controls'
-import { BottomSheet, useToast } from '../../components/Overlay'
+import { Modal, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
 import {
   DEFAULT_SETTINGS, LOADS, MODES, ago, backup, clock, coverage, covered, cutMin, day, hm, loadKw, na,
@@ -104,12 +104,12 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
         </div>
       </section>
 
-      <BottomSheet open={about} onClose={() => setAbout(false)} title="What Runs on Battery?">
+      <Modal open={about} onClose={() => setAbout(false)} title="What Runs on Battery?">
         <div className="dev-about t-14-regular">
           <p>During a power cut, your battery keeps the switched-on items running. Switched-off items stay off until the grid is back.</p>
           <p>Fewer items on means your battery lasts longer. The backup time at the top updates as you switch.</p>
         </div>
-      </BottomSheet>
+      </Modal>
     </>}
 
   </>
@@ -135,20 +135,32 @@ export function PowerCutHistory() {
   const d = data.list.find((x) => x.kind === 'battery')
   if (!d || d.kind !== 'battery') return <Navigate to="/devices" replace />
   return (
-    <div className="screen devices-detail">
-      <Header center title="Power Cut History" onBack={() => (loc.state?.fromDetail ? nav(-1) : nav(`/devices/battery${loc.search}`, { replace: true }))} />
+    <div className="screen screen--wide">
+      <Header title="Power Cut History" onBack={() => (loc.state?.fromDetail ? nav(-1) : nav(`/devices/battery${loc.search}`, { replace: true }))} />
       <div className="screen__body dev__body">
         <StateBanners updated={data.updated} phoneOffline={data.phoneOffline} plantOffline={data.state === 'offline'} />
         {!d.failed && d.cuts.length > 0 && <CoverSummary cuts={d.cuts} now={data.now} />}
-        <Section failed={!!d.failed}>
-          {d.cuts.length ? d.cuts.map((c) => {
-            const cov = covered(c, data.now)
-            const when = c.end ? `${day(c.start)}, ${clock(c.start)} – ${clock(c.end)}` : day(c.start)
-            return <MenuItem key={c.start.getTime()} label={c.end ? hm(cutMin(c, data.now)) : `Ongoing since ${clock(c.start)}`}
-              subtext={when}
-              badge={<Badge tone={cov === 'Covered' ? 'success' : cov === 'Partly Covered' ? 'warning' : cov ? 'error' : 'neutral'} showIcon={false}>{cov === 'Partly Covered' ? `${hm(c.coveredMin!)} Covered` : cov ?? 'Not available'}</Badge>} />
-          }) : <MenuItem label="No Recent Power Cuts" />}
-        </Section>
+        {!d.failed && d.cuts.length > 0 ? (
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Date</th><th>From</th><th>To</th><th data-num>Length</th><th data-num>Battery</th></tr></thead>
+              <tbody>
+                {d.cuts.map((c) => {
+                  const cov = covered(c, data.now)
+                  return (
+                    <tr key={c.start.getTime()}>
+                      <td className="t-14-medium">{day(c.start)}</td>
+                      <td data-label="From">{clock(c.start)}</td>
+                      <td data-label="To">{c.end ? clock(c.end) : 'Ongoing'}</td>
+                      <td data-label="Length" data-num>{hm(cutMin(c, data.now))}</td>
+                      <td data-label="Battery" data-num><Badge tone={cov === 'Covered' ? 'success' : cov === 'Partly Covered' ? 'warning' : cov ? 'error' : 'neutral'} showIcon={false}>{cov === 'Partly Covered' ? `${hm(c.coveredMin!)} Covered` : cov ?? 'Not available'}</Badge></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : <Section failed={!!d.failed}><MenuItem label="No Recent Power Cuts" /></Section>}
       </div>
     </div>
   )

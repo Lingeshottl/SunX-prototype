@@ -3,10 +3,9 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { SettingsIcon } from '@solar-icons/react/linear'
 import { BoltIcon, DangerCircleIcon, WiFiIcon } from '@solar-icons/react/bold'
 import type { IconType } from '../../components/Button'
-import { HeaderAction, Banner } from '../../components/Display'
+import { Banner, Header } from '../../components/Display'
 import { Button } from '../../components/Button'
-import { BottomNav } from '../../components/BottomNav'
-import { NoLiveData, PlantHeader, useAddDevice, usePlants } from '../../components/PlantSheet'
+import { NoLiveData, useAddDevice, usePlants } from '../../components/PlantSwitcher'
 import { AddMenu } from '../addplant/AddMenu'
 import { hasInverter } from '../../lib/onboarding'
 import { useSession } from '../../app/session'
@@ -90,10 +89,10 @@ export function Devices() {
   const owner = !d.guest && d.plant // family (guest) plants are view-only: no rename
 
   return (
-    <div className="screen dev-list">
-      <PlantHeader actions={owner && <>
+    <div className="screen screen--wide">
+      <Header title="Devices" end={owner && <>
+        <Button size={40} variant="tertiary" leadingIcon={SettingsIcon} onClick={() => nav('/devices/settings')}>Plant Settings</Button>
         <AddMenu hasInverter={hasInverter(owner)} onPick={(to) => addDevice(d.own, to)} />
-        <HeaderAction filled icon={SettingsIcon} label="Plant Settings" onClick={() => nav('/devices/settings')} />
       </>} />
       <div className="screen__body dev__body">
         <StateBanners updated={d.updated} phoneOffline={d.live && d.phoneOffline} plantOffline={plantOffline} />
@@ -101,7 +100,7 @@ export function Devices() {
         {!d.live && !d.loading && (d.plant?.deactivated || !(d.plant?.datalogger && !hasInverter(d.plant))) && <NoLiveData own={d.own} />}
 
         <div className="dev-grid">
-          {d.loading ? <Skeleton heights={[248, 248, 248, 248]} /> : devices.map((x) => {
+          {d.loading ? <Skeleton heights={[200, 200, 200, 200]} /> : devices.map((x) => {
             const st = STATUS[x.status]!
             const Icon = BADGE_ICON[x.status]
             return (
@@ -116,10 +115,7 @@ export function Devices() {
             )
           })}
         </div>
-
       </div>
-      <BottomNav />
-
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
-import { Header } from '../../components/Display'
 import { Button } from '../../components/Button'
+import { Modal } from '../../components/Overlay'
 import { centredBox, clampBox, imageRect, source, visible, type Box } from '../../lib/crop'
 
 const OUT = 256 // saved photo, px
@@ -39,9 +39,7 @@ export function PhotoCrop({ file, onCancel, onSave }: { file: File; onCancel: ()
   const vis = (z = zoom, p = pan) => visible(rect(z, p), size.w, size.h)
   useEffect(() => { if (img && size.w) setBox(centredBox(vis(1, { x: 0, y: 0 }))) }, [img, size.w]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The phone preview is CSS-scaled; pointer deltas arrive in screen px, layout is in CSS px.
-  const unit = () => { const el = stage.current!; return el.getBoundingClientRect().width / el.offsetWidth }
-  const local = (e: RPointerEvent) => { const r = stage.current!.getBoundingClientRect(), u = unit(); return { x: (e.clientX - r.left) / u, y: (e.clientY - r.top) / u } }
+  const local = (e: RPointerEvent) => { const r = stage.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
 
   const applyView = (z: number, p: { x: number; y: number }) => {
     if (!box) return
@@ -93,8 +91,7 @@ export function PhotoCrop({ file, onCancel, onSave }: { file: File; onCancel: ()
 
   const r = rect()
   return (
-    <div className="crop" role="dialog" aria-modal="true" aria-label="Crop Photo">
-      <Header center title="Crop Photo" onBack={onCancel} />
+    <Modal open onClose={onCancel} title="Crop Photo" footer={<><Button variant="tertiary" onClick={onCancel}>Cancel</Button><Button disabled={!box} onClick={save}>Save</Button></>}>
       <div ref={stage} className="crop__stage" onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onPointerDown={(e) => { const p = local(e); down(e, { kind: 'image', px: p.x, py: p.y, pan }) }}
         onWheel={(e) => zoomTo(zoom * (1 - e.deltaY / 500))}>
@@ -108,11 +105,7 @@ export function PhotoCrop({ file, onCancel, onSave }: { file: File; onCancel: ()
           </div>
         )}
       </div>
-      <p className="t-14-regular crop__hint">Drag the grid to move it, or a corner to resize. Drag or pinch the photo to zoom.</p>
-      <div className="screen__footer crop__actions">
-        <Button variant="secondary" block onClick={onCancel}>Cancel</Button>
-        <Button block disabled={!box} onClick={save}>Save</Button>
-      </div>
-    </div>
+      <p className="t-14-regular crop__hint">Drag the grid to move it, or a corner to resize. Drag the photo to move it; scroll or pinch to zoom.</p>
+    </Modal>
   )
 }

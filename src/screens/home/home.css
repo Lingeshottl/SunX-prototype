@@ -1,24 +1,22 @@
-/* Home dashboard (Figma 1931:29614). Px values are the 412-wide frame's. */
-/* One scroller holds sky, header and cards, so the header is not fixed: it leaves with the sky. */
-.home { padding-top: 0; }
-.home__scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding-top: var(--safe-top); }
-.home__scroll > .header, .home__body { position: relative; } /* above the sky */
-.home__body { display: flex; flex-direction: column; gap: var(--gap-8); padding: 650px 20px 0; } /* Figma: first card at y=746, under the empty "3D space" window */
-.home__body[data-no-data] { padding-top: 320px; } /* nothing to show below: the message sits in view, under the sky */
-.home__body > * { flex-shrink: 0; } /* the body scrolls; nothing should squash to fit */
+/* Home: the sky fills the screen, and the house stays put on the left (sticky) while the cards scroll on the right. */
+.screen.home-screen { container-type: size; isolation: isolate; --page-inset: max(var(--page-pad), calc((100cqw - var(--page-width)) / 2)); }
+.home-screen > .home { padding: 0; }
+.home__grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 35cqw, 420px); gap: var(--gap-24); padding-right: var(--page-inset); }
+.home-hero { position: sticky; top: 0; isolation: isolate; display: flex; flex-direction: column; min-width: 0; height: 100cqh; overflow: hidden; }
+.home-hero > .header { position: relative; padding: var(--padding-y-24) 0 0 var(--page-inset); }
+.home-hero[data-night] > .header { --header-title: #ffffff; }
+.home-hero[data-night] .home-weather { background: rgb(255 255 255 / 0.15); border-color: transparent; color: #ffffff; }
+.home__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-16); align-content: start; padding-block: var(--padding-y-24) calc(var(--float-space) + var(--padding-y-16)); }
+.home__side { display: contents; }
+.home-gen, .home-battery, .home-impact, .home__nodata { grid-column: 1 / -1; }
+.home__nodata { display: flex; flex-direction: column; gap: var(--gap-16); max-width: var(--text-width); }
+.home__cards .dev-near { align-self: flex-start; margin: 0; padding: var(--padding-y-4) var(--padding-x-12); border-radius: var(--radius-full); background: var(--bg-surface); } /* grey text would be lost on the night sky */
 
 /* ---- Sky ---- */
-.home-sky { position: absolute; inset: 0 0 auto; height: 423px; overflow: hidden; } /* inline gradient = shader's own stops, shown if WebGPU is missing */
-/* Dissolve on scroll: fades and lags behind (parallax) over its own height. Scroll-linked = linear by nature; runs on the
-   compositor (opacity + translate only). Browsers without scroll timelines just scroll it away. */
-@supports (animation-timeline: scroll()) {
-  .home-sky { animation: sky-dissolve linear both; animation-timeline: scroll(nearest block); animation-range: 0 423px; }
-  @keyframes sky-dissolve { to { opacity: 0; translate: 0 35%; } }
-}
-@media (prefers-reduced-motion: reduce) { @keyframes sky-dissolve { to { opacity: 0; } } } /* fade only, no movement */
+.home-sky { position: absolute; z-index: -1; inset: 0 0 auto; height: 100%; overflow: hidden; container-type: size; } /* inline gradient = shader's own stops, shown if WebGPU is missing */
 /* Long eased fade into the page (linear stops read as a hard band); solid last rows hide the canvas edge. */
 .home-sky::after {
-  content: ""; position: absolute; inset: auto 0 0; height: 180px;
+  content: ""; position: absolute; inset: auto 0 0; height: 40%;
   background: linear-gradient(transparent, color-mix(in srgb, var(--bg-page) 15%, transparent) 30%,
     color-mix(in srgb, var(--bg-page) 45%, transparent) 55%, color-mix(in srgb, var(--bg-page) 80%, transparent) 78%, var(--bg-page) 95%);
 }
@@ -50,27 +48,8 @@
 }
 @media (prefers-reduced-motion: reduce) { .home-sky[data-live] :is(.home-sky__sun, .home-sky__moon) { transition: opacity 2s ease; } }
 
-/* ---- Header on the sky ---- */
-.home .header--home { background: transparent; }
-.home .header__action[data-filled] { background: var(--header-actions-bg-35); }
-.home[data-night] .header--home { --header-title: #ffffff; --header-actions-icon: #ffffff; --header-actions-bg-35: rgb(255 255 255 / 0.15); }
-.app-viewport:has(.home[data-night]) { --status-bar-fg: #ffffff; }
-.story-ring { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-right: 4px; } /* +4 on the gap: avatar 8px from the name, as Figma */
-.home__plant .story-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.story-ring circle { fill: none; stroke-width: 2; stroke-linecap: round; }
-.story-ring__lead { stroke-dasharray: 2.4 2.2; stroke-linecap: butt; }
-.story-ring__lead-mask { stroke: #fff; stroke-dasharray: 100 0; }
-@media (prefers-reduced-motion: no-preference) {
-  /* The dashed lead runs ahead; the solid ring follows 180ms behind, so the moving edge reads as breaking into dashes. */
-  .story-ring[data-play] .story-ring__lead-mask { animation: ring-draw 1100ms var(--ease-in-out) 300ms both; }
-  .story-ring[data-play] .story-ring__lead { animation: ring-lead-out 200ms ease 1500ms both; }
-  .story-ring[data-play] .story-ring__arc { animation: ring-draw 1100ms var(--ease-in-out) 480ms both; }
-}
-@keyframes ring-draw { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
-@keyframes ring-lead-out { to { opacity: 0; } }
-
 /* ---- Cards ---- */
-.home-card { display: flex; flex-direction: column; padding: 20px; border-radius: 14px; background: var(--bg-surface); color: var(--texts-primary); overflow: clip; }
+.home-card { display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--border-default); border-radius: var(--radius-12); background: var(--bg-surface); color: var(--texts-primary); overflow: clip; }
 .home-card__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .home-card > svg, .home-flow > svg { flex-shrink: 0; color: var(--icon-primary); }
 .stat { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--gap-4); white-space: nowrap; } /* on a narrow phone the unit drops under the value instead of overflowing */
@@ -79,14 +58,16 @@
 .home__row > * { flex: 1 1 50%; min-width: 0; } /* a 50% basis, not 0: with 0 a padded card gets its padding on top of its half */
 .home__col { display: flex; flex-direction: column; gap: var(--gap-8); min-width: 136px; } /* room for "19.22 kW"; the battery card gives way first */
 
-.home-gen { gap: 24px; }
+.home-gen { justify-content: space-between; gap: 24px; }
 .home-gen .home-card__text { gap: 4px; }
 .home-gen__head { display: flex; justify-content: space-between; gap: 24px; }
 .sun-solar-icon { width: 24px; height: 24px; flex-shrink: 0; background: currentColor; mask: url('../../assets/sun-solar.svg') center / contain no-repeat; }
 
-.home-tile { gap: 38px; } /* Figma: 24px icon, value block at y=62 */
+.home-tile { gap: var(--gap-16); justify-content: space-between; }
+.home-tile__head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+.home-tile__head svg { flex-shrink: 0; color: var(--icon-secondary); }
 
-.home-battery { /* equal halves, like the row above (Figma's 180px at 412px wide) */ align-items: center; justify-content: space-between; gap: 15px; text-align: center; }
+.home-battery { align-items: center; justify-content: center; gap: 15px; text-align: center; }
 .home-battery__ring { position: relative; width: 100%; max-width: 140px; aspect-ratio: 1; }
 .home-battery__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .home-battery__center > svg { margin-bottom: 8px; }
@@ -189,37 +170,15 @@
   .ring__pump { display: block; animation: ring-pump 1.8s cubic-bezier(0.77, 0, 0.175, 1) 700ms infinite; }
 }
 
-/* ---- Impact (Figma 1931:29763) ---- */
-.home-impact { position: relative; margin: 32px -20px 0; height: 580px; padding-bottom: 104px; box-sizing: content-box; overflow: hidden; } /* bottom pad clears the floating nav */
-.home-impact__sprout { position: absolute; left: calc(50% + 0.5px); top: 48px; width: 75px; height: 51px; translate: -50% 0; scale: -1 1; } /* Figma stretches the tall png into 75×51 (fill), flipped */
-/* Figma Ellipse 1 drop shadows: feGaussian stdDev ×2 = CSS blur, erode 31 = −31 spread. */
-.home-impact__hill {
-  position: absolute; left: calc(50% - 429.5px); top: 91px; width: 859px; height: 859px; border-radius: 50%;
-  background: var(--bg-surface);
-  box-shadow: 0 -1px 70.5px -31px rgb(12 200 81), 0 -7px 29.4px 0 rgb(134 244 49 / 0.25);
-}
-.home-impact__content { position: absolute; left: 50%; top: 150px; translate: -50% 0; width: 324px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; color: var(--texts-primary); }
-.home-impact__content > p { width: 320px; }
-/* Month dial under the stats: plain-text months on an arch (MonthDial bends each onto the curve and grows the one at
-   the top). The 50% side padding lets the first and last month reach the top, marked by a dot. */
-.month-dial { position: absolute; left: 0; right: 0; top: 448px; }
-.month-dial::after { content: ''; position: absolute; left: 50%; top: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--texts-primary); }
-.month-dial__row {
-  display: flex; align-items: flex-start; gap: 4px; padding: 8px 50% 64px; overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: none; overscroll-behavior-x: contain;
-  mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-}
-.month-dial__row::-webkit-scrollbar { display: none; }
-.month-dial__month {
-  flex: none; padding: 12px 10px; border: 0; background: none; white-space: nowrap; cursor: pointer;
-  color: var(--texts-secondary); transform-origin: 50% 50%; transition: color 150ms ease;
-}
-.month-dial__month[aria-checked="true"] { color: var(--texts-primary); } /* colour only: a bolder weight would widen it and shift the row */
-.month-dial__month:focus-visible { outline: 2px solid var(--texts-primary); outline-offset: -2px; border-radius: 8px; }
-.home-impact__stats { display: flex; gap: 12px; margin-top: 24px; } /* 16 + 24 = Figma's 40 */
+/* ---- Impact (Figma 1931:29763): the green glow rises from the panel's edge ---- */
+.home-impact { gap: var(--gap-24); padding: var(--padding-y-20); background: radial-gradient(ellipse 60% 90% at 100% 100%, rgb(12 200 81 / 0.14), transparent), var(--bg-surface); }
+.home-impact__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-8); max-width: 480px; }
+.home-impact__sprout { width: 56px; height: 38px; }
+.home-impact__month { width: 220px; padding-top: var(--padding-y-12); }
+.home-impact__stats { display: flex; flex-shrink: 0; justify-content: center; gap: var(--gap-16); }
 .impact {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  width: 156px; height: 156px; border-radius: 50%; background: var(--bg-surface);
+  flex: 0 1 156px; min-width: 0; aspect-ratio: 1; border-radius: 50%; background: var(--bg-surface);
 }
 .impact__icon { display: grid; place-items: center; padding: 6px; }
 .impact .stat + span { margin-top: 2px; }
@@ -228,33 +187,25 @@
 .impact--co2 { box-shadow: inset -5px -7px 23.9px -5px #d3dfd6; }
 .impact--co2 .impact__icon { color: var(--texts-primary); }
 
-/* Weather: pill on the sky under the header; it opens the forecast sheet. */
-/* Weather button: the menu button's fill and icon colour, widened to a pill for the temperature. */
+/* Weather button on the sky; it opens the forecast. */
 .header__action.home-weather { display: inline-flex; gap: 4px; width: auto; padding: 0 12px 0 10px; border-radius: var(--radius-full); }
 .header__action.home-weather svg { width: 20px; height: 20px; }
 .weather-icon { flex-shrink: 0; overflow: visible; }
 :root { --weather-cloud: #C7D0DB; --weather-cloud-back: #A9B4C2; }
 [data-theme="dark"] { --weather-cloud: #9AA6B6; --weather-cloud-back: #6F7B8C; }
-/* One fixed height whatever the content; the content scrolls under the pinned first row. */
-.sheet.weather-sheet { height: 72%; padding-bottom: 0; }
-/* Content runs to the sheet's edge and fades there, so it reads as scrollable; the end padding clears the last card of the fade. */
-.weather-sheet .sheet__content { padding-bottom: 72px; mask-image: linear-gradient(#000 calc(100% - 72px), transparent); }
 /* Groups (now, hours, cards) sit 32px apart; items inside a group stay tight. */
-.weather { display: flex; flex-direction: column; gap: 32px; }
+.weather { display: flex; flex-direction: column; gap: 24px; }
 .weather ul { list-style: none; margin: 0; padding: 0; }
-.weather__now { position: sticky; z-index: 1; top: -20px; /* the sheet content's top padding */
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
-  margin: -20px -20px 0; padding: 32px 20px 12px; background: var(--bg-page); } /* 44px to the hours: the headline stands apart */
+.weather__now { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .weather__main { display: flex; flex-direction: column; gap: 8px; }
 .weather__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-bottom: 6px; } /* sits on the big number's baseline */
 .weather__cond { display: flex; align-items: center; gap: 8px; margin: 0; }
 .weather__range { display: flex; gap: 12px; margin: 0; }
 .weather__big { font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
-/* Hours fade out at both edges so the strip reads as scrollable. */
-.weather__hours { position: relative; z-index: 0; display: flex; margin: 0 -20px !important; padding: 0 !important; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
+/* The hours scroll sideways and fade at both edges. */
+.weather__hours { position: relative; z-index: 0; display: flex; margin: 0 -20px !important; padding: 0 0 8px !important; overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity;
   /* Edge-to-edge with wide fades: the hour before Now and the hours past the right edge peek through, so the strip reads as scrollable. */
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
-.weather__hours::-webkit-scrollbar { display: none; }
 .weather__hour { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 64px; padding: 4px 0; color: var(--texts-primary); scroll-snap-align: start; }
 .weather__hour + .weather__hour { border-left: 1px dashed var(--border-default); }
 .weather__hour > :first-child { color: var(--texts-secondary); }
@@ -262,9 +213,9 @@
 .weather__rain { display: inline-flex; align-items: center; gap: 2px; color: var(--texts-brand); min-height: 1lh; }
 .weather__rain svg { width: 14px; height: 14px; }
 .weather__cards { display: flex; flex-direction: column; gap: 8px; }
-.weather__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.weather__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 /* Label at the top; value and its note read as one group pinned to the bottom. */
-.weather__tile { display: flex; flex-direction: column; gap: 2px; min-height: 128px; padding: 20px 16px; border-radius: var(--radius-12); background: var(--bg-surface); }
+.weather__tile { display: flex; flex-direction: column; gap: 2px; min-height: 112px; padding: 14px 16px; border-radius: var(--radius-12); background: var(--bg-surface); }
 .weather__tile dt { display: flex; align-items: center; justify-content: space-between; }
 .weather__tile dt svg { width: 20px; height: 20px; color: var(--icon-secondary); }
 .weather__tile dd { margin: 0; }
@@ -277,6 +228,6 @@
 .weather__day > :nth-child(4), .weather__day > :nth-child(5) { text-align: right; }
 /* Tabs: both panels share one grid cell, so the sheet keeps the taller height and the tabs never move; the swap is a 150ms fade. */
 .weather__panels { display: grid; }
-.weather__panel { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 32px; min-width: 0;
+.weather__panel { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 24px; min-width: 0;
   transition: opacity 150ms var(--ease-out), visibility 0s; }
 .weather__panel[inert] { opacity: 0; visibility: hidden; transition: opacity 150ms var(--ease-out), visibility 0s linear 150ms; }

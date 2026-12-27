@@ -5,25 +5,25 @@ import { Button } from '../../components/Button'
 import { saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { batteriesOf, canCreate, hasLuminous, loggerReady, nextStep, plantFrom, supportsBattery, type PlantSetup } from '../../lib/onboarding'
-import { plantAdded } from '../../lib/customers'
-import { clearDraft, draftOwner, saveDraft } from '../../lib/draft'
+import { canAddPlant, plantAdded } from '../../lib/customers'
+import { SI_ID } from '../../lib/siPlants'
 
 const historyIdx = () => (window.history.state?.idx as number | undefined) ?? 0
 
-/** Who the plant is for: the customer of a partner's request (undefined when their account isn't in this session), else the signed-in user. */
+/** Who the plant is for: the customer of a partner's request (undefined when their account isn't in this session), else the signed-in user
+ *  (the demo's customer and partner can be the same account). */
 const ownerOf = (s: ReturnType<typeof useSession>) => {
   const r = s.siRequests.find((x) => x.id === s.setup?.request)
-  return r ? s.users.find((u) => u.phone === r.phone) : s.user!
+  return r && r.phone !== s.user?.phone ? s.users.find((u) => u.phone === r.phone) : s.user!
 }
 /** Their plants, for the duplicate name and serial checks. */
 export const ownerPlants = (s: ReturnType<typeof useSession>) => ownerOf(s)?.plants ?? []
 
-/** Store a step's answers: in the session, and as the device draft (plan Phase 6) once Plant Details are filled. */
+/** Store a step's answers in the session. */
 export function useKeep() {
   const s = useSession()
   return (next: PlantSetup) => {
     s.update({ setup: next })
-    if (s.user && next.name && next.logger === undefined && next.edit === undefined && next.request === undefined) saveDraft(draftOwner(s.user), next) // logger: Data Logger Settings reusing the Wi-Fi screens, not Add Plant; a customer's plant isn't the partner's own draft
   }
 }
 
@@ -54,7 +54,7 @@ export function useInverterDone() {
   const go = (next: PlantSetup) => { if (!next.inverterBrand && !loggerReady(next)) { keep(next); nav('/add/datalogger') } else done(next, 'Inverter added') }
   const add = (next: PlantSetup) => (!supportsBattery(next.category) && batteriesOf(next).length ? setClash(next) : go(next))
   const dialog = (
-    <Dialog open={!!clash} onClose={() => setClash(null)} center title="This Inverter Doesn’t Support a Battery"
+    <Dialog open={!!clash} onClose={() => setClash(null)} title="This Inverter Doesn’t Support a Battery"
       actions={<><Button block size={40} onClick={() => { const next = clash!; haptic('tap'); setClash(null); go(next) }}>Keep Both</Button>
         <Button block size={40} variant="tertiary" onClick={() => setClash(null)}>Go Back</Button></>}>
       <p>You’ve already added a battery. Keep both if the battery is on a separate backup system.</p>
@@ -69,7 +69,8 @@ export function useCreatePlant() {
   const nav = useNavigate()
   const toast = useToast()
   return (next: PlantSetup) => {
-    const u = ownerOf(s), plants = ownerPlants(s)
+    const u = ownerOf(s), plants = ownerPlants(s), request = s.siRequests.find((r) => r.id === next.request)
+    if (request && !canAddPlant(request)) { haptic('error'); toast({ tone: 'error', message: 'This invitation is no longer open' }); return } // e.g. the customer cancelled it meanwhile
     // Guards a draft that skipped Plant Details (e.g. the dev page list): never save a half plant.
     if (!canCreate(next, plants.map((p) => p.name ?? p.model))) {
       haptic('error'); toast({ tone: 'error', message: 'Some plant details are missing. Go back to Plant Details to add them.' }); return
@@ -77,10 +78,9 @@ export function useCreatePlant() {
     if (!hasLuminous(next)) { // the scanners and forms already ask for it; this catches an old draft
       haptic('error'); toast({ tone: 'error', message: 'Add a Luminous inverter or battery to create this plant' }); nav(nextStep(next)); return
     }
-    const saved = u && { ...u, plants: [...plants, plantFrom(next)] }
+    const saved = u && { ...u, plants: [...plants, request ? { ...plantFrom(next), info: { ...next.info, integratorId: SI_ID } } : plantFrom(next)] }
     s.update({ setup: next, users: s.users.map((x) => (x === u ? saved! : x)), user: u === s.user ? saved! : s.user,
       ...(next.request !== undefined && { siRequests: plantAdded(s.siRequests, next.request, next.address, Date.now()) }) }) // keep `setup`: see the navigation note in Verify.tsx
-    if (next.request === undefined) clearDraft()
     toast({ tone: 'success', message: next.request === undefined ? 'Your plant has been added' : 'Plant added to the customer’s account' })
     nav(next.startIdx - historyIdx())
   }
@@ -88,7 +88,7 @@ export function useCreatePlant() {
 
 /** Header Back for Add Plant screens. On the flow's first screen it leaves Add Plant, so it asks to discard first (Phase 6).
  *  `dirty` false skips the question when nothing has been entered. shortcut: the phone's own back gesture isn't intercepted
- *  (HashRouter has no blocker); the draft then stays and Home offers to continue it. */
+ *  (HashRouter has no blocker); that leaves without asking. */
 export function useLeave(dirty = true) {
   const s = useSession()
   const nav = useNavigate()
@@ -96,8 +96,8 @@ export function useLeave(dirty = true) {
   // Not while adding a device to an existing plant: nothing there is a draft to discard.
   const first = !!s.setup && s.setup.logger === undefined && s.setup.edit === undefined && historyIdx() === s.setup.startIdx + 1
   const back = () => (first && dirty ? setAsk(true) : nav(-1))
-  // `setup` stays in memory (see the navigation note in Verify.tsx); the next Add Plant or resume replaces it.
-  const discard = () => { if (s.setup?.request === undefined) clearDraft(); setAsk(false); haptic('tap'); nav(-1) }
+  // `setup` stays in memory (see the navigation note in Verify.tsx); the next Add Plant replaces it.
+  const discard = () => { setAsk(false); haptic('tap'); nav(-1) }
   const dialog = (
     <Dialog open={ask} onClose={() => setAsk(false)} title="Discard Setup?"
       actions={<><Button block size={40} variant="destructive-primary" onClick={discard}>Discard</Button>

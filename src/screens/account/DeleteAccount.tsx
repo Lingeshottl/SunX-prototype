@@ -28,17 +28,13 @@ export function DeleteAccount() {
 
   return (
     <div className="screen delete">
-      <Header onBack={() => nav(-1)} />
+      <Header title="Delete Your Account?" sub="We're sorry to see you go. Tell us what didn't work for you, so we can make SunX better for everyone." />
       <div className="screen__body onb__form">
-        <div className="onb__intro">
-          <h1 className="t-23-semibold">Delete Your Account?</h1>
-          <p className="t-14-regular text-secondary">We're sorry to see you go. Tell us what didn't work for you, so we can make SunX better for everyone.</p>
-        </div>
-        <Textarea aria-label="Feedback (Optional)" placeholder="Share Your Feedback" maxLength={1000} />
+        <Textarea label="Feedback (Optional)" placeholder="Share Your Feedback" maxLength={1000} />
       </div>
-      <div className="screen__footer delete__actions">
-        <Button block size={40} onClick={() => setConfirm(true)}>Continue</Button>
-        <Button block size={40} variant="tertiary" onClick={() => nav(-1)}>Cancel</Button>
+      <div className="screen__footer">
+        <Button block variant="destructive-primary" onClick={() => setConfirm(true)}>Continue</Button>
+        <Button block variant="tertiary" onClick={() => nav(-1)}>Cancel</Button>
       </div>
       <Dialog open={confirm} onClose={close} title="Delete Your Account?"
         actions={<><Button block size={40} variant="destructive-primary" disabled={typed !== 'DELETE'} onClick={remove}>Delete Account</Button>

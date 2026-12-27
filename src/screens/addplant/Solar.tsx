@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { Header, MenuList } from '../../components/Display'
+import { Widget4Icon } from '@solar-icons/react/linear'
+import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
 import { Button } from '../../components/Button'
-import { Select } from '../../components/Overlay'
+import { Modal, Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import type { SolarInfo } from '../../lib/plant'
 import { capacityWarning, luminousPanel, otherSerials, serialListError, solarErrors, solarsOf, wrongKindError, type SolarField } from '../../lib/onboarding'
+import { countPanels, newGrid, serialsOf, type Grid } from '../../lib/siteLayout'
+import { SiteLayoutEditor } from '../../components/SiteLayoutEditor'
 import { useCreatePlant, useDeviceDone, useLeave } from './finish'
-import { Attachments, SerialList, SetupProgress, demoSerial } from './parts'
+import { Attachments, PanelSerial, SerialList, SetupProgress, demoSerial } from './parts'
 import '../onboarding/onboarding.css'
 import './addplant.css'
 
@@ -51,22 +54,35 @@ function SolarForm() {
   const [pick, setPick] = useState<Record<Picker, string>>({ tech: p?.specs?.tech ?? read?.tech ?? '', orientation: p?.orientation ?? '', installation: p?.installation ?? '',
     earthing: yesNo(p?.earthing), arresters: yesNo(p?.arresters),
     tracking: (Object.keys(TRACKING) as (keyof typeof TRACKING)[]).find((k) => TRACKING[k] === p?.tracking) ?? '' })
-  const [serials, setSerials] = useState<string[]>(() => { const own = p?.serials ?? []; return scanned && !own.includes(scanned) ? [...own, scanned] : own })
+  const [layout, setLayout] = useState<Grid | undefined>(p?.layout)
+  const inLayout = layout ? serialsOf(layout) : [] // scanned from a cell
+  const [serials, setSerials] = useState<string[]>(() => { const own = (p?.serials ?? []).filter((x) => !inLayout.includes(x)); return scanned && !own.includes(scanned) ? [...own, scanned] : own })
   const [bill, setBill] = useState(p?.bill ?? '')
   const [photos, setPhotos] = useState<string[]>(p?.images ?? [])
+  const allSerials = [...new Set([...serials, ...inLayout])]
+  const [drawing, setDrawing] = useState(false)
+  const [counted, setCounted] = useState(false) // Number of Panels came from the layout, so it keeps following it
   const [errors, setErrors] = useState<Partial<Record<SolarField, string>>>({})
   const clear = (k: SolarField) => setErrors((e) => ({ ...e, [k]: undefined }))
   const set = (k: keyof typeof v, val: string) => { setV((x) => ({ ...x, [k]: val })); if (k === 'count' || k === 'capacity' || k === 'wp') clear(k) }
+  const draw = (g: Grid) => {
+    setLayout(g)
+    if (!counted && v.count.trim()) return // typed by hand: left alone, a mismatch is pointed out under the field
+    setCounted(true); set('count', String(countPanels(g) || ''))
+  }
   const num = (x: string) => (x.trim() ? Number(x.replace(/,/g, '')) : undefined)
   const bool = (x: string) => (x ? x === 'Yes' : undefined)
   const text = (x: string) => x.trim() || undefined
 
+  const placed = layout ? countPanels(layout) : 0
   const specs = { brand: text(v.brand), model: text(v.model), wp: text(v.wp), tech: text(pick.tech) }
-  const info: Partial<SolarInfo> = { count: num(v.count), capacityKwp: num(v.capacity), serials,
+  const info: Partial<SolarInfo> = { count: num(v.count), capacityKwp: num(v.capacity), serials: allSerials,
     specs: Object.values(specs).some(Boolean) ? specs : undefined, orientation: text(pick.orientation), installation: text(pick.installation),
     earthing: bool(pick.earthing), arresters: bool(pick.arresters), tracking: pick.tracking ? TRACKING[pick.tracking as keyof typeof TRACKING] : undefined,
-    bill: bill || undefined, images: photos }
+    layout: placed ? layout : undefined, bill: bill || undefined, images: photos }
   const warning = capacityWarning(info.count, num(v.wp), info.capacityKwp)
+
+  const mismatch = placed && info.count && placed !== info.count ? `Your site layout has ${placed} ${placed === 1 ? 'panel' : 'panels'}, not ${info.count}. Check the numbers.` : undefined
 
   const save = () => {
     const errs = solarErrors(info)
@@ -80,9 +96,9 @@ function SolarForm() {
     if (setupStep) create(next); else done(next, 'Solar panels added')
   }
 
-  const check = (serial: string, list: string[]) => {
+  const check = (serial: string, typed: string[]) => {
+    const list = [...new Set([...typed, ...inLayout])]
     const n = num(v.count)
-    const others = otherSerials(setup, 'solar', idx)
     return wrongKindError(serial, 'panel') ?? serialListError(serial, list, others)
       ?? (n && Number.isInteger(n) && list.length >= n ? `You've added a serial number for each of the ${n} panels` : undefined)
   }
@@ -93,8 +109,15 @@ function SolarForm() {
     clear('serials')
   }
   // Filled in from a serial number, so not editable; removing that serial unlocks them.
-  const lum = serials.map(luminousPanel).find(Boolean)
+  const lum = allSerials.map(luminousPanel).find(Boolean)
   const locked = !!lum && v.brand === lum.brand && v.model === lum.model && v.wp === lum.wp && pick.tech === lum.tech
+  const others = otherSerials(setup, 'solar', idx)
+  const editor = (
+    <SiteLayoutEditor grid={layout ?? newGrid()} onChange={draw} target={counted ? undefined : info.count} ask={(a) => (
+      <PanelSerial {...a} check={(x) => wrongKindError(x, 'panel') ?? serialListError(x, inLayout.filter((y) => y !== a.serial), others)}
+        onSave={(x) => { a.onSave(x); if (x) onAdded([x]) }} />
+    )} />
+  )
   const picker = (k: Picker) => (
     <Select disabled={k === 'tech' && locked} label={`${PICKERS[k].label} (Optional)`} placeholder="Choose" options={PICKERS[k].options} value={pick[k] || null}
       onChange={(x: string) => setPick((p) => ({ ...p, [k]: x }))} />
@@ -102,17 +125,21 @@ function SolarForm() {
 
   return (
     <div className="screen">
-      <Header center title="Solar Panel Details" onBack={leave.back} />
+      <Header title="Solar Panel Details" onBack={leave.back} />
       <SetupProgress step="solar" />
       <form ref={form} className="screen__body" id="solar-form" onSubmit={(e) => { e.preventDefault(); save() }} noValidate>
         <div className="onb__content">
-          <div className="onb__form">
-            <Input label="Number of Panels" placeholder="e.g. 10" inputMode="numeric" value={v.count} error={errors.count} onChange={(e) => set('count', e.target.value)} />
+          <div className="form-row">
+            <Input label="Number of Panels" placeholder="e.g. 10" inputMode="numeric" value={v.count} error={errors.count} helper={mismatch} onChange={(e) => { setCounted(false); set('count', e.target.value) }} />
             <Input label="Total Installed Capacity" placeholder="e.g. 5.4" inputMode="decimal" value={v.capacity} error={errors.capacity} helper={warning}
               trailing={<span className="t-14-regular text-secondary">kWp</span>} onChange={(e) => set('capacity', e.target.value)} />
           </div>
+          <MenuList title="Site Layout (Optional)">
+            <MenuItem icon={Widget4Icon} label="Panel Layout" value={placed ? undefined : 'Add'} onClick={() => setDrawing(true)}
+              subtext={placed ? `${placed} ${placed === 1 ? 'panel' : 'panels'} placed${inLayout.length ? ` · ${inLayout.length} scanned` : ''}` : 'Mark where each panel sits on your site'} />
+          </MenuList>
           <MenuList title="Panel Specifications (Optional)">
-            <div className="onb__form solar__specs">
+            <div className="form-row solar__specs">
               <Input label="Brand" disabled={locked} placeholder="e.g. Luminous" value={v.brand} onChange={(e) => set('brand', e.target.value)} />
               <Input label="Model" disabled={locked} placeholder="e.g. Mono PERC 540 Wp" value={v.model} onChange={(e) => set('model', e.target.value)} />
               <Input label="Panel Wattage" disabled={locked} placeholder="e.g. 540" inputMode="numeric" value={v.wp} error={errors.wp}
@@ -120,7 +147,7 @@ function SolarForm() {
               {picker('tech')}
             </div>
           </MenuList>
-          <div className="onb__form">
+          <div className="form-row">
             {picker('orientation')}
             {picker('installation')}
             {picker('earthing')}
@@ -135,6 +162,9 @@ function SolarForm() {
       <div className="screen__footer">
         <Button type="submit" form="solar-form" block>Continue</Button>
       </div>
+      <Modal open={drawing} onClose={() => setDrawing(false)} title="Panel Layout" size="lg" className="modal--layout" footer={<Button onClick={() => setDrawing(false)}>Done</Button>}>
+        {editor}
+      </Modal>
       {leave.dialog}
     </div>
   )

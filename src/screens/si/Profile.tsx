@@ -1,23 +1,23 @@
-import { Navigate, useNavigate } from 'react-router'
-import { Badge, Header, MenuItem, MenuList } from '../../components/Display'
+import { Navigate } from 'react-router'
+import { Badge, MenuItem, MenuList } from '../../components/Display'
 import { useSession } from '../../app/session'
 import { phoneField } from '../../lib/validate'
 import { SI_ID } from '../../lib/siPlants'
-import '../profile/profile.css'
+import { SettingsHeader } from '../settings/Settings'
+import '../onboarding/onboarding.css'
 
 // shortcut: demo partner record; Luminous's partner system sends these once there is an API.
 const PARTNER = { channel: 'System Integrator', certification: 'Luminous Certified Installer', validTill: 'Mar 2027' }
 
 /** SX-073: who the partner is to Luminous. Title, channel and certification are Luminous's to change, so all read-only here. */
 export function SiProfile() {
-  const nav = useNavigate()
   const u = useSession().user
   if (!u) return <Navigate to="/sign-in" replace />
 
   return (
     <div className="screen">
-      <Header center title="Profile" onBack={() => nav(-1)} />
-      <div className="screen__body profile">
+      <SettingsHeader />
+      <div className="screen__body settings">
         <MenuList>
           <MenuItem label="Name" value={`${u.firstName} ${u.lastName}`} />
           <MenuItem label="Partner ID" value={SI_ID} />

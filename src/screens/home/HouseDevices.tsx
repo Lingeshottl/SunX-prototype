@@ -22,7 +22,7 @@ const INVERTER = box({ v0: 0.12, v1: 0.37, bottom: 96, top: 180, out: 0.045 }) /
 const BATTERY = box({ v0: 0.55, v1: 0.78, bottom: 0, top: 180, out: 0.05 })
 
 /** The path through the given points, its corners rounded. */
-const route = (points: Pt[]) => points.map((p, i) => {
+export const route = (points: Pt[]) => points.map((p, i) => {
   if (!i || i === points.length - 1) return `${i ? 'L' : 'M'}${p}`
   const toward = (q: Pt) => { const [x, y] = sub(q, p), k = 12 / Math.hypot(x, y); return `${p[0] + x * k},${p[1] + y * k}` }
   return `L${toward(points[i - 1])} Q${p} ${toward(points[i + 1])}`
@@ -58,10 +58,19 @@ function Case({ of: { w, h, back: [bx, by], front }, children }: { of: ReturnTyp
   )
 }
 
+/** The inverter's front, 100 × 84: a black control strip outlined in yellow, with a light that is green while there is power, over a groove. */
+export const InverterFace = ({ powered }: { powered: boolean }) => <>
+  <rect x="10" y="15" width="80" height="31" rx="5" fill="#12141c" stroke="#f5cf1b" strokeWidth="2.6" />
+  {powered && <circle cx="76" cy="30.5" r="9" fill="#2fe07a" opacity="0.28" />}
+  <circle cx="76" cy="30.5" r="5" fill={powered ? '#5cf09a' : '#5b5f6b'} />
+  <path d="M0.5 62 H99.5" stroke="#262d57" strokeWidth="1.4" />
+  <path d="M0.5 63.3 H99.5" stroke="#8b95c8" strokeOpacity="0.45" />
+</>
+
 const BAR = { x: BATTERY.w / 2 - 6, y: 30, w: 12, h: BATTERY.h - 60 }
 
 /** The inverter and battery side by side on the side wall, wired to each other, the grid and the home. The battery's light bar fills up to its charge (0 to 100; null leaves it dark). */
-export function HouseDevices({ charge }: { charge: number | null }) {
+export function HouseDevices({ charge, powered }: { charge: number | null; powered: boolean }) {
   const id = useId()
   const lit = (BAR.h * (charge ?? 0)) / 100
   return (
@@ -84,8 +93,7 @@ export function HouseDevices({ charge }: { charge: number | null }) {
         </g>
       </Case>
       <Case of={INVERTER}>
-        <path d={`M0.5 62 H${INVERTER.w - 0.5}`} stroke="#262d57" strokeWidth="1.4" />
-        <path d={`M0.5 63.3 H${INVERTER.w - 0.5}`} stroke="#8b95c8" strokeOpacity="0.45" />
+        <InverterFace powered={powered} />
       </Case>
     </>
   )
@@ -93,7 +101,7 @@ export function HouseDevices({ charge }: { charge: number | null }) {
 
 // The grid pole stands behind the house, squared to it, so its faces take the light the way the walls do
 const U = 0.025, V = 1.125, REACH = 0.082, ARMS = [708, 658] // the heights of the two cross arms
-const CEMENT = ['#b3b0a9', '#8a8780', '#6b6963'], PORCELAIN = ['#e6e7ea', '#b4b8c2', '#8f949f'] // front, shaded end, underside
+export const CEMENT = ['#b3b0a9', '#8a8780', '#6b6963'], PORCELAIN = ['#e6e7ea', '#b4b8c2', '#8f949f'] // front, shaded end, underside
 
 /** A square-cut block from u0 to u1, v0 to v1 and h0 to h1: its shaded end, its underside (seen when it is overhead), then its lit front. */
 const Block = ({ u0, u1, v0, v1, h0, h1, colors: [lit, shade, under] = CEMENT }: Record<'u0' | 'u1' | 'v0' | 'v1' | 'h0' | 'h1', number> & { colors?: string[] }) => <>
@@ -125,8 +133,9 @@ export function GridPole() {
 
 const RUN = 138, OVERHEAD = 236 // the heights the wires run along the walls: across to the battery and home, and over the battery to the grid
 const PANEL_X = ground(0, 0.25)[0]
+type Wires = { panels: Pt[]; home: Pt[]; grid: Pt[]; battery?: Pt[] }
 /** Every wire, starting at the inverter (the panels' at the panels), so energy going out runs forward along it. Their ends are tucked in behind the devices. */
-const WIRES: Record<'panels' | 'grid' | 'battery' | 'home', Pt[]> = {
+const WIRES: Required<Wires> = {
   panels: [[690, 489.2], [PANEL_X, 490.7], ground(0, 0.25, 170)], // from under the panels, over the roof's edge and down the side wall
   grid: [ground(0, 0.32, 170), ground(0, 0.32, OVERHEAD), ground(0, 1, OVERHEAD), ground(U, V, OVERHEAD), ground(U, V, ARMS[1])], // along the wall, across to the pole and up it
   battery: [ground(0, 0.43, RUN), ground(0, 0.58, RUN)],
@@ -138,7 +147,6 @@ export const PanelWire = () => <Wire along={[...WIRES.panels.slice(0, 2), ground
 
 const lengthOf = (points: Pt[]) => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(...sub(p, points[i])), 0)
 const GLOW = 36 // length of one glow
-const LAP = lengthOf(WIRES.panels) + lengthOf(WIRES.home) // from the panels to the home; then the next glow sets off
 const SECONDS = 3.2 // per lap
 // The glow's layers from its soft edge to its light centre: width, length, color, opacity
 const LAYERS: [number, number, string, number][] = [[22, GLOW, '#2fe07a', 0.08], [16, GLOW, '#2fe07a', 0.16], [11, GLOW, '#2fe07a', 0.38], [7, GLOW, '#35e27c', 1], [3.4, GLOW * 0.72, '#dcffe9', 1]]
@@ -149,21 +157,22 @@ const HIDDEN = [INVERTER.outline, BATTERY.outline, '743.6,460 660,551 400,551 40
  * Energy moving along the wires, laid over the house as its own drawing so that only this redraws on each frame.
  * It is a relay: as a glow is about to end at the inverter, the next ones leave it. By day the panels feed the home, battery and grid; at night the battery and grid feed the home.
  */
-export function EnergyFlow({ day }: { day: boolean }) {
+export function EnergyFlow({ day, wires = WIRES, hidden = HIDDEN, seconds = SECONDS, viewBox = '105 330 993 636' }: { day: boolean; wires?: Wires; hidden?: string[]; seconds?: number; viewBox?: string }) {
   const id = useId()
-  const handover = (day ? lengthOf(WIRES.panels) : LAP - GLOW) - 20 // how far into the lap a glow touches the inverter; the 20 are the hidden ends of the wire in and the wire out
+  const lap = lengthOf(wires.panels) + lengthOf(wires.home) // from the panels to the home; then the next glow sets off
+  const handover = (day ? lengthOf(wires.panels) : lap - GLOW) - 20 // how far into the lap a glow touches the inverter; the 20 are the hidden ends of the wire in and the wire out
   const flows: { points: Pt[]; start: number; back?: boolean }[] = [
-    ...(day ? [{ points: WIRES.panels, start: 0 }] : []),
-    { points: WIRES.home, start: handover },
-    ...[WIRES.battery, WIRES.grid].map((points) => (day ? { points, start: handover } : { points, start: 0, back: true })),
+    ...(day ? [{ points: wires.panels, start: 0 }] : []),
+    { points: wires.home, start: handover },
+    ...[...(wires.battery ? [wires.battery] : []), wires.grid].map((points) => (day ? { points, start: handover } : { points, start: 0, back: true })),
   ]
   return (
-    <svg key={String(day)} className="house__flow" viewBox="105 330 993 636" aria-hidden> {/* the key restarts all the glows together */}
-      <clipPath id={id}><path clipRule="evenodd" d={`M0 0 H1200 V1000 H0 Z ${HIDDEN.map((p) => `M${p} Z`).join(' ')}`} /></clipPath>
+    <svg key={String(day)} className="house__flow" viewBox={viewBox} aria-hidden> {/* the key restarts all the glows together */}
+      <clipPath id={id}><path clipRule="evenodd" d={`M0 0 H1200 V1000 H0 Z ${hidden.map((p) => `M${p} Z`).join(' ')}`} /></clipPath>
       <g clipPath={`url(#${id})`}>
         {flows.map(({ points, start, back }, i) => LAYERS.map(([width, length, color, opacity]) => (
-          <path key={`${i} ${width}`} d={route(points)} stroke={color} strokeWidth={width} strokeOpacity={opacity} strokeDasharray={`${length} ${LAP - length}`}
-            style={{ '--from': `${(GLOW + length) / 2}px`, '--to': `${(GLOW + length) / 2 - LAP}px`, animationDuration: `${SECONDS}s`, animationDelay: `${(start / LAP - 1) * SECONDS}s`, animationDirection: back && 'reverse' } as CSSProperties} />
+          <path key={`${i} ${width}`} d={route(points)} stroke={color} strokeWidth={width} strokeOpacity={opacity} strokeDasharray={`${length} ${lap - length}`}
+            style={{ '--from': `${(GLOW + length) / 2}px`, '--to': `${(GLOW + length) / 2 - lap}px`, animationDuration: `${seconds}s`, animationDelay: `${(start / lap - 1) * seconds}s`, animationDirection: back && 'reverse' } as CSSProperties} />
         )))}
       </g>
     </svg>

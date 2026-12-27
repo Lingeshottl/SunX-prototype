@@ -1,17 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { MaximizeIcon } from '@solar-icons/react/linear'
-import { NoLiveData, PlantHeader } from '../../components/PlantSheet'
-import { hasHeliosReadings, hasLiveData } from '../../lib/onboarding'
+import { NoLiveData } from '../../components/PlantSwitcher'
+import { hasHeliosReadings, hasLiveData, isoDay } from '../../lib/onboarding'
 import { BatteryReadings } from '../home/Home'
 import { Button } from '../../components/Button'
+import { Header } from '../../components/Display'
 import { SegmentedControl, SplitButton } from '../../components/Controls'
-import { BottomNav } from '../../components/BottomNav'
-import { BottomSheet } from '../../components/Overlay'
-import { WheelDatePicker } from '../../components/WheelDatePicker'
 import { partnerView, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { rangeErrors } from '../../lib/date'
 import { breakdown, energyFor, gridCost, periodRange, savings, startOfDay, step, type Period, type Series } from '../../lib/energy'
 import { rateOf } from '../../lib/tariff'
 import { EnergyBars, ORDER, PowerLines, SERIES, SeriesCards, StackedShare, bucketReadout, clock, readingFlows, totalsReadout, type Readout } from './charts'
@@ -31,8 +28,6 @@ export function Energy() {
   const s = useSession()
   const [period, setPeriod] = useState<Period>('day')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
-  const [picking, setPicking] = useState(false)
-  const [wheel, setWheel] = useState(() => new Date())
   const [on, setOn] = useState<Set<Series>>(() => new Set<Series>(ORDER))
   const [sel, setSel] = useState<{ range: string; i: number } | null>(null) // tapped/scrubbed 5-min point (Day) or bar slot, tied to its range
   const [fs, setFs] = useState<{ x: number; y: number } | null>(null)
@@ -50,9 +45,8 @@ export function Energy() {
 
   if (!hasLiveData(plant)) return (
     <div className="screen energy">
-      <PlantHeader />
+      <Header title="Analytics" />
       <div className="screen__body energy__body">{hasHeliosReadings(plant!) ? <BatteryReadings /> : <NoLiveData own={own} />}</div>
-      <BottomNav />
     </div>
   )
 
@@ -72,25 +66,20 @@ export function Energy() {
     : <EnergyBars buckets={data.buckets} keys={keys} on={shown} active={active} onActive={setActive} height={height} wide={wide} />
 
   const stepTo = (dir: -1 | 1) => { const n = period === 'lifetime' ? null : step(period, anchor, dir); return n && (() => setAnchor(n)) }
-  const pickErr = rangeErrors(wheel, null).start
-  const openPicker = () => { setWheel(anchor); setPicking(true) }
-  const done = () => { if (pickErr) return; setAnchor(startOfDay(wheel)); setPicking(false) }
-
   const controls = <>
     <SegmentedControl label="Period" options={PERIODS} value={period} onChange={setPeriod} />
     <SplitButton label={range.label} onPrev={stepTo(-1)} onNext={stepTo(1)} prevLabel="Previous period" nextLabel="Next period"
-      onLabel={period === 'day' ? openPicker : undefined} />
+      day={period === 'day' ? { value: isoDay(anchor), max: isoDay(new Date()), onPick: (d) => setAnchor(startOfDay(new Date(`${d}T00:00`))) } : undefined} />
   </>
   function openFs() {
     haptic('tap')
-    const scr = expandBtn.current!.closest<HTMLElement>('.screen')!, b = expandBtn.current!.getBoundingClientRect(), sc = scr.getBoundingClientRect()
-    const k = sc.width / scr.offsetWidth || 1 // undo the phone frame's fit-to-window scale
-    setFs({ x: (b.left + b.width / 2 - sc.left) / k, y: (b.top + b.height / 2 - sc.top) / k }) // grow out of the expand button
+    const b = expandBtn.current!.getBoundingClientRect()
+    setFs({ x: b.left + b.width / 2, y: b.top + b.height / 2 }) // grow out of the expand button
   }
 
   return (
-    <div className="screen energy">
-      <PlantHeader />
+    <div className="screen screen--wide energy">
+      <Header title="Analytics" />
       <div className="screen__body energy__body">
         <div className="energy__filters">{controls}</div>
 
@@ -106,6 +95,7 @@ export function Energy() {
           </div>
         </section>
 
+        <div className="energy__split">
         {/* §5 Breakdown */}
         <section className="energy__section" aria-labelledby="energy-split">
           <h2 id="energy-split" className="t-19-semibold">Energy Summary</h2>
@@ -131,6 +121,8 @@ export function Energy() {
           </section>
         )}
 
+        </div>
+
         {/* §6 Savings: the ₹ saved now shows in "By appliance"; only the no-tariff prompt remains here */}
         {saved === null && !partnerView(user) && (
           <section className="home-card energy__savings" aria-labelledby="energy-savings">
@@ -140,13 +132,6 @@ export function Energy() {
           </section>
         )}
       </div>
-      <BottomNav />
-
-      <BottomSheet open={picking} onClose={() => setPicking(false)} className="sheet--picker" title="Choose a Day"
-        footer={<Button block disabled={!!pickErr} onClick={done}>Done</Button>}>
-        <WheelDatePicker value={wheel} onChange={setWheel} />
-        {pickErr && <p className="t-12-regular energy__pick-error" role="alert">{pickErr}</p>}
-      </BottomSheet>
 
       {fs && <ChartFullscreen origin={fs} onClosed={() => { setFs(null); expandBtn.current?.focus() }}
         controls={<div className="chart-fs__controls">{controls}</div>}

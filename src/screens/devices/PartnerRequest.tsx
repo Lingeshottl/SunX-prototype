@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CheckCircleIcon } from '@solar-icons/react/linear'
 import { Button } from '../../components/Button'
-import { BottomSheet, useToast } from '../../components/Overlay'
+import { Modal, useToast } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { phoneField } from '../../lib/validate'
 import { CodeStep } from '../onboarding/CodeStep'
@@ -20,7 +20,7 @@ export function PartnerRequestSheet({ open, onClose, partner, plant }: { open: b
   const close = () => { onClose(); setStep('review') }
 
   return (
-    <BottomSheet open={open} onClose={close} title={step === 'code' ? 'Confirm Approval' : step === 'done' ? 'Permission Given' : 'Permission Request'}
+    <Modal open={open} onClose={close} title={step === 'code' ? 'Confirm Approval' : step === 'done' ? 'Permission Given' : 'Permission Request'}
       footer={step === 'review' ? <>
         <Button block variant="secondary" onClick={() => { toast({ tone: 'info', message: 'Request declined' }); close() }}>Decline</Button>
         <Button block onClick={() => setStep('code')}>Approve</Button>
@@ -33,6 +33,6 @@ export function PartnerRequestSheet({ open, onClose, partner, plant }: { open: b
             : `${partner} can already see ${plant}. They're asking to also make these changes:`}</p>
           <ul>{RIGHTS.map((r) => <li key={r} className="t-14-medium"><CheckCircleIcon aria-hidden />{r}</li>)}</ul>
         </div>}
-    </BottomSheet>
+    </Modal>
   )
 }

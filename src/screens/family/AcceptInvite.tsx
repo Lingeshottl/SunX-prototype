@@ -1,10 +1,10 @@
 import { useNavigate, useSearchParams } from 'react-router'
 import { HomeSmileIcon } from '@solar-icons/react/linear'
-import { Badge, Banner, Header, MenuItem, MenuList } from '../../components/Display'
+import { Badge, Banner, MenuItem, MenuList } from '../../components/Display'
 import { Button } from '../../components/Button'
 import { useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../app/session'
-import '../onboarding/onboarding.css'
+import { AuthLayout } from '../onboarding/AuthLayout'
 
 // shortcut: one demo invitation; the link's code, recipient and status come from the server once there is one.
 const INVITE = { plant: "Mom's Home", owner: 'Lakshmi Mehta', to: 'l***@gmail.com' }
@@ -31,9 +31,7 @@ export function AcceptInvite() {
   }
 
   return (
-    <div className="screen">
-      <Header onBack={() => nav(-1)} />
-      <div className="screen__body onb__form">
+    <AuthLayout title="Invitation">
         <div className="onb__intro">
           <h1 className="t-23-semibold">{problem ? 'Invitation Unavailable' : 'Accept Invitation'}</h1>
           <p className="t-14-regular text-secondary">{INVITE.owner} invited you to see how their plant is doing. You can view everything, but not change anything.</p>
@@ -42,12 +40,9 @@ export function AcceptInvite() {
           <MenuItem icon={HomeSmileIcon} label={INVITE.plant} subtext={`Shared by ${INVITE.owner}`} badge={<Badge showIcon={false}>View Only</Badge>} trailing={null} />
         </MenuList>
         {problem && <Banner tone="warning" title={problem.title}>{problem.body}</Banner>}
-      </div>
-      <div className="screen__footer">
         {problem ? <Button block size={40} variant="secondary" onClick={() => nav(u ? '/home' : '/sign-in', { replace: true })}>{u ? 'Go to Home' : 'Sign In'}</Button>
           : u ? <Button block size={40} onClick={accept}>Accept Invitation</Button>
           : <Button block size={40} onClick={() => nav('/sign-in')}>Sign In to Accept</Button>}
-      </div>
-    </div>
+    </AuthLayout>
   )
 }
