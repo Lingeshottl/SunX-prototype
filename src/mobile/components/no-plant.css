@@ -1,0 +1,43 @@
+/* A tab with no plant. Neutral greys: the slate tokens are tinted blue, so the ones used here are replaced. */
+.no-plant {
+  --bg-page: #f7f7f7; --texts-primary: #1c1c1c; --texts-secondary: #696969; --header-actions-icon: #1c1c1c;
+  --art-blob: #e9e9e9; --art-cloud: #d9d9d9; --art-line: #8f8f8f; --art-leaf: #9c9c9c; --art-dark: #2f2f2f; --art-shade: #1f1f1f; --art-cell: #6e6e6e; --art-frame: #bdbdbd;
+  background: var(--bg-page); color: var(--texts-primary);
+}
+[data-theme="dark"] .no-plant {
+  --bg-page: #000000; --texts-primary: #ffffff; --texts-secondary: #b3b3b3; --header-actions-icon: #ffffff;
+  --art-blob: #1b1b1b; --art-cloud: #333333; --art-line: #8f8f8f; --art-leaf: #6b6b6b; --art-dark: #4a4a4a; --art-shade: #383838; --art-cell: #858585; --art-frame: #b8b8b8;
+}
+.no-plant .header--home { background: transparent; justify-content: flex-end; }
+.no-plant .header__action[data-filled] { background: color-mix(in srgb, var(--texts-primary) 8%, transparent); }
+.no-plant__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center;
+  padding: 0 32px calc(var(--safe-bottom) + var(--padding-y-8) + 68px + 24px); } /* clears the bottom nav */
+.no-plant__body > * { flex-shrink: 0; }
+.no-plant__body p { max-width: 280px; margin: 8px 0 24px; }
+
+.empty-art { width: min(100%, 320px); margin-bottom: 24px; overflow: visible; }
+.empty-art path { stroke-linecap: round; stroke-linejoin: round; }
+.empty-art__blob { fill: var(--art-blob); }
+.empty-art__cloud { fill: var(--art-cloud); }
+.empty-art :is(.empty-art__ground, .empty-art__twig) { fill: none; stroke: var(--art-line); stroke-width: 1.5; }
+.empty-art__leaf { fill: var(--art-leaf); }
+.empty-art :is(.empty-art__post, .empty-art__panel) { fill: var(--art-dark); }
+.empty-art :is(.empty-art__post-shade, .empty-art__edge) { fill: var(--art-shade); }
+.empty-art__sheen { fill: #ffffff; opacity: 0.08; }
+.empty-art__cells { fill: none; stroke: var(--art-cell); stroke-width: 1; }
+.empty-art__frame { fill: none; stroke: var(--art-frame); stroke-width: 2.5; }
+.empty-art__wind { fill: none; stroke: var(--art-line); stroke-width: 2; }
+.empty-art__blown { offset-distance: 88%; } /* at rest, for reduced motion: the swirls stay drawn with a leaf near their end */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Steady wind, so linear. The leaf rides the middle of its gust: both cover the line in the same 14%–86% of the loop. */
+  .empty-art__wind { stroke-dasharray: 40 200; animation: empty-gust var(--t) linear var(--d) infinite; }
+  .empty-art__blown { animation: empty-blown var(--t) linear var(--d) infinite; }
+  .empty-art__stem { animation: empty-sway 3.2s ease-in-out infinite alternate; } /* turns about its root, the group's origin */
+  .empty-art__cloud { animation: empty-drift 9s ease-in-out infinite alternate; }
+  .empty-art__cloud[data-slow] { animation-duration: 13s; animation-direction: alternate-reverse; }
+}
+@keyframes empty-gust { 0% { stroke-dashoffset: 40; opacity: 0; } 12%, 80% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes empty-blown { 0%, 14.3% { offset-distance: 0%; opacity: 0; } 24%, 76% { opacity: 1; } 85.7%, 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes empty-sway { from { transform: rotate(-1deg); } to { transform: rotate(3deg); } }
+@keyframes empty-drift { from { transform: translateX(-5px); } to { transform: translateX(7px); } }

@@ -6,6 +6,7 @@ import type { IconType } from '../../../components/Button'
 import { HeaderAction, Banner } from '../../components/Display'
 import { Button } from '../../../components/Button'
 import { BottomNav } from '../../components/BottomNav'
+import { NoPlant } from '../../components/NoPlant'
 import { NoLiveData, PlantHeader, useAddDevice, usePlants } from '../../components/PlantSheet'
 import { PartnerRequestBanner } from './PartnerRequest'
 import { AddMenu } from '../addplant/AddMenu'
@@ -84,7 +85,9 @@ export function Devices() {
   const s = useSession()
   const d = useDevices()
   const addDevice = useAddDevice()
+  const { list } = usePlants()
   if (!s.user) return <Navigate to="/sign-in" replace />
+  if (!list.length) return <NoPlant>Add your solar plant to see its inverter, panels and battery here.</NoPlant>
 
   const devices = sortDevices(d.list)
   const plantOffline = d.state === 'offline'

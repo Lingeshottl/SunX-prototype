@@ -4,7 +4,8 @@ import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRi
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
 import { Avatar, HeaderAction } from '../../components/Display'
 import { BottomNav } from '../../components/BottomNav'
-import { NoLiveData, PlantSheet, useAddPlant, usePlants } from '../../components/PlantSheet'
+import { NoPlant } from '../../components/NoPlant'
+import { NoLiveData, PlantSheet, usePlants } from '../../components/PlantSheet'
 import { partnerView, useSession } from '../../../app/session'
 import { hasHeliosReadings, hasLiveData } from '../../../lib/onboarding'
 import { backup, clock, na, type Battery } from '../../../lib/devices'
@@ -191,7 +192,6 @@ export function Home() {
   // Weather: the pill on the sky opens the forecast sheet.
   const forecast = useMemo(() => demoForecast(new Date()), [Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
   const [weather, setWeather] = useState(false)
-  const addPlant = useAddPlant()
   const [picking, setPicking] = useState(false)
   const { list, current } = usePlants()
   const [monthIdx, setMonthIdx] = useState(MONTHS.length - 1)
@@ -213,6 +213,7 @@ export function Home() {
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
   const user = s.user
   if (!user) return <Navigate to="/sign-in" replace />
+  if (!list.length) return <NoPlant menu>Add your solar plant to see the power it makes and the money it saves.</NoPlant>
 
   return (
     <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
@@ -220,7 +221,7 @@ export function Home() {
       <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
       <header className="header header--home">
-        <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); if (list.length) setPicking(true); else addPlant() }}>
+        <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); setPicking(true) }}>
           <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={current?.photo ?? inverterImg} /> {/* the plant photo from General Information; the inverter until one is added */}
           <span className="header__title t-19-semibold">{current?.name ?? `${user.firstName}'s Home`}</span><AltArrowDownIcon />
         </button>

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { MaximizeIcon } from '@solar-icons/react/linear'
-import { NoLiveData, PlantHeader } from '../../components/PlantSheet'
+import { NoPlant } from '../../components/NoPlant'
+import { NoLiveData, PlantHeader, usePlants } from '../../components/PlantSheet'
 import { hasHeliosReadings, hasLiveData } from '../../../lib/onboarding'
 import { BatteryReadings } from '../home/Home'
 import { Button } from '../../../components/Button'
@@ -30,6 +31,7 @@ const PERIODS: { value: Period; label: string }[] = [
 export function Energy() {
   const nav = useNavigate()
   const s = useSession()
+  const { list } = usePlants()
   const [period, setPeriod] = useState<Period>('day')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
   const [picking, setPicking] = useState(false)
@@ -48,6 +50,7 @@ export function Energy() {
   const active = sel?.range === range.label ? sel.i : null // a new period/date drops the selection in the same render
   const setActive = useCallback((i: number | null) => setSel(i === null ? null : { range: range.label, i }), [range.label])
   if (!user) return <Navigate to="/sign-in" replace />
+  if (!list.length) return <NoPlant>Add your solar plant to see its energy, savings and power cuts over time.</NoPlant>
 
   if (!hasLiveData(plant)) return (
     <div className="screen energy">
