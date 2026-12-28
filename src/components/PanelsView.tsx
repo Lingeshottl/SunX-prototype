@@ -1,19 +1,28 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
-import { AddIcon, ArrowDownIcon, ArrowUpIcon, MinusIcon } from '@solar-icons/react/linear'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useInView } from 'motion/react'
+import { AddIcon, AltArrowDownIcon, ArrowDownIcon, ArrowUpIcon, BroomIcon, CheckCircleIcon, MinusIcon, WaterdropIcon } from '@solar-icons/react/linear'
 import { Button, IconButton } from './Button'
-import { DAY_END, DAY_START, DUST_LIMIT, hourLabel, isActive, panelsIn, pickedTitle, togglePicked, type Dust, type PanelDay, type PanelSet, type PanelStatus, type Shade, type Spot } from '../lib/panels'
-import { colName } from '../lib/siteLayout'
+import { DAY_END, DAY_START, DUST_LIMIT, hourLabel, panelsIn, type Dust, type PanelDay, type PanelSet } from '../lib/panels'
+import { stringFill } from '../lib/siteLayout'
+import { haptic } from '../lib/haptics'
 import './panels-view.css' // used by both versions
 
-const ORDER: PanelStatus[] = ['Normal Output', 'Low Output', 'Not Working', 'Not Producing']
-const kwh = (v: number) => `${v.toFixed(1)} kWh`
+const kw = (w: number) => `${(w / 1000).toFixed(2)} kW`
+/** The string by its own name, or the one a panel is in when we know that. */
+const stringOf = (set: PanelSet, name: string | null) => set.strings.find((g) => g.name === name || (set.mapped && name !== null && g.panels.includes(name)))
+/** What the cards show: the picked string alone, or the whole roof. */
+export function partOf<T extends { panels: PanelSet; todayKwh: number | null }>(d: T, picked: string | null) {
+  const g = stringOf(d.panels, picked)
+  return g ? { set: { ...d.panels, strings: [g], avgKwh: g.avgKwh, day: g.day, shade: g.shade }, todayKwh: d.todayKwh === null ? null : g.todayKwh } : { set: d.panels, todayKwh: d.todayKwh }
+}
+export const kwh = (v: number) => `${v.toFixed(1)} kWh`
 
-const MAX_ZOOM = 3
+export const MAX_ZOOM = 3
 type Point = { x: number; y: number } // on screen
 const drawnScale = (el: HTMLElement) => el.getBoundingClientRect().width / el.offsetWidth // the phone preview is drawn scaled
 
 /** Zoom for the roof: two fingers, Ctrl and the wheel (or a trackpad pinch), or the buttons. Scrolling moves it; a mouse can also drag it. */
-function useZoom() {
+export function useZoom() {
   const [z, setZ] = useState(1)
   const box = useRef<HTMLDivElement>(null), grid = useRef<HTMLDivElement>(null)
   const now = useRef(1), hold = useRef<(Point & { fx: number; fy: number }) | null>(null) // hold: the spot of the roof that has to stay under the fingers
@@ -61,70 +70,85 @@ function useZoom() {
   return { z, zoom, box, grid, pan }
 }
 
-/** The roof as it's laid out, each panel with its watts and whether it's active. Tapping panels, row numbers or column letters picks them, by panel name; tapping them again, or an empty spot, lets go. Nothing here edits the layout. */
+/** The roof as it's laid out, coloured by string: without a microinverter on every panel, a string is the smallest part the inverter measures. Tapping a panel picks it with its string; an empty spot lets go. View only. */
 // shortcut: every panel is a real button, fine for homes; draw it on a canvas like SiteLayoutEditor if sites with 500+ panels need it.
-export function PanelRoof({ set, picked, onPick }: { set: PanelSet; picked: string[]; onPick: (picked: string[]) => void }) {
-  const all = panelsIn(set.grid, {}), { z, zoom, box, grid, pan } = useZoom()
-  if (!all.length) return <p className="roof t-14-regular text-secondary">Panel details are not available.</p>
-  const pick = (names: string[]) => ({ 'aria-pressed': names.every((x) => picked.includes(x)), onClick: () => onPick(togglePicked(picked, names)) })
-  const line = (p: Spot, name: string, kind: string) => {
-    const names = panelsIn(set.grid, p).map((x) => x.name)
-    return names.length > 0 && (
-      <button key={kind + name} type="button" className="roof__line" aria-label={`${kind} ${name}`} style={{ gridRow: (p.r ?? -1) + 2, gridColumn: (p.c ?? -1) + 2 }} {...pick(names)}>{name}</button>
-    )
-  }
+export function StringRoof({ set, picked, onPick }: { set: PanelSet; picked: string | null; onPick: (picked: string | null) => void }) {
+  const { z, zoom, box, grid, pan } = useZoom(), on = stringOf(set, picked)
+  const unmarked = panelsIn(set.grid, {}).filter((x) => !set.strings.some((g) => g.panels.includes(x.name))).length
+  if (!set.strings.length) return <p className="roof t-14-regular text-secondary">Panel details are not available.</p>
+  const pick = (name: string) => ({ 'aria-pressed': picked === name, onClick: () => onPick(picked === name ? null : name) })
   return (
-    <section className="roof" aria-label="Your Panels" onClick={(e) => { if (!(e.target as Element).closest('button')) onPick([]) }}>
+    <section className="roof" aria-label="Your Panels" onClick={(e) => { if (!(e.target as Element).closest('button')) onPick(null) }}>
       <div ref={box} className="roof__scroll" {...pan}>
         <div ref={grid} className="roof__grid" style={{ '--z': z, '--cols': set.grid[0]!.length } as CSSProperties}>
-          {set.grid[0]!.map((_, c) => line({ c }, colName(c), 'Column'))}
-          {set.grid.map((_, r) => line({ r }, String(r + 1), 'Row'))}
-          {set.grid.flatMap((row, r) => row.map((x, c) => x && (
-            <button key={x.name} type="button" className="roof__panel" style={{ gridRow: r + 2, gridColumn: c + 2 }} data-status={x.status} data-flat={x.flat || undefined}
-              aria-label={`${x.name}, ${isActive(x) ? 'Active' : 'Inactive'}, ${x.status}, ${x.watts} W`} {...pick([x.name])}>
-              <span>{x.watts}<small> W</small></span><i data-active={isActive(x)} />
-            </button>
-          )))}
+          {set.grid.flatMap((row, r) => row.map((x, c) => {
+            if (!x) return null
+            const g = set.mapped ? set.strings.find((q) => q.panels.includes(x.name)) : undefined
+            return (
+              <button key={x.name} type="button" className="roof__panel" style={{ gridRow: r + 1, gridColumn: c + 2, '--fill': stringFill(g?.no) } as CSSProperties} data-flat={x.flat || undefined}
+                data-in={(g && g === on) || undefined} aria-label={g ? `${x.name}, ${g.name}` : x.name} {...pick(x.name)}>{g?.name}</button>
+            )
+          }))}
         </div>
       </div>
-      <ul className="roof__legend t-12-regular text-secondary">
-        {ORDER.map((s) => ({ s, n: all.filter((x) => x.status === s).length })).filter(({ n }) => n).map(({ s, n }) => <li key={s} data-status={s}>{n} {s}</li>)}
+      <ul className="roof__legend t-14-regular">
+        {set.strings.map((g) => <li key={g.name}><button type="button" className="roof__string" data-mapped={set.mapped || undefined} style={{ '--fill': stringFill(g.no) } as CSSProperties} {...pick(g.name)}>
+          {g.name}<span>{kw(g.watts)}</span></button></li>)}
       </ul>
       <div className="roof__zoom">
         <IconButton size={32} icon={MinusIcon} label="Zoom Out" disabled={z <= 1} onClick={() => zoom(z / 1.4)} />
         <IconButton size={32} icon={AddIcon} label="Zoom In" disabled={z >= MAX_ZOOM} onClick={() => zoom(z * 1.4)} />
       </div>
       {!set.arranged && <p className="t-12-regular text-secondary">Your panel layout isn't saved, so the panels are shown in order.</p>}
+      {!set.mapped && set.strings.length > 1 && <p className="t-12-regular text-secondary">We don't know which panels are in which string yet.</p>}
+      {set.mapped && unmarked > 0 && <p className="t-12-regular text-secondary">{unmarked} {unmarked === 1 ? "panel isn't" : "panels aren't"} marked with a string yet.</p>}
     </section>
   )
 }
 
-/** The picked panel, or the picked panels added up. `onAdd` asks for a panel's missing serial number. */
-export function PickedFacts({ set, picked, onAdd }: { set: PanelSet; picked: string[]; onAdd?: (panel: string) => void }) {
-  const panels = panelsIn(set.grid, {}).filter((x) => picked.includes(x.name)), p = panels.length === 1 ? panels[0] : undefined
-  const sum = (f: (x: (typeof panels)[number]) => number) => panels.reduce((t, x) => t + f(x), 0)
+/** What the roof makes now, or the picked string. Tapping the card shows voltage and current, which are mostly for installers. */
+export function NowCard({ set, powerKw, picked }: { set: PanelSet; powerKw: number | null; picked: string | null }) {
+  const [open, setOpen] = useState(false), id = useId()
+  const g = stringOf(set, picked)
+  const row = (label: string, value: string) => <div key={label} className="pv-row"><dt className="text-secondary">{label}</dt><dd>{value}</dd></div>
+  const now = <>
+    <span className="home-card__text">
+      {powerKw === null ? <span className="t-17-semibold">Not available</span> : <span className="stat"><span className="t-32-semibold">{g ? (g.watts / 1000).toFixed(2) : powerKw.toFixed(1)}</span><span className="t-17-regular text-secondary">kW</span></span>}
+      <span className="t-14-regular text-secondary">Being Produced Now{g && ` in ${g.name}`}</span>
+      {g && <span className="roof__status t-14-medium" data-status={g.status}>{g.status}</span>}
+    </span>
+  </>
   return (
     <section className="home-card roof__detail">
-      <div className="pv-row">
-        <span className="t-17-semibold">{pickedTitle(set.grid, picked)}</span>
-        {p ? <span className="roof__status t-14-medium" data-status={p.status}>{p.status}</span> : <span className="t-14-regular text-secondary">{panels.filter(isActive).length} of {panels.length} Active</span>}
-      </div>
-      {p?.status === 'Not Working' && <span className="t-14-regular text-secondary">This panel isn't sending any power. Ask your installer to check it.</span>}
-      <dl className="roof__facts t-14-regular">
-        <div className="pv-row"><dt className="text-secondary">Producing Now</dt><dd>{sum((x) => x.watts)} W</dd></div>
-        <div className="pv-row"><dt className="text-secondary">Produced Today</dt><dd>{kwh(sum((x) => x.todayKwh))}</dd></div>
-        {p && <div className="pv-row"><dt className="text-secondary">Serial Number</dt><dd>{p.serial ?? (onAdd ? <Button size={28} variant="tertiary" leadingIcon={AddIcon} aria-label="Add Serial Number" onClick={() => onAdd(p.name)}>Add</Button> : 'Not available')}</dd></div>}
+      {set.strings.length === 0 ? <div className="pv-now">{now}</div> : <button type="button" className="pv-now" aria-expanded={open} aria-controls={id} onClick={() => { haptic('tap'); setOpen(!open) }}>
+        {now}<AltArrowDownIcon className="select__chevron" data-open={open || undefined} aria-hidden />
+      </button>}
+      {g?.status === 'Not Working' && <span className="t-14-regular text-secondary">This string isn't sending any power. Ask your installer to check it.</span>}
+      <dl id={id} className="roof__facts t-14-regular" hidden={!open}>
+        {g ? [row('Voltage', `${g.volts} V`), row('Current', `${g.amps.toFixed(1)} A`)] : set.strings.map((x) => row(x.name, `${x.volts} V · ${x.amps.toFixed(1)} A`))}
       </dl>
     </section>
   )
 }
 
-/** Where today's gap comes from: dust and shade. */
-export function PanelLosses({ set }: { set: PanelSet }) {
+/** What a day gives on average, next to NowCard. */
+export function AverageCard({ avgKwh }: { avgKwh: number | null }) {
   return (
-    <div className="pv-stack">
-      <DustCard dust={set.dust} lostKwh={(set.day.expectedKwh * set.dust.pct) / 100} />
-      <ShadeCard shade={set.shade} lostKwh={(set.day.expectedKwh * (set.shade?.pct ?? 0)) / 100} />
+    <section className="home-card">
+      <div className="home-card__text">
+        {avgKwh === null ? <span className="t-17-semibold">Not available</span> : <span className="stat"><span className="t-32-semibold">{avgKwh.toFixed(1)}</span><span className="t-17-regular text-secondary">kWh</span></span>}
+        <span className="t-14-regular text-secondary">Daily Average<br />Last 30 days</span>
+      </div>
+    </section>
+  )
+}
+
+/** Where today's gap comes from: dust and shade. */
+export function PanelLosses({ set, byPanel, onService }: { set: PanelSet; byPanel?: boolean; onService?: () => void }) {
+  return (
+    <div className="pv-losses">
+      <DustCard dust={set.dust} lostKwh={(set.day.expectedKwh * set.dust.pct) / 100} onService={onService} />
+      <ShadeCard set={set} affects={byPanel ? set.shade?.panels ?? [] : []} lostKwh={(set.day.expectedKwh * (set.shade?.pct ?? 0)) / 100} />
     </div>
   )
 }
@@ -137,10 +161,10 @@ const Pct = ({ value, label }: { value: string; label: string }) => (
   </div>
 )
 
-/** The point under the finger or mouse, by its place across the chart. */
-function useScrub(n: number) {
+/** The point under the finger or mouse, by its place across the chart; `cells`: across boxes side by side, not points on a line. */
+export function useScrub(n: number, cells?: boolean) {
   const [at, setAt] = useState<number | null>(null)
-  const move = (e: PointerEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - b.left) / b.width) * (n - 1))))) }
+  const move = (e: PointerEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(n - 1, ((x) => (cells ? Math.floor(x * n) : Math.round(x * (n - 1))))((e.clientX - b.left) / b.width)))) }
   return { at, on: { onPointerDown: move, onPointerMove: move, onPointerLeave: () => setAt(null), onPointerCancel: () => setAt(null) } }
 }
 
@@ -180,49 +204,99 @@ export function TodayCard({ day, todayKwh }: { day: PanelDay; todayKwh: number |
   )
 }
 
-const Title = ({ children }: { children: string }) => <div className="pv-row"><h2 className="t-17-semibold">{children}</h2><span className="t-12-regular text-secondary">Estimated</span></div>
-
-function DustCard({ dust, lostKwh }: { dust: Dust; lostKwh: number }) {
-  const n = dust.trend.length, max = Math.max(...dust.trend, DUST_LIMIT) * 1.1, { at, on } = useScrub(n)
-  const x = (i: number) => (i / (n - 1)) * 100, y = (v: number) => H - (v / max) * H, clean = dust.pct >= DUST_LIMIT
-  const day = (i: number) => (i === n - 1 ? 'Today' : `${n - 1 - i} ${n - 1 - i === 1 ? 'day' : 'days'} ago`)
+const RAYS = [0, 30, -30, 60, -60, 90, -90, 120, -120] // degrees from the top, in the order they light
+/** Something to do about it, with a bulb that lights up once it's scrolled into view. */
+function Tip({ action, children }: { action?: ReactNode; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), lit = useInView(box, { once: true, amount: 0.9, margin: '0px 0px -80px' })
   return (
-    <section className="home-card pv">
-      <Title>Dust</Title>
+    <div ref={box} className="pv-note t-14-regular">
+      <svg className="pv-bulb" viewBox="3 3 42 42" data-lit={lit || undefined} aria-hidden>
+        {RAYS.map((a, i) => <line key={a} x1="24" y1="8" x2="24" y2="4" pathLength={1} transform={`rotate(${a} 24 21)`} style={{ '--i': Math.ceil(i / 2) } as CSSProperties} />)}
+        <path className="pv-bulb__glass" d="M24 11a10 10 0 0 0-10 10c0 3.6 2 5.6 3.6 7.4 1.3 1.5 1.9 2.9 2 4.6h8.8c.1-1.7.7-3.1 2-4.6 1.6-1.8 3.6-3.8 3.6-7.4a10 10 0 0 0-10-10Z" />
+        <path className="pv-bulb__shine" d="M18.2 21a6 6 0 0 1 4.2-5.6" />
+        <path className="pv-bulb__base" d="M20.5 37.5h7M22 42h4" />
+      </svg>
+      <div className="pv-note__text"><p>{children}</p>{action}</div>
+    </div>
+  )
+}
+/** Nothing to do. */
+const AllGood = ({ children }: { children: ReactNode }) => <div className="pv-note t-14-regular"><CheckCircleIcon aria-hidden /><p>{children}</p></div>
+
+/** A card with its title above it. */
+const Loss = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="pv-loss">
+    <div className="pv-row"><h2 className="t-17-semibold">{title}</h2><span className="t-12-regular text-secondary">Estimated</span></div>
+    <div className="home-card pv">{children}</div>
+  </section>
+)
+
+/** Dust as a bar a day, so it's seen piling up, washed off, and turning orange once it's time to clean. */
+function DustCard({ dust, lostKwh, onService }: { dust: Dust; lostKwh: number; onService?: () => void }) {
+  const n = dust.trend.length, max = Math.max(...dust.trend, DUST_LIMIT) * 1.1, { at, on } = useScrub(n, true)
+  const high = (v: number) => `${(v / max) * 100}%`, over = (v: number) => v >= DUST_LIMIT
+  const day = (i: number) => (i === n - 1 ? 'Today' : `${n - 1 - i} ${n - 1 - i === 1 ? 'day' : 'days'} ago`)
+  const date = (daysAgo: number) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }
+  return (
+    <Loss title="Dust">
       <Pct value={`${dust.pct}%`} label={`Lost to dust today, about ${kwh(lostKwh)}`} />
+      {over(dust.pct) ? <Tip action={onService && <Button size={32} variant="tertiary" onClick={onService}>Raise Service Ticket</Button>}>Your panels are dusty. Cleaning them should bring this loss down.</Tip> : <AllGood>No cleaning needed yet.</AllGood>}
       <div className="pv-chart">
-        <div className="pv-plot" {...on}>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img"
-            aria-label={`Output lost to dust over the last ${n} days, now ${dust.pct}%. ${dust.events.map((e) => `${e.label} ${e.daysAgo} days ago`).join(', ')}.`}>
-            <line className="pv-line pv-line--limit" x1={0} x2={W} y1={y(DUST_LIMIT)} y2={y(DUST_LIMIT)} />
-            <polyline className="pv-line" points={dust.trend.map((v, i) => `${(x(i) / 100) * W},${y(v)}`).join(' ')} />
-          </svg>
-          {dust.events.map((e) => <span key={e.daysAgo} className="pv-event t-12-medium" style={{ left: `${x(n - 1 - e.daysAgo)}%` }}>{e.label}</span>)}
-          {at !== null && <span className="pv-cursor" style={{ left: `${x(at)}%` }} />}
+        <div className="pv-map">
+          <span className="pv-days__limit t-12-regular text-secondary" style={{ '--limit': high(DUST_LIMIT) } as CSSProperties} aria-hidden><span>{DUST_LIMIT}%</span></span>
+          <div className="pv-plot pv-days" style={{ '--limit': high(DUST_LIMIT) } as CSSProperties} role="img" {...on}
+            aria-label={`Energy lost to dust each day for ${n} days, now ${dust.pct}%. Above ${DUST_LIMIT}% it's time to clean. ${dust.events.map((e) => `${e.label} on ${date(e.daysAgo)}`).join(', ')}.`}>
+            {dust.trend.map((v, i) => <i key={i} data-level={over(v) ? 3 : 1} data-at={i === at || undefined} style={{ height: high(v) }} />)}
+            {/* shortcut: names within about a week of each other, or of today, would overlap or run off the card; stagger them once the events are real */}
+            {dust.events.map((e) => (
+              <span key={e.daysAgo} className="pv-event t-12-regular text-secondary" style={{ left: `calc((100% + 2px) * ${(n - 0.5 - e.daysAgo) / n})`, bottom: high(dust.trend[n - 1 - e.daysAgo]!) }}>
+                <span className="t-12-medium">{e.label === 'Rain' ? <WaterdropIcon /> : <BroomIcon />}{e.label}</span>{date(e.daysAgo)}
+              </span>
+            ))}
+          </div>
+          <span className="pv-map__axis pv-row t-12-regular text-secondary"><span>{n} days ago</span><span>Today</span></span>
         </div>
-        <span className="pv-row t-12-regular text-secondary">{at === null ? <><span>{n} days ago</span><span>Today</span></> : <span>{day(at)}: {dust.trend[at]!.toFixed(1)}% lost</span>}</span>
+        <span className="pv-map__key t-12-regular text-secondary">{at === null ? <><span><i data-level={1} />Fine</span><span><i data-level={3} />Time to clean</span></>
+          : <span>{day(at)}: {dust.trend[at]!.toFixed(1)}% lost{over(dust.trend[at]!) ? ', time to clean' : ''}</span>}</span>
       </div>
-      <p className="t-14-regular">{clean ? `Cleaning should help. Dust loss is above ${DUST_LIMIT}%, the dashed line.` : 'No cleaning needed yet.'}</p>
-    </section>
+    </Loss>
   )
 }
 
-function ShadeCard({ shade, lostKwh }: { shade: Shade; lostKwh: number }) {
-  if (!shade) return <section className="home-card pv"><Title>Shade</Title><p className="t-14-regular">No regular shade found.</p></section>
-  const { from, to } = shade, hours = Array.from({ length: DAY_END - DAY_START }, (_, i) => DAY_START + i)
+/** Shade loss, in steps that get darker. */
+const level = (pct: number) => (pct <= 0 ? 0 : pct < 10 ? 1 : pct <= 20 ? 2 : 3)
+const LEVELS = ['No shade', 'Under 10%', '10 to 20%', 'Over 20%']
+
+/** Shade by string and hour: as close as an inverter's readings get to which panels are shaded. */
+function ShadeMap({ rows }: { rows: { name: string; hours: number[] }[] }) {
+  const n = DAY_END - DAY_START, { at, on } = useScrub(n, true)
+  const lost = (hours: number[]) => hours.flatMap((v, i) => (v ? `${hourLabel(DAY_START + i)} ${v}%` : [])).join(', ') || 'no shade'
+  const hit = at === null ? [] : rows.filter((r) => r.hours[at]! > 0)
   return (
-    <section className="home-card pv">
-      <Title>Shade</Title>
-      <Pct value={`${shade.pct}%`} label={`Lost to shade today, about ${kwh(lostKwh)}`} />
-      <div className="pv-chart">
-        <div className="pv-hours" role="img" aria-label={`Shaded from ${hourLabel(from)} to ${hourLabel(to)}`}>{hours.map((h) => <i key={h} data-shaded={(h >= from && h < to) || undefined} title={`${hourLabel(h)} to ${hourLabel(h + 1)}: ${h >= from && h < to ? 'shaded' : 'no shade'}`} />)}</div>
-        <span className="pv-row t-12-regular text-secondary"><span>{hourLabel(DAY_START)}</span><span>{hourLabel(DAY_END)}</span></span>
+    <div className="pv-chart">
+      <div className="pv-map">
+        <div className="pv-map__names t-12-regular text-secondary" aria-hidden>{rows.map((r) => <span key={r.name}>{r.name}</span>)}</div>
+        <div className="pv-plot" role="img" aria-label={`Output lost to shade by hour. ${rows.map((r) => `${r.name}: ${lost(r.hours)}`).join('. ')}.`} {...on}>
+          {rows.map((r) => <div key={r.name} className="pv-hours">{r.hours.map((v, i) => <i key={i} data-level={level(v)} data-at={i === at || undefined} />)}</div>)}
+        </div>
+        <span className="pv-map__axis pv-row t-12-regular text-secondary"><span>{hourLabel(DAY_START)}</span><span>{hourLabel(12)}</span><span>{hourLabel(DAY_END)}</span></span>
       </div>
-      <dl className="roof__facts t-14-regular">
-        <div className="pv-row"><dt className="text-secondary">When</dt><dd>{hourLabel(from)} to {hourLabel(to)}, most days</dd></div>
-        <div className="pv-row"><dt className="text-secondary">Affects</dt><dd>{shade.panels.join(', ')}</dd></div>
-      </dl>
-      <p className="t-14-regular">Something may be blocking the sun at this time. Look for a tank, tree or antenna nearby.</p>
-    </section>
+      <span className="pv-map__key t-12-regular text-secondary">{at === null ? LEVELS.map((x, i) => <span key={x}><i data-level={i} />{x}</span>)
+        : <span>{hourLabel(DAY_START + at)} to {hourLabel(DAY_START + at + 1)}: {hit.length ? hit.map((r) => `${r.name} loses ${r.hours[at]}%`).join(', ') : 'no shade'}</span>}</span>
+    </div>
+  )
+}
+
+function ShadeCard({ set: { shade, strings }, affects, lostKwh }: { set: PanelSet; affects: string[]; lostKwh: number }) {
+  if (!shade) return <Loss title="Shade"><AllGood>No regular shade found.</AllGood></Loss>
+  // Panels not marked with a string can be the shaded ones; then only the whole roof is known.
+  const rows = strings.some((g) => g.shade) ? strings.map((g) => ({ name: g.name, hours: g.shade?.hours ?? shade.hours.map(() => 0) })) : [{ name: 'All Panels', hours: shade.hours }]
+  return (
+    <Loss title="Shade">
+      <Pct value={`${shade.pct}%`} label={`Lost to shade today, about ${kwh(lostKwh)}`} />
+      <ShadeMap rows={rows} />
+      {affects.length > 0 && <dl className="roof__facts t-14-regular"><div className="pv-row"><dt className="text-secondary">Affects</dt><dd>{affects.join(', ')}</dd></div></dl>}
+      <Tip>Something may be blocking the sun at these hours. Look for a tank, tree or antenna nearby.</Tip>
+    </Loss>
   )
 }

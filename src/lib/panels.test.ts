@@ -64,6 +64,49 @@ test('a row, a column or one panel can be picked', () => {
   expect(grid.some((row) => row.some((p) => p?.flat) && row.some((p) => p && !p.flat))).toBe(true) // the demo mixes both ways round in a row
 })
 
+test('strings hold every panel once, add up to the plant, and the shaded one is low', () => {
+  const set = demoPanelSet(base), [a, b] = set.strings
+  expect(set.strings).toHaveLength(2)
+  expect(set.strings.flatMap((x) => x.panels)).toEqual(flat(set).map((x) => x.name))
+  expect(a!.watts + b!.watts).toBe(sum(flat(set).map((x) => x.watts)))
+  expect([a!.status, b!.status]).toEqual(['Normal Output', 'Low Output'])
+  expect(Math.abs(a!.avgKwh + b!.avgKwh - set.avgKwh)).toBeLessThan(0.5)
+  expect(a!.volts * a!.amps).toBeCloseTo(a!.watts)
+  expect(set.mapped).toBe(true)
+
+  expect(demoPanelSet({ ...base, count: 5 })).toMatchObject({ mapped: false, strings: [{ name: 'PV1' }] })
+  expect(demoPanelSet({ ...base, count: 30 }).strings.map((x) => x.panels.length)).toEqual([10, 10, 10])
+  expect(demoPanelSet({ ...base, count: 0 }).strings).toEqual([])
+  expect(demoPanelSet({ ...base, powerKw: 0, night: true }).strings.every((x) => x.status === 'Not Producing' && x.volts === 0 && x.amps === 0)).toBe(true)
+})
+
+test("each string has its own day and shade, and they add up to the plant's", () => {
+  const set = demoPanelSet(base), [a, b] = set.strings
+  expect([a!.day.belowPct, b!.day.belowPct]).toEqual([7, 17]) // only the second has the shaded panels
+  expect([a!.shade, b!.shade?.pct]).toEqual([null, 10])
+  const hours = b!.shade!.hours // only the shaded hours lose anything, and together they make the day's loss
+  expect(hours.flatMap((v, i) => (v ? 6 + i : []))).toEqual([10, 11, 12])
+  const lost = hours.map((v, i) => (v / 100) * b!.day.expected[i * 2 + 1]!)
+  expect(lost[4]! + lost[5]! + lost[6]! / 2).toBeCloseTo((b!.day.expectedKwh * 10) / 100, 1) // read at 12:30 PM
+  expect(demoPanelSet({ ...base, powerKw: 0, todayKwh: 0 }).shade!.hours.every((v) => v === 0)).toBe(true)
+  expect(a!.day.expectedKwh + b!.day.expectedKwh).toBeCloseTo(set.day.expectedKwh)
+  for (const x of set.strings) expect(Math.abs(x.todayKwh - x.day.expectedKwh * (1 - x.day.belowPct / 100))).toBeLessThan(0.3) // the badge fits the energy
+  expect(a!.day.made.at(-1)! + b!.day.made.at(-1)!).toBeCloseTo(set.day.made.at(-1)!)
+
+  const dead = demoPanelSet({ ...base, count: 2, layout: [[{ string: 1, serial: 'LMP1234567890120' }, { string: 2 }]] }).strings[0]!
+  expect(dead).toMatchObject({ status: 'Not Working', todayKwh: 0, day: { belowPct: 100 } })
+  expect(dead.day.expectedKwh).toBeGreaterThan(0)
+  expect(Math.max(...dead.day.made)).toBe(0)
+})
+
+test('strings marked on the layout are used as they are, and unmarked panels are in none', () => {
+  const layout: Grid = [[{ string: 3 }, { string: 1 }, { string: 1 }], [{ string: 3 }, {}, null]]
+  const set = demoPanelSet({ ...base, layout, count: 5 })
+  expect(set.mapped).toBe(true)
+  expect(set.strings.map((x) => [x.no, x.name, x.panels])).toEqual([[1, 'PV1', ['Panel 2', 'Panel 3']], [3, 'PV3', ['Panel 1', 'Panel 4']]])
+  expect(demoPanelSet({ ...base, layout: [[{}, {}]], count: 2 }).mapped).toBe(false)
+})
+
 test('several panels can be picked, one at a time or a line at once', () => {
   const { grid } = demoPanelSet(base), row1 = ['Panel 1', 'Panel 2', 'Panel 3', 'Panel 4']
   expect(togglePicked(['Panel 1'], ['Panel 7'])).toEqual(['Panel 1', 'Panel 7'])

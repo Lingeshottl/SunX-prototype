@@ -1,13 +1,15 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { BoltIcon, HistoryIcon, InfoCircleIcon, PlugCircleIcon, SettingsIcon, SunIcon } from '@solar-icons/react/linear'
-import { Button, type IconType } from '../../components/Button'
+import { BoltIcon, HistoryIcon, InfoCircleIcon, PlugCircleIcon, SunIcon } from '@solar-icons/react/linear'
+import { type IconType } from '../../components/Button'
 import { Header, Banner, MenuItem } from '../../components/Display'
 import { useSession } from '../../app/session'
 import { SUPPORT, na, type Logger, type Panels } from '../../lib/devices'
 import { solarsOf } from '../../lib/onboarding'
+import { cleaningDraft } from '../../lib/service'
 import { SiteLayoutView } from '../../components/SiteLayoutView'
-import { PanelLosses, PanelRoof, PickedFacts, TodayCard } from '../../components/PanelsView'
+import { AverageCard, NowCard, PanelLosses, partOf, StringRoof, TodayCard } from '../../components/PanelsView'
+import { PanelRoof, PickedFacts } from '../../components/PanelsViewByPanel'
 import { Heartbeat } from '../../components/Heartbeat'
 import { DeviceHero } from './DeviceHero'
 import { IMAGE, NearbyNote, Section, Skeleton, StateBanners, useDevices } from './Devices'
@@ -15,7 +17,6 @@ import { NoLiveData } from '../../components/PlantSwitcher'
 import { usePanelSerial } from './usePanelSerial'
 import { PanelSerial } from '../addplant/parts'
 import { BatteryBody } from './BatteryBody'
-import { settings } from './DeviceInfo'
 import '../onboarding/onboarding.css'
 import { Stat } from '../home/Home'
 import '../home/home.css'
@@ -23,7 +24,7 @@ import './devices.css'
 
 const call = () => { location.href = `tel:${SUPPORT.phone.replace(/\s/g, '')}` }
 
-/** Device page (spec §2–§5): status header → right now → today → device-specific → history. Details and settings open on their own page from the info button. View only. */
+/** Device page (spec §2–§5): status header → right now → today → device-specific → history. Details open on their own page. View only. */
 export function DeviceDetail() {
   const nav = useNavigate()
   const loc = useLocation()
@@ -40,12 +41,13 @@ export function DeviceDetail() {
 
   const back = () => (loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
 
-  const info = (tab: 'info' | 'settings') => nav(`/devices/${d.id}/info${loc.search}`, { state: { fromDetail: true, tab } })
+  const info = () => nav(`/devices/${d.id}/info${loc.search}`, { state: { fromDetail: true } })
+
+  const PanelsView = new URLSearchParams(loc.search).get('by') === 'panel' ? PanelsBodyByPanel : PanelsBody
 
   return (
     <div className="screen screen--wide">
-      {/* Settings stay a header button (only devices that have them); the device's details are under its picture. */}
-      <Header title={d.name} onBack={back} end={data.live && settings(d) && <Button size={40} variant="tertiary" leadingIcon={SettingsIcon} onClick={() => info('settings')}>Settings</Button>} />
+      <Header title={d.name} onBack={back} />
       <div className="screen__body dev__body">
         {d.status === 'Fault' && (
           <Banner tone="error" title={`Your ${d.name.toLowerCase()} has a problem`} action={{ label: `Call support · ${SUPPORT.phone}`, onClick: call }}>{d.reason}</Banner>
@@ -53,13 +55,13 @@ export function DeviceDetail() {
         <StateBanners updated={data.updated} phoneOffline={data.live && data.phoneOffline} plantOffline={data.state === 'offline'} />
 
         {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : d.kind === 'panels' && live ? (
-          <PanelsBody d={d} data={data}><MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} /></PanelsBody>
+          <PanelsView d={d} data={data} onService={data.own >= 0 ? () => nav('/report-issue', { state: { draft: cleaningDraft(d.panels.dust.pct) } }) : undefined}><MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info()} /></PanelsView>
         ) : <div className="dev-split">
           <div className="dev-split__side">
             {d.kind !== 'panels' && <div className="home-card"><DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} /></div>}
             <div className="menu-list">
               {data.live && d.kind === 'battery' && <MenuItem icon={HistoryIcon} label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />}
-              <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} />
+              <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info()} />
             </div>
           </div>
           <div className="dev-split__main">
@@ -137,9 +139,28 @@ function StatCard({ icon: Icon, value, unit, label }: { icon: IconType; value: n
   )
 }
 
-/** The roof, panel by panel, with the figures, dust and shade beside it (below it on a narrow window). */
-function PanelsBody({ d, data, children }: { d: Panels; data: ReturnType<typeof useDevices>; children: ReactNode }) {
-  const [picked, setPicked] = useState<string[]>([]), losses = <PanelLosses set={d.panels} />
+/** The roof, string by string, with the figures, dust and shade beside it (below it on a narrow window). */
+function PanelsBody({ d, onService, children }: { d: Panels; onService?: () => void; children: ReactNode }) {
+  const [picked, setPicked] = useState<string | null>(null), { set, todayKwh } = partOf(d, picked), losses = <PanelLosses set={set} onService={onService} />
+  return (
+    <div className="dev-split dev-split--roof">
+      <StringRoof set={d.panels} picked={picked} onPick={setPicked} />
+      <div className="dev-stack" aria-live="polite">
+        <div className="pv-pair">
+          <NowCard set={d.panels} powerKw={d.powerKw} picked={picked} />
+          <AverageCard avgKwh={d.todayKwh === null ? null : set.avgKwh} />
+        </div>
+        <TodayCard day={set.day} todayKwh={todayKwh} />
+        {d.failed ? <Section failed>{losses}</Section> : losses}
+        <div className="menu-list">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+/** The per-panel copy of PanelsBody (?by=panel), left as it was while the page moves on with strings: the roof with the figures, dust and shade beside it (below it on a narrow window). */
+function PanelsBodyByPanel({ d, data, children }: { d: Panels; data: ReturnType<typeof useDevices>; children: ReactNode }) {
+  const [picked, setPicked] = useState<string[]>([]), losses = <PanelLosses set={d.panels} byPanel />
   const { onAdd, ask } = usePanelSerial(d, data)
   return (
     <div className="dev-split dev-split--roof">

@@ -1,15 +1,16 @@
-import notes from '../../../assets/money-notes.svg' // six banknotes, already placed for this 380×224 scene, with 40 more above it
+import notes from '../../../assets/money-notes.svg' // five banknotes, already placed for this 380×224 scene, with 40 more above it
 
-/** Notes and coins fall loosely around the slot, larger towards the top, where they spill over the card's edge. The left is clear for the amount.
+/** Notes and coins fall loosely towards the slot, larger at the top, where they spill over the card's edge, each with clear space around it; three coins lie on the ground. The left is clear for the amount.
  *  turn: 1 faces us, towards 0 is edge-on. */
 const COINS = [
-  { x: 236, y: -20, r: 20, s: 0.55, turn: 0.6 },
-  { x: 168, y: -3, r: -14, s: 0.85, turn: 0.95 },
-  { x: 212, y: 72, r: -22, s: 0.75, turn: 0.6 },
-  { x: 288, y: 68, r: 10, s: 0.75, turn: 0.95 },
-  { x: 361, y: 84, r: 16, s: 0.8, turn: 0.6 },
-  { x: 204, y: 116, r: 14, s: 0.5, turn: 0.95 },
-  { x: 368, y: 122, r: -18, s: 0.5, turn: 0.95 },
+  { x: 284, y: -18, r: -14, s: 0.8, turn: 0.95 },
+  { x: 212, y: 60, r: 18, s: 0.65, turn: 0.6 },
+  { x: 364, y: 42, r: 12, s: 0.7, turn: 0.9 },
+  { x: 304, y: 96, r: -20, s: 0.6, turn: 0.6 },
+  // On the ground: on their sides, so edge-on lies flat
+  { x: 214, y: 207, r: 80, s: 0.72, turn: 0.42 },
+  { x: 229, y: 215, r: 97, s: 0.84, turn: 0.42 },
+  { x: 359, y: 212, r: 86, s: 0.8, turn: 0.42 },
 ]
 
 const Coin = ({ turn = 1 }: { turn?: number }) => <>

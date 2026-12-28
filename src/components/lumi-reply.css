@@ -1,0 +1,34 @@
+/* LumiAI replies, shared by the web and mobile chats: the thinking line, the streamed text, and the actions under an answer. */
+.lumi-thinking { align-self: flex-start; display: flex; align-items: center; gap: var(--gap-6); padding: 6px 0; }
+.lumi-thinking .lumi__star { --lumi-s: 0.08px; flex-shrink: 0; animation: lumi-think 1.4s ease-in-out infinite; }
+.lumi-thinking .lumi__swirl { animation-duration: 1.6s; }
+.lumi-thinking__text { --_dim: color-mix(in srgb, var(--texts-secondary) 65%, transparent); color: transparent; background: linear-gradient(90deg, var(--_dim) 35%, var(--texts-primary) 50%, var(--_dim) 65%) 0 0 / 200% 100%;
+  background-clip: text; -webkit-background-clip: text; animation: lumi-shimmer 1.4s linear infinite; }
+@keyframes lumi-think { 50% { transform: scale(1.12); } }
+@keyframes lumi-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+.lumi-text { margin: 0; }
+.lumi-text span { animation: lumi-show 500ms ease-out both; } /* longer than the gap between words, so many are fading at once and it reads as one wave */
+.lumi-text__rest { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-12); animation: lumi-show 400ms ease-out both; }
+.lumi-text__rest:empty { display: none; }
+
+.lumi-actions { align-self: stretch; display: flex; flex-direction: column; gap: var(--gap-8); }
+.lumi-actions__row { display: flex; gap: var(--gap-4); margin-left: -8px; } /* lines the first icon up with the text */
+.lumi-actions__row button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-full); color: var(--texts-secondary); transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out); }
+.lumi-actions__row button:active { transform: scale(0.94); }
+.lumi-actions__row button[aria-pressed='true'] { color: var(--texts-brand); }
+.lumi-actions__row svg { width: 18px; height: 18px; }
+.lumi-actions__asks { list-style: none; margin: 0; padding: 0; }
+.lumi-actions__asks li + li { border-top: 1px solid var(--border-default); }
+.lumi-actions__asks button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: var(--gap-8); padding: 0; text-align: left; color: var(--texts-primary); }
+.lumi-actions__asks svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--texts-secondary); }
+@media (hover: hover) and (pointer: fine) {
+  .lumi-actions__row button:hover { background: var(--bg-muted); }
+  .lumi-actions__asks button:hover { color: var(--texts-brand); }
+}
+@keyframes lumi-show { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumi-thinking .lumi__star, .lumi-thinking__text, .lumi-text span { animation: none; }
+  .lumi-thinking__text { color: var(--texts-secondary); background: none; }
+}

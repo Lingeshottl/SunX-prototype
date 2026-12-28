@@ -1,14 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { animate, AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion, useSpring, useTransform, type PanInfo } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
-import { PanelLosses, PanelRoof, PickedFacts, TodayCard } from '../../../components/PanelsView'
+import { AverageCard, NowCard, PanelLosses, partOf, StringRoof, TodayCard } from '../../../components/PanelsView'
 import { DRAWER } from '../../components/Overlay'
-import { Stat } from '../home/Home'
 import { haptic } from '../../../lib/haptics'
 import type { Panels } from '../../../lib/devices'
-import { usePanelSerial } from '../../../screens/devices/usePanelSerial'
-import { PanelSerial } from '../addplant/parts'
-import { Section, type useDevices } from './Devices'
+import { Section } from './Devices'
 
 const TEASER = 98 // px of the next card left showing while the sheet is down: today's energy, and that there is more under it
 const BEND = 20 // degrees each half of the handle turns to make a chevron
@@ -27,11 +24,10 @@ export function useSheetUp() {
   return [up, setUp] as const
 }
 
-/** Solar Panels: the roof fills the page. The figures sit in a sheet that is always there, unlike BottomSheet, whose look and motion it shares; dragged up, it shows today's energy, dust and shade. */
-export function PanelsPage({ d, data, banners, children }: { d: Panels; data: ReturnType<typeof useDevices>; banners: ReactNode; children: ReactNode }) {
+/** Solar Panels: the roof fills the page. The figures sit in a sheet that is always there, unlike BottomSheet, whose look and motion it shares; dragged up, it shows today's energy, dust and shade. All of it is about the picked string, or the whole roof. */
+export function PanelsPage({ d, banners, onService, children }: { d: Panels; banners: ReactNode; onService?: () => void; children: ReactNode }) {
   const [open, setOpen] = useSheetUp()
-  const [picked, setPicked] = useState<string[]>([])
-  const { onAdd, ask } = usePanelSerial(d, data)
+  const [picked, setPicked] = useState<string | null>(null)
 
   const sheet = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ peek: 0, down: 0 }) // peek: what shows when it's down; down: how far that is from the top
@@ -76,12 +72,12 @@ export function PanelsPage({ d, data, banners, children }: { d: Panels; data: Re
   const start = (e: PointerEvent) => drag.start(e)
   // Up and at its top, a pull down lowers the sheet; anywhere else the cards scroll. The charts keep their own touch.
   const pull = (e: PointerEvent) => { if (content.current!.scrollTop <= 0 && !(e.target as Element).closest('.pv-plot')) start(e) }
-  const losses = <PanelLosses set={d.panels} />
+  const { set, todayKwh } = partOf(d, picked), losses = <PanelLosses set={set} onService={onService} />
 
   return <>
-    <div className="panels-canvas" style={{ '--peek': `${size.peek}px` } as CSSProperties} onClick={(e) => { if (!(e.target as Element).closest('button')) setPicked([]) }}>
+    <div className="panels-canvas" style={{ '--peek': `${size.peek}px` } as CSSProperties} onClick={(e) => { if (!(e.target as Element).closest('button')) setPicked(null) }}>
       {banners}
-      <PanelRoof set={d.panels} picked={picked} onPick={setPicked} />
+      <StringRoof set={d.panels} picked={picked} onPick={setPicked} />
     </div>
     <motion.section ref={sheet} className="sheet panels-sheet" aria-label="Panel Details" style={{ y }}
       drag="y" dragListener={false} dragControls={drag} dragConstraints={{ top: 0, bottom: size.down }} dragElastic={0.05} dragMomentum={false}
@@ -95,22 +91,18 @@ export function PanelsPage({ d, data, banners, children }: { d: Panels; data: Re
       </AnimatePresence>
       {/* While it's down, the part showing pulls the sheet up instead of scrolling. */}
       <div ref={content} className="panels-sheet__content" data-open={open || undefined} data-top="" onScroll={(e) => e.currentTarget.toggleAttribute('data-top', e.currentTarget.scrollTop <= 0)}
+        onClickCapture={(e) => { if (dragged.current) e.stopPropagation() }} // the click a drag ends in doesn't press a button
         onPointerDown={open ? pull : start} onClick={open ? undefined : (e) => { if (!(e.target as Element).closest('button')) toggle() }}>
-        <div ref={head} aria-live="polite">
-          {picked.length ? <PickedFacts set={d.panels} picked={picked} onAdd={onAdd} /> : (
-            <div className="home-card"><div className="home-card__text">
-              {d.powerKw === null ? <span className="t-17-semibold">Not available</span> : <Stat value={d.powerKw.toFixed(1)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />}
-              <span className="t-14-regular text-secondary">Being Produced Now</span>
-            </div></div>
-          )}
+        <div ref={head} className="pv-pair" aria-live="polite">
+          <NowCard set={d.panels} powerKw={d.powerKw} picked={picked} />
+          <AverageCard avgKwh={d.todayKwh === null ? null : set.avgKwh} />
         </div>
         <div className="pv-stack" inert={!open}>
-          <TodayCard day={d.panels.day} todayKwh={d.todayKwh} />
+          <TodayCard day={set.day} todayKwh={todayKwh} />
           {d.failed ? <Section failed>{losses}</Section> : losses}
           <div className="menu-list">{children}</div>
         </div>
       </div>
     </motion.section>
-    {ask && <PanelSerial {...ask} />}
   </>
 }

@@ -23,5 +23,5 @@
 .bottom-nav__tab[aria-current] { background: var(--bottom-nav-bg); color: var(--bottom-nav-item-label-active); }
 .bottom-nav__tab[aria-current] svg { color: var(--bottom-nav-item-icon-active); }
 .bottom-nav__tab:active { transform: scale(0.97); }
-.bottom-nav__tab .lumi__orb { --lumi-s: 0.1px; } /* 20px, same size as the other tabs' icons */
+.bottom-nav__tab .lumi__star { --lumi-s: 0.1px; } /* 20px, same size as the other tabs' icons */
 @media (prefers-reduced-motion: reduce) { .bottom-nav__tab:active { transform: none; } }

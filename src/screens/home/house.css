@@ -22,12 +22,18 @@
 .house__shadow { fill: #a8bad3; }
 .house__wire { stroke: #46526b; }
 [data-theme="dark"] .house__wire { stroke: #c9d0dc; } /* a dark wire would vanish between the house and the pole */
+.house__wire[data-broken] { stroke: var(--icon-error); }
 [data-theme="dark"] .house__shadow { fill: #0d1626; } /* a pale blue shadow would glow on the dark page */
 /* Energy glows moving along the wires; HouseDevices sets each one's timing */
 .house .house__flow { position: absolute; inset: 0; pointer-events: none; }
 .house__flow g path { fill: none; stroke-linecap: round; animation: house-flow linear infinite; }
 @keyframes house-flow { from { stroke-dashoffset: var(--from); } to { stroke-dashoffset: var(--to); } }
 @media (prefers-reduced-motion: reduce) { .house .house__flow { display: none; } }
+/* Mild red blinking over the faulty devices; steady when motion is reduced */
+.house .house__fault { position: absolute; inset: 0; pointer-events: none; opacity: 0.35; }
+.house__fault * { fill: #ff5a5a; stroke: none; }
+@media (prefers-reduced-motion: no-preference) { .house .house__fault { animation: house-fault 900ms ease-in-out infinite alternate; } }
+@keyframes house-fault { from { opacity: 0; } to { opacity: 0.45; } }
 /* Power readings around the house, each with a dashed line to its part */
 .house .house__leads { position: absolute; inset: 0; pointer-events: none; }
 .house__leads path { fill: none; stroke: #8792a8; stroke-width: 2.4; stroke-dasharray: 8 7; }

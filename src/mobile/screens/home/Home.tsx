@@ -11,6 +11,7 @@ import { backup, clock, na, type Battery } from '../../../lib/devices'
 import { NearbyNote, useDevices } from '../devices/Devices'
 import { haptic } from '../../../lib/haptics'
 import { skyAt, useDayHour } from '../../../lib/daylight'
+import { brokenParts } from '../../../lib/houseFaults'
 import { HomeSky } from './HomeSky'
 import { House } from '../../../screens/home/House'
 import { IsoHouse } from '../../../screens/home/IsoHouse'
@@ -184,7 +185,7 @@ export function Home() {
   // Dev sidebar's "Goal Reached" state (#/home?goal=reached): demo generation just past the goal.
   const params = useSearchParams()[0]
   const generated = params.get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
-  // Dev sidebar's "No Power" state (#/home?power=out): no sun, no grid and an empty battery.
+  // Dev sidebar's "No Power" state (#/home?power=out): no sun, no grid and an empty battery. ?solar=out has panels that make nothing by day; ?state=fault stops the inverter.
   const out = params.get('power') === 'out'
   const level = out ? 0 : DEMO.battery
   // Weather: the pill on the sky opens the forecast sheet.
@@ -202,8 +203,10 @@ export function Home() {
   const stale = devices.phoneOffline || devices.state === 'offline'
   const nearby = devices.list.find((d) => d.kind === 'battery' && !!d.readAt)
   const charge = readings ? level : helios && nearby?.kind === 'battery' ? nearby.pct : null // the same figure as the battery card below; none without data
-  const power = POWER[out ? 'out' : skyAt(hour).sun ? 'day' : 'night']
-  const powered = !readings || power.produced > 0 || power.grid > 0 || level > 0 // any one source keeps the lights on; without data we can't say it's out
+  const inverterDown = devices.list.some((d) => d.kind === 'inverter' && d.status === 'Fault')
+  const power = POWER[out || inverterDown ? 'out' : skyAt(hour).sun && params.get('solar') !== 'out' ? 'day' : 'night']
+  const powered = !readings || power.consuming > 0 // the lights are on while anything reaches the home; without data we can't say it's out
+  const broken = brokenParts(readings ? power : undefined, skyAt(hour).sun?.opacity === 1, devices.list) // full sun only: at dawn and dusk panels may well make nothing
   const overall = monthIdx === MONTHS.length // the dial's last stop, after This Month
   const monthKwh = useMemo(() => Math.round(energyFor(overall ? periodRange('lifetime', new Date()) : periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [overall, monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
@@ -233,8 +236,8 @@ export function Home() {
           Last Sync {clock(devices.updated)}
         </div>}
         <Slides>
-          <House hour={hour} charge={charge} powered={powered}>{readings && <HouseReadings power={power} />}</House>
-          {readings && <IsoHouse hour={hour} charge={charge} powered={powered}><HouseReadings iso power={power} /></IsoHouse>}
+          <House hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings power={power} />}</House>
+          {readings && <IsoHouse hour={hour} charge={charge} powered={powered} broken={broken}><HouseReadings iso power={power} /></IsoHouse>}
         </Slides>
         {!readings && (helios ? <BatteryReadings /> : <NoLiveData own={own} />)}
         {readings && <>

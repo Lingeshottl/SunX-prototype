@@ -10,6 +10,7 @@ import { hasHeliosReadings, hasLiveData } from '../../lib/onboarding'
 import { backup, na, type Battery } from '../../lib/devices'
 import { NearbyNote, useDevices } from '../devices/Devices'
 import { skyAt, useDayHour } from '../../lib/daylight'
+import { brokenParts } from '../../lib/houseFaults'
 import { HomeSky } from './HomeSky'
 import { House } from './House'
 import { IsoHouse } from './IsoHouse'
@@ -150,7 +151,7 @@ export function BatteryReadings() {
 export function Home() {
   const s = useSession()
   const { hour, live } = useDayHour()
-  // Dev states: ?goal=reached puts generation just past the goal; ?power=out has no sun, no grid and an empty battery.
+  // Dev states: ?goal=reached puts generation just past the goal; ?power=out has no sun, no grid and an empty battery; ?solar=out has panels that make nothing by day; ?state=fault stops the inverter.
   const params = useSearchParams()[0]
   const generated = params.get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
   const out = params.get('power') === 'out'
@@ -163,10 +164,13 @@ export function Home() {
   const battery = !s.user?.current?.startsWith('guest:') && !!s.user?.plants?.[own]?.battery
   const readings = !!s.user?.current?.startsWith('guest:') || hasLiveData(s.user?.plants?.[own])
   const helios = !readings && hasHeliosReadings(s.user!.plants![own]!)
-  const nearby = useDevices().list.find((d) => d.kind === 'battery' && !!d.readAt)
+  const devices = useDevices()
+  const nearby = devices.list.find((d) => d.kind === 'battery' && !!d.readAt)
   const charge = readings ? level : helios && nearby?.kind === 'battery' ? nearby.pct : null // the same figure as the battery card; none without data
-  const power = POWER[out ? 'out' : skyAt(hour).sun ? 'day' : 'night']
-  const powered = !readings || power.produced > 0 || power.grid > 0 || level > 0 // any one source keeps the lights on; without data we can't say it's out
+  const inverterDown = devices.list.some((d) => d.kind === 'inverter' && d.status === 'Fault')
+  const power = POWER[out || inverterDown ? 'out' : skyAt(hour).sun && params.get('solar') !== 'out' ? 'day' : 'night']
+  const powered = !readings || power.consuming > 0 // the lights are on while anything reaches the home; without data we can't say it's out
+  const broken = brokenParts(readings ? power : undefined, skyAt(hour).sun?.opacity === 1, devices.list) // full sun only: at dawn and dusk panels may well make nothing
   const monthKwh = useMemo(() => Math.round(energyFor(periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
   const user = s.user
@@ -184,8 +188,8 @@ export function Home() {
           <section className="home-hero" aria-label="Your Plant Now" data-night={skyAt(hour).night > 0.5 || undefined}>
             <Header title={current?.name ?? `${user.firstName}'s Home`} end={<WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />} />
             <Slides>
-              <div className="home-hero__house"><House hour={hour} charge={charge} powered={powered}>{readings && <HouseReadings power={power} />}</House></div>
-              {readings && <div className="home-hero__house"><IsoHouse hour={hour} charge={charge} powered={powered}><HouseReadings iso power={power} /></IsoHouse></div>}
+              <div className="home-hero__house"><House hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings power={power} />}</House></div>
+              {readings && <div className="home-hero__house"><IsoHouse hour={hour} charge={charge} powered={powered} broken={broken}><HouseReadings iso power={power} /></IsoHouse></div>}
             </Slides>
           </section>
 

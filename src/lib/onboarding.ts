@@ -3,8 +3,8 @@ import { cleanSerial, type Address, type BatteryInfo, type InverterCategory, typ
 
 /** The add-plant draft. Same shape as `Session.setup`, plus `edit` (a plant index: adding devices to an existing plant) and
  *  `listIdx` (the history index of the page they are added from, where device screens return). `request`: a partner's onboarding request, so the
- *  plant goes to that customer. */
-export type PlantSetup = Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number; request?: number }
+ *  plant goes to that customer. `entry`: with `edit`, the battery or panel set whose saved details are being filled in, instead of adding one. */
+export type PlantSetup = Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number; request?: number; entry?: number }
 
 /** Battery banks and panel sets. Plants from flow v1 kept one of each in `batteryInfo` / `solar`. */
 export const batteriesOf = (p: Pick<Plant, 'batteries' | 'batteryInfo'>) => p.batteries ?? (p.batteryInfo ? [p.batteryInfo] : [])
@@ -231,12 +231,15 @@ export const loggerTypeOf = (serial: string): LoggerType => LOGGER_PREFIX[cleanS
 /** The plant to save from a finished draft. No inverter: model and serial are '' (the Plant type keeps them required). LTE: no ssid.
  *  `sections` marks it as an Add Plant plant, so the Devices page lists only what was added. */
 export function plantFrom(s: PlantSetup): Plant {
-  const { startIdx: _, logger: __, edit: ___, listIdx: ____, request: _r, batteryInfo: _b, solar: _s, ...p } = s
+  const { startIdx: _, logger: __, edit: ___, listIdx: ____, request: _r, entry: _e, batteryInfo: _b, solar: _s, ...p } = s
   const batteries = batteriesOf(s), solars = solarsOf(s)
   return { ...p, model: s.model ?? '', inverter: s.inverter ?? '', datalogger: s.datalogger ?? '', ssid: s.ssid ?? '',
     batteries, solars, battery: batteries.length > 0, // the flag Home and Energy read
     sections: { inverter: hasInverter(s) ? 'done' : 'none', logger: s.datalogger ? 'done' : 'none' } }
 }
+
+/** The plant after filling in one device's details: no device is added, so what it has (`sections`, `battery`) stays as it was. */
+export const saveEntry = (old: Plant, s: PlantSetup): Plant => ({ ...old, ...plantFrom(s), sections: old.sections, battery: old.battery })
 
 /** Serials already on the plant (inverter, logger, every battery and solar entry) except the entry being edited: a form's duplicates check. */
 export const otherSerials = (s: Partial<Plant>, kind: 'battery' | 'solar', idx: number) => [s.inverter ?? '', s.datalogger ?? '',

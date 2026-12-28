@@ -29,7 +29,7 @@
 .topnav__link[aria-current] { background: linear-gradient(var(--color-blue-100), var(--color-slate-000)); color: var(--bottom-nav-item-label-active); }
 [data-theme='dark'] .topnav__link[aria-current] { background: linear-gradient(var(--bottom-nav-item-indicator), var(--bottom-nav-bg)); }
 .topnav__link > svg:first-child { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); flex-shrink: 0; }
-.topnav__link .lumi__orb { --lumi-s: calc(var(--menu-item-icon-size) / 200); flex-shrink: 0; }
+.topnav__link .lumi__star { --lumi-s: calc(var(--menu-item-icon-size) / 200); flex-shrink: 0; }
 .topnav__title { flex-shrink: 0; margin-left: var(--gap-8); padding-inline: var(--padding-x-12) var(--padding-x-4); border-left: var(--border-width-default) solid var(--border-strong); color: var(--texts-secondary); white-space: nowrap; }
 
 .topnav__actions { display: flex; align-items: center; gap: var(--gap-4); flex-shrink: 0; }

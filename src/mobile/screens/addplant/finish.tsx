@@ -4,7 +4,7 @@ import { Dialog, useToast } from '../../components/Overlay'
 import { Button } from '../../../components/Button'
 import { saveUser, useSession } from '../../../app/session'
 import { haptic } from '../../../lib/haptics'
-import { batteriesOf, canCreate, hasLuminous, loggerReady, nextStep, plantFrom, supportsBattery, type PlantSetup } from '../../../lib/onboarding'
+import { batteriesOf, canCreate, hasLuminous, loggerReady, nextStep, plantFrom, saveEntry, supportsBattery, type PlantSetup } from '../../../lib/onboarding'
 import { canAddPlant, plantAdded } from '../../../lib/customers'
 import { SI_ID } from '../../../lib/siPlants'
 
@@ -37,8 +37,8 @@ export function useDeviceDone() {
   return (next: PlantSetup, message?: string) => {
     if (next.edit !== undefined) {
       const u = s.user!, i = next.edit, old = u.plants![i]!
-      s.update({ setup: next, ...saveUser(s, { ...u, plants: u.plants!.map((p, j) => (j === i ? { ...old, ...plantFrom(next) } : p)) }) })
-      if (message) toast({ tone: 'success', message })
+      s.update({ setup: next, ...saveUser(s, { ...u, plants: u.plants!.map((p, j) => (j !== i ? p : next.entry === undefined ? { ...old, ...plantFrom(next) } : saveEntry(old, next))) }) })
+      if (message) toast({ tone: 'success', message: next.entry === undefined ? message : 'Details saved' })
       nav((next.listIdx ?? historyIdx() - 1) - historyIdx())
     } else { keep(next); nav(nextStep(next)) }
   }

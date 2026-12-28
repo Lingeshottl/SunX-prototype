@@ -8,7 +8,7 @@ import { Button } from '../../components/Button'
 import { BottomSheet, useToast } from './Overlay'
 import { saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { batteriesOf, hasInverter, isHelios } from '../../lib/onboarding'
+import { batteriesOf, hasInverter, isHelios, type PlantSetup } from '../../lib/onboarding'
 import '../screens/addplant/addplant.css' // .plant-pick
 import '../screens/profile/profile.css' // .option__check, shared with the Language sheet
 
@@ -42,13 +42,13 @@ export function PlantHeader({ actions }: { actions?: ReactNode }) {
 }
 
 /** Starts Add Plant at Plant Details. No device chooser: people don't know which device to add first (plan 2026-12-18-add-plant-onboarding §4). */
-/** Adds a device to an existing plant from the Devices page (flow v2): the scan or form saves onto that plant and comes back here. */
+/** Adds a device to an existing plant from the Devices page (flow v2): the scan or form saves onto that plant and comes back here. With a `draft` from `editForm` it edits one it has. */
 export function useAddDevice() {
   const s = useSession()
   const nav = useNavigate()
-  return (own: number, route: string) => {
+  return (own: number, route: string, draft?: Partial<PlantSetup>) => {
     const idx = (window.history.state?.idx as number | undefined) ?? 0
-    s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own } })
+    s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own, ...draft } })
     nav(route)
   }
 }

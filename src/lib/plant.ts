@@ -39,9 +39,9 @@ export type Section = 'inverter' | 'logger' | 'battery' | 'solar'
 export type SectionState = 'pending' | 'none' | 'na' | 'done'
 export type Address = { house?: string; pin: string; city: string; state: string; line: string; lat?: number; lng?: number }
 export type BatteryInfo = { brand: string; type: string; count: number; capacity: number; backupCapacity?: number
-  serials: string[]; purchased?: string /* ISO date */; bill?: string; images: string[] }
+  serials: string[]; purchased?: string /* ISO date */; bill?: string /* file name */; billUrl?: string /* its preview, when it is an image */; images: string[] }
 export type SolarInfo = { count: number; capacityKwp: number; serials: string[]; specs?: Partial<Record<'brand' | 'model' | 'wp' | 'tech', string>>
-  orientation?: string; earthing?: boolean; arresters?: boolean; installation?: string; tracking?: 'none' | 'single' | 'dual'; layout?: Grid; bill?: string; images: string[] }
+  orientation?: string; earthing?: boolean; arresters?: boolean; installation?: string; tracking?: 'none' | 'single' | 'dual'; layout?: Grid; bill?: string /* file name */; billUrl?: string /* its preview, when it is an image */; images: string[] }
 
 export const MAX_NETWORKS = 3 // a data logger saves up to 3 Wi-Fi networks
 

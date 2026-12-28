@@ -39,20 +39,16 @@
 /* Hero: the device image, centred. */
 .dev-hero { display: flex; justify-content: center; align-items: center; height: 200px; }
 .dev-hero__img { display: block; height: 156px; max-width: 170px; object-fit: contain; filter: drop-shadow(0 8px 12px rgb(15 22 36 / 0.18)); }
-/* Charge on the device itself: a green glaze masked to the image's own shape, rising from the bottom to the charge level
-   with a soft light line at the top; the percentage points at that line from outside. Grows from empty on arrival (--charge is @property). */
+/* The charge bar beside the device, as tall as its cabinet. Grows from empty on arrival (--charge is @property). */
 @property --charge { syntax: '<number>'; inherits: true; initial-value: 0; }
-.dev-hero__device { position: relative; display: block; transition: --charge 900ms var(--ease-out);
-  --lvl: calc(11.5% + var(--charge) * 88.5%); } /* the bottom 11.5% is the plinth and wheels: the glaze starts on the cabinet */
-@starting-style { .dev-hero__device { --charge: 0; } }
-@media (prefers-reduced-motion: reduce) { .dev-hero__device { transition: none; } }
-.dev-hero__fill { position: absolute; inset: 0; pointer-events: none;
-  -webkit-mask: var(--img) center / contain no-repeat; mask: var(--img) center / contain no-repeat;
-  /* Like the car reference: dense green at the charge level thinning to 2% at the bottom, under a soft light edge. */
-  background: linear-gradient(to top, transparent 11.5%, rgb(37 217 103 / 0.02) 11.5%, rgb(37 217 103 / 0.7) calc(var(--lvl) - 3px),
-    rgb(150 255 190 / 0.55) calc(var(--lvl) - 1px), transparent var(--lvl)); }
-/* The percentage sits outside, right of the device, its triangle pointing at the charge line and riding up with it. */
-.dev-hero__pct { position: absolute; left: calc(100% + 16px); bottom: var(--lvl); translate: 0 50%; display: flex; align-items: baseline;
+.dev-hero__device { position: relative; display: block; }
+.dev-hero__bar { position: absolute; left: calc(100% + 12px); top: 4%; bottom: 11.5%; width: 6px; border-radius: 3px;
+  background: color-mix(in srgb, var(--texts-secondary) 28%, transparent); transition: --charge 900ms var(--ease-out); }
+@starting-style { .dev-hero__bar { --charge: 0; } }
+@media (prefers-reduced-motion: reduce) { .dev-hero__bar { transition: none; } }
+.dev-hero__bar::before { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--charge) * 100%); border-radius: inherit; background: linear-gradient(#5be59a, #1fbf66); } /* Home's battery green */
+/* The percentage sits outside the bar, its triangle pointing at the level and riding up with it. */
+.dev-hero__pct { position: absolute; left: calc(100% + 16px); bottom: calc(var(--charge) * 100%); translate: 0 50%; display: flex; align-items: baseline;
   color: var(--texts-primary); white-space: nowrap;
   font: var(--font-weight-semibold) var(--font-size-19)/1 var(--font-family-display); }
 .dev-hero__pct::before { content: ''; position: absolute; left: -12px; top: 50%; translate: 0 -50%;
@@ -68,21 +64,13 @@
 /* Available-time card, measured off the reference charge screen: label, big time, then the battery right under it. */
 /* Cards stacked 8px apart, matching the gap inside the pair (Home's spacing). */
 .dev-stack { display: flex; flex-direction: column; gap: var(--gap-8); }
-.dev-extra { margin-top: -16px; } /* sits close under the pair */
-/* Backup time and today's in/out, two equal cards in a row. */
-.dev-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); }
-.dev-backup__stats { display: flex; flex-wrap: wrap; gap: 0 var(--gap-8); }
+.dev-extra { margin-top: -16px; } /* sits close under the card above */
 .menu-list.dev-card { min-height: 136px; justify-content: space-between; align-items: flex-start; gap: var(--gap-12); padding: 20px; } /* the time: icon on top, figures left-aligned; 20px like Home's cards */
 .dev-card__icon { width: 24px; height: 24px; color: var(--icon-primary); } /* as Home's card icons */
 .dev-card__body { display: flex; flex-direction: column; gap: 2px; }
-/* Charged / discharged today, stacked and split by a hairline. */
-.dev-io__cell { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 20px; flex: 1; }
-.dev-io__cell + .dev-io__cell { border-top: 1px solid var(--border-default); }
 
 
-/* Helios battery: when it was last read, and its cells four to a row. */
-.menu-list.dev-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 16px 8px; padding: 16px; list-style: none; }
-.dev-cells li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+/* Helios battery: when it was last read. */
 
 /* Battery controls (controls variation). */
 .dev-lock { padding: 0 var(--padding-x-4); margin-bottom: -12px; }
@@ -114,3 +102,7 @@
 
 /* Plant Photo row: a landscape thumbnail rather than a round avatar (it's a picture of the site, not a person). */
 .plant-info .menu-item > .avatar { width: 72px; height: 48px; border-radius: var(--radius-8); object-fit: cover; }
+
+/* Device Information: long values (serial numbers, file names) wrap instead of being cut. */
+.dev-info .menu-item__content { flex: 1 0 40%; }
+.dev-info .menu-item__value { flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; text-align: right; }

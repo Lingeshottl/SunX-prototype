@@ -103,6 +103,7 @@
 .menu-list:has(> .solar__specs) { overflow: visible; } /* a field's dropdown reaches past the card */
 .screen__body.solar__layout { display: flex; flex-direction: column; padding: 0; overflow: hidden; } /* the canvas scrolls, not the page */
 .solar__specs { padding: var(--gap-12); } /* spec fields inside the Panel Specifications card */
+.onb__form > .toggle { justify-content: space-between; min-height: 44px; } /* a Yes/No question: label left, switch right */
 
 /* Add Plant › Plant Location: a drawn, draggable map under a fixed pin (simulated; see Location.tsx). Tiles repeat every 480px. */
 .loc-map { overflow: hidden; } /* stays absolute (.screen), so the canvas and sheet fill the phone */

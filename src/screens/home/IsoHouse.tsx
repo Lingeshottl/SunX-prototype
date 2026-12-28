@@ -2,7 +2,8 @@ import { useId, type ReactNode } from 'react'
 import { useTheme } from '../../app/theme'
 import { skyAt } from '../../lib/daylight'
 import { roofLight, type Pt } from '../../lib/houseShadow'
-import { CEMENT, EnergyFlow, InverterFace, PORCELAIN, route } from './HouseDevices'
+import type { Broken } from '../../lib/houseFaults'
+import { CEMENT, EnergyFlow, FaultBlink, InverterFace, PORCELAIN, route } from './HouseDevices'
 import { PANEL_DARK, PANEL_LIGHT } from './House'
 
 /** A point in the drawing: x runs down to the right, y down to the left, z up. */
@@ -95,6 +96,29 @@ const INVERTER_FACE = [(INVERTER.x1 - INVERTER.x0) / 100, (INVERTER.x1 - INVERTE
 const BAR = { x: 646, z0: 30, z1: 104 }
 const POLE = { x: 36, y: 382, top: 222 }, ARMS = [204, 180]
 
+/** The utility pole, its lines running off into the distance in the given stroke. */
+const Pole = ({ line }: { line?: string }) => <>
+  <Block x0={POLE.x - 4} x1={POLE.x + 4} y0={POLE.y - 4} y1={POLE.y + 4} z0={LIFT} z1={POLE.top} colors={CEMENT} />
+  {ARMS.map((z) => (
+    <g key={z}>
+      <Block x0={POLE.x + 4} x1={POLE.x + 9} y0={POLE.y - 44} y1={POLE.y + 44} z0={z} z1={z + 7} colors={CEMENT} />
+      {[-38, -18, 18, 38].map((d) => <g key={d}>
+        <path d={seg([POLE.x + 6, POLE.y + d, z + 15], [POLE.x - 170, POLE.y + d, z + 15])} stroke={line} strokeWidth="1.4" />
+        <Block x0={POLE.x + 4} x1={POLE.x + 9} y0={POLE.y + d - 2.5} y1={POLE.y + d + 2.5} z0={z + 7} z1={z + 15} colors={PORCELAIN} />
+      </g>)}
+    </g>
+  ))}
+</>
+/** A point of the table of panels whose back edge is at x: a and b run from 0 to 1 along and up it. */
+const onTable = (x: number) => (a: number, b: number): Spot => [x + ROW.deep - b * ROW.deep, ROW.y1 - a * (ROW.y1 - ROW.y0), ROW.low + b * (ROW.high - ROW.low)]
+/** Each device's shape, for FaultBlink. */
+const SHAPES = {
+  panels: ROWS.map((x) => { const p = onTable(x); return <path key={x} d={shape(p(0, 0), p(1, 0), p(1, 1), p(0, 1))} /> }),
+  inverter: <Block {...INVERTER} colors={CASE} />,
+  battery: <Block {...BATTERY} colors={CASE} />,
+  grid: <Pole />,
+}
+
 /** Where the readings stand around this drawing, as in HouseReadings; the two in the sky come first. */
 export const ISO_VIEW = {
   box: [0, 0, 993, 636],
@@ -106,8 +130,8 @@ export const ISO_VIEW = {
   },
 } as const
 
-/** The plant from above at an angle: grid, house, solar panels and battery, each on its own base, joined by wires along the ground. Same colours, lights and moving energy as House. */
-export function IsoHouse({ hour, charge, powered, children }: { hour: number; charge: number | null; powered: boolean; children?: ReactNode }) {
+/** The plant from above at an angle: grid, house, solar panels and battery, each on its own base, joined by wires along the ground. Same colours, lights, moving energy and faults as House. */
+export function IsoHouse({ hour, charge, powered, broken, children }: { hour: number; charge: number | null; powered: boolean; broken: Broken; children?: ReactNode }) {
   const sky = skyAt(hour)
   const dark = useTheme().resolved === 'dark', panel = dark ? PANEL_DARK : PANEL_LIGHT, look = dark ? LOOKS.dark : LOOKS.light
   const [lr, lg, lb] = roofLight(hour).map((l) => (dark ? 0.7 * l : l)) // as on House
@@ -130,21 +154,12 @@ export function IsoHouse({ hour, charge, powered, children }: { hour: number; ch
         </defs>
         <g style={{ filter: dark ? undefined : `brightness(${1 - 0.22 * sky.night})` }}> {/* pale walls would glare on the night sky */}
           {Object.values(BASES).map(({ x0, x1, y0, y1 }) => <path key={x0} d={flat(x0 + 8, x1 + 16, y0 + 4, y1 + 12)} fill={look.shade} opacity={dark ? 0.5 : 0.2} filter={url('ground')} />)}
-          {Object.values(WIRES).map((w) => <path key={String(w)} d={route(w)} className="house__wire" strokeWidth="2.2" />)}
+          {(['panels', 'home', 'grid'] as const).map((w) => <path key={w} d={route(WIRES[w])} className="house__wire" data-broken={broken.wires.includes(w) || undefined} strokeWidth="2.2" />)}
           {Object.values(BASES).map((b) => <Block key={b.x0} {...b} colors={look.base} />)}
 
-          {/* Grid: the pole from the house, its lines running off into the distance */}
+          {/* Grid: the pole from the house */}
           {shade(flat(POLE.x - 4, POLE.x + 26, POLE.y - 5, POLE.y + 5, LIFT))}
-          <Block x0={POLE.x - 4} x1={POLE.x + 4} y0={POLE.y - 4} y1={POLE.y + 4} z0={LIFT} z1={POLE.top} colors={CEMENT} />
-          {ARMS.map((z) => (
-            <g key={z}>
-              <Block x0={POLE.x + 4} x1={POLE.x + 9} y0={POLE.y - 44} y1={POLE.y + 44} z0={z} z1={z + 7} colors={CEMENT} />
-              {[-38, -18, 18, 38].map((d) => <g key={d}>
-                <path d={seg([POLE.x + 6, POLE.y + d, z + 15], [POLE.x - 170, POLE.y + d, z + 15])} stroke={url('line')} strokeWidth="1.4" />
-                <Block x0={POLE.x + 4} x1={POLE.x + 9} y0={POLE.y + d - 2.5} y1={POLE.y + d + 2.5} z0={z + 7} z1={z + 15} colors={PORCELAIN} />
-              </g>)}
-            </g>
-          ))}
+          <Pole line={url('line')} />
 
           {/* House: the first view's, with its tiled roof, door and windows, but shorter; the panels have their own base here */}
           {shade(flat(HOME.x0 + 6, HOME.x1 + 16, HOME.y0, HOME.y1 + 10, LIFT))}
@@ -183,7 +198,7 @@ export function IsoHouse({ hour, charge, powered, children }: { hour: number; ch
                 )))}
                 <path d={shape([x, y1, high], [front, y1, low], [front, y1, low - 4], [x, y1, high - 4])} fill={panel.front} />
                 <path d={facingRight(front, y0, y1, low - 4, low)} fill={panel.side} />
-                <Sheet {...sheet} spot={(a, b) => [front - b * deep, y1 - a * (y1 - y0), low + b * (high - low)]} />
+                <Sheet {...sheet} spot={onTable(x)} />
               </g>
             )
           })}
@@ -208,7 +223,8 @@ export function IsoHouse({ hour, charge, powered, children }: { hour: number; ch
           <path d={PANES} fill="#ffeed6" stroke="#e8b08a" />
         </>}
       </svg>
-      {powered && <EnergyFlow day={(sky.sun?.opacity ?? 0) > 0} wires={WIRES} hidden={OUTLINES} seconds={4.8} viewBox="0 0 993 636" />}
+      {powered && <EnergyFlow sunUp={(sky.sun?.opacity ?? 0) > 0} broken={broken.wires} wires={WIRES} hidden={OUTLINES} seconds={4.8} viewBox="0 0 993 636" />}
+      {!!broken.parts.length && <FaultBlink parts={broken.parts} shapes={SHAPES} viewBox="0 0 993 636" />}
       {children}
     </div>
   )

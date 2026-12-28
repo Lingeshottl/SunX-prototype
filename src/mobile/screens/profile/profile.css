@@ -3,7 +3,7 @@
 .profile__head { display: flex; align-items: center; gap: var(--gap-16); }
 .profile__head h1 { color: var(--texts-primary); min-width: 0; overflow-wrap: anywhere; }
 .profile__menu { display: flex; flex-direction: column; gap: var(--gap-20); }
-.menu-item .lumi__orb { --lumi-s: calc(var(--menu-item-icon-size) / 200); flex-shrink: 0; }
+.menu-item .lumi__star { --lumi-s: calc(var(--menu-item-icon-size) / 200); flex-shrink: 0; }
 .profile__foot { text-align: center; }
 .account__avatar { align-self: center; }
 

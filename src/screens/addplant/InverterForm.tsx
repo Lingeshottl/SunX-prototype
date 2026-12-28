@@ -46,7 +46,7 @@ function Form() {
 
   const save = () => {
     const kva = v.kva.trim() ? Number(v.kva.replace(/,/g, '')) : undefined
-    const others = [...ownerPlants(s).map((p) => p.inverter), ...batteriesOf(setup).flatMap((b) => b.serials), ...solarsOf(setup).flatMap((p) => p.serials)]
+    const others = [...ownerPlants(s).filter((_p, i) => i !== setup.edit).map((p) => p.inverter), ...batteriesOf(setup).flatMap((b) => b.serials), ...solarsOf(setup).flatMap((p) => p.serials)]
     const errs = inverterErrors({ brand, model: v.model, type, kva, serial: v.serial }, others)
     if (needsLuminous) errs.brand ??= 'Make sure your inverter is a Luminous one. You’ll need it to go with your battery.'
     if (Object.keys(errs).length) {
@@ -80,7 +80,7 @@ function Form() {
         </div>
       </form>
       <div className="screen__footer">
-        <Button type="submit" form="inverter-form" block>Continue</Button>
+        <Button type="submit" form="inverter-form" block>{setup.entry === undefined ? 'Continue' : 'Save'}</Button>
       </div>
       {done.dialog}
     </div>

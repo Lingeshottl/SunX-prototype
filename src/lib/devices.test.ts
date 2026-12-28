@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ago, backup, coverage, covered, demoDevices, fullInMin, hm, DEFAULT_SETTINGS, loadKw, na, reserveFor, sortDevices } from './devices'
+import { ago, backup, chargeRuns, coverage, covered, demoDevices, fullInMin, hm, DEFAULT_SETTINGS, loadKw, na, reserveFor, sortDevices } from './devices'
 
 const NOW = new Date(2026, 11, 10, 11, 0)
 const plant = { inverter: 'INV', datalogger: 'DL', ssid: 'Home Wifi', battery: true }
@@ -48,6 +48,19 @@ test('power cuts: whether the battery covered each, and the total it covered', (
   expect(coverage([full, part, none, unknown], NOW)).toEqual({ covered: 85, total: 150 })
   expect(covered({ start: at(10, 30), end: null, coveredMin: 30 }, NOW)).toBe('Covered') // ongoing, battery still running
   expect([hm(145), hm(40), hm(120)]).toEqual(['2h 25m', '40m', '2h'])
+})
+
+test("the battery's day: charging hours in a row join up, and the levels match the energy in and out", () => {
+  const up = { pct: 50, charging: true }, down = { pct: 40, charging: false }
+  expect(chargeRuns([up, up, down, up])).toEqual([{ from: 0, to: 2 }, { from: 3, to: 4 }])
+  expect(chargeRuns([down])).toEqual([])
+  for (const [state, start] of [['normal', 42], ['night', 40]] as const) {
+    const b = demoDevices(plant, state, NOW).list.find((d) => d.kind === 'battery')!, steps = b.levels.map((l, i) => l.pct - (b.levels[i - 1]?.pct ?? start))
+    const kwh = (s: number[]) => Math.abs(s.reduce((x, y) => x + y, 0)) / 100 * b.capacityKwh!
+    expect(b.levels.at(-1)!.pct).toBe(b.pct)
+    expect(kwh(steps.filter((_, i) => b.levels[i]!.charging))).toBeCloseTo(b.chargedKwh!)
+    expect(kwh(steps.filter((_, i) => !b.levels[i]!.charging))).toBeCloseTo(b.dischargedKwh!)
+  }
 })
 
 test('battery controls: chosen loads add up, Full backup holds 95%', () => {
@@ -103,8 +116,8 @@ test('a Helios battery is read by a phone nearby, with or without a data logger;
   expect(live).toBe(false) // no data logger: nothing else has readings
   expect(bats.map((d) => d.status)).toEqual(['Charging', 'No Live Data'])
   expect(list.find((d) => d.kind === 'panels')!.status).toBe('No Live Data')
-  expect(bats[0]).toMatchObject({ readAt: NOW }); expect(bats[0]!.cells).toHaveLength(16)
-  expect(bats[1]).toMatchObject({ readAt: null, cells: null })
+  expect(bats[0]).toMatchObject({ readAt: NOW })
+  expect(bats[1]).toMatchObject({ readAt: null })
   // Away from it: the last reading stays, with its time.
   const away = demoDevices(alone, 'away', NOW).list.find((d) => d.kind === 'battery')!
   expect(away.status).toBe('Not Nearby'); expect(away).toMatchObject({ pct: 78 })
@@ -112,6 +125,6 @@ test('a Helios battery is read by a phone nearby, with or without a data logger;
   // Its own data logger keeps it live from anywhere; the panels still have no readings.
   const logged = demoDevices({ ...alone, datalogger: 'SXDL2026A1B2C3D4E5F6' }, 'away', NOW).list
   expect(logged.map((d) => [d.kind, d.status])).toEqual([['panels', 'No Live Data'], ['battery', 'Charging'], ['battery', 'No Live Data'], ['logger', 'Connected']])
-  // With a data logger the battery stays live when the phone is away; only the cells are old.
+  // With a data logger the battery stays live when the phone is away.
   expect(demoDevices({ ...plant, sections: {}, batteries: [helios] }, 'away', NOW).list.find((d) => d.kind === 'battery')!.status).toBe('Charging')
 })

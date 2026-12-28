@@ -1,5 +1,5 @@
 /** Panel layout of a site: a grid like a spreadsheet, where each cell holds a panel or is empty. */
-export type SitePanel = { flat?: boolean; serial?: string } // flat: placed horizontally
+export type SitePanel = { flat?: boolean; serial?: string; string?: number } // flat: placed horizontally; string: the inverter input it's wired to, from 1
 export type Grid = (SitePanel | null)[][] // rows, then columns; null = empty
 export type Cell = { r: number; c: number }
 export type Span = { r0: number; c0: number; r1: number; c1: number }
@@ -28,6 +28,21 @@ export function turnPanels(g: Grid, s: Span): Grid {
   return g.map((row, r) => row.map((v, c) => (v && inside(s, r, c) ? { ...v, flat } : v)))
 }
 export const setSerial = (g: Grid, at: Cell, serial: string | undefined): Grid => g.map((row, r) => row.map((v, c) => (r === at.r && c === at.c ? { ...v, serial } : v)))
+/** Puts the selected panels in a string, or in none. */
+export const setString = (g: Grid, s: Span, string: number | undefined): Grid => g.map((row, r) => row.map((v, c) => (v && inside(s, r, c) ? { ...v, string } : v)))
+/** The strings marked on the layout, in order. */
+export const stringsOf = (g: Grid) => [...new Set(g.flat().flatMap((p) => p?.string ?? []))].sort((a, b) => a - b)
+export const withoutString = (g: Grid) => g.flat().filter((p) => p && !p.string).length
+/** Said where the layout is opened from; nothing until a string is marked. */
+export function stringsNote(g: Grid) {
+  const n = stringsOf(g).length, left = withoutString(g)
+  return n ? ` · ${n} ${n === 1 ? 'string' : 'strings'}${left ? `, ${left} not marked` : ''}` : ''
+}
+/** What a string is called, as on the inverter's own inputs. */
+export const stringName = (n: number) => `PV${n}`
+const FILLS = ['#1f4a8a', '#00806a', '#9340c0', '#6b6a12'] // a fifth string starts over; its number still tells it apart
+/** A panel's colour, by its string. */
+export const stringFill = (string = 1) => FILLS[(string - 1) % FILLS.length]!
 export const serialsOf = (g: Grid) => g.flat().flatMap((p) => p?.serial ?? [])
 /** Where a panel is drawn in its cell, at zoom 1. */
 export const panelBox = (p: SitePanel) => { const w = p.flat ? LONG : SHORT, h = p.flat ? SHORT : LONG; return { x: (W - w) / 2, y: (H - h) / 2, w, h } }

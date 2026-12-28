@@ -26,8 +26,6 @@
 .signin__scene .weather-scene { inset: auto 0 0; bottom: min(0px, calc(100% - 371px - var(--safe-top) - 16px)); }
 /* Bottom-anchored, a short screen cut the roof off at the top. The roof starts 371px above the scene's bottom (37px + its 334px height), so
    when the space is shorter than that plus the status bar, the scene slides down: the house's base goes under the fade instead. */
-/* Figma's fade isn't fully opaque; in dark the light house showed through as a hard edge. Same colour as the page, so light is unchanged. */
-.signin__scene::after { content: ""; position: absolute; inset: auto 0 0; height: 96px; background: linear-gradient(transparent, var(--bg-page)); pointer-events: none; }
 .signin__panel {
   position: relative; margin-top: -27px; display: flex; flex-direction: column; align-items: center; gap: var(--gap-40);
   padding: var(--padding-y-40) var(--padding-x-16) calc(var(--safe-bottom) + var(--padding-y-40));

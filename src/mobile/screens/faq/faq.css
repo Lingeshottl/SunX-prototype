@@ -51,7 +51,7 @@
 .support .faq__list > li + li { border-top: var(--divider-thickness) solid var(--divider-default); }
 .support__lumi { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--padding-y-16) var(--padding-x-16); border-radius: var(--radius-16); background: var(--bg-surface); }
 .support__lumi-head { display: flex; align-items: center; gap: var(--gap-12); }
-.support__lumi-head .lumi__orb { --lumi-s: 0.24px; flex-shrink: 0; } /* 48px */
+.support__lumi-head .lumi__star { --lumi-s: 0.24px; flex-shrink: 0; } /* 48px */
 .support__asks { display: flex; flex-wrap: wrap; gap: var(--gap-8); }
 @media (prefers-reduced-motion: reduce) { .support__tile:active { transform: none; } }
 .support__head .btn { margin-right: calc(-1 * var(--button-size-32-padding-x)); } /* its text lines up with the card's edge */

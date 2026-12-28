@@ -6,13 +6,13 @@ import { LumiEyes } from '../../components/LumiEyes'
 import { haptic } from '../../lib/haptics'
 import './lumi-orb.css'
 
-// Dev design page (/#/lumi): the LumiAI mascot orb, large, with its float, halo and hover/tap microinteractions.
+// Dev design page (/#/lumi): the LumiAI mascot star, large, with its float and press feedback.
 export function LumiOrb() {
   const nav = useNavigate()
 
   return (
     <div className="lumi" data-theme="dark">
-      <Header title="LumiAI Orb" onBack={() => nav('/')} />
+      <Header title="LumiAI Star" onBack={() => nav('/')} />
       <div className="lumi__stage">
         <motion.button type="button" className="lumi__float" aria-label="LumiAI" whileTap={{ scale: 0.94 }}
           onClick={() => haptic('tap')}>

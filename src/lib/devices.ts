@@ -88,9 +88,11 @@ export type Panels = Base & { kind: 'panels'; count: number | null; capacityKwp:
   health: { score: number; belowPct: number } | null; panels: PanelSet }
 export type Battery = Base & { kind: 'battery'; pct: number | null; kw: number | null; capacityKwh: number | null; reservePct: number | null; loadKw: number | null
   chargedKwh: number | null; dischargedKwh: number | null // today: energy in (from solar or grid) and out (to the home)
+  /** Today's level at each hour from midnight until the last reading, in %, and whether it was charging. */
+  levels: { pct: number; charging: boolean }[]
   installedOn: Date; healthPct: number | null; tempC: number | null; cuts: Cut[]
-  /** Helios only: when the phone last read it over Bluetooth, and each cell's voltage then. */
-  readAt: Date | null; cells: number[] | null }
+  /** Helios only: when the phone last read it over Bluetooth. */
+  readAt: Date | null }
 export type Logger = Base & { kind: 'logger'; serial: string; firmware: string | null; lastData: Date
   /** When each signal of the last hour arrived, oldest first; one is due every 5 minutes. */
   signals: Date[]; type: 'Wi-Fi' | 'Mobile network'; signal: 'Strong' | 'Fair' | 'Weak' | null; ssid: string | null }
@@ -114,6 +116,17 @@ export const hm = (min: number) => { const h = Math.floor(min / 60), m = min % 6
 export const SUPPORT = { phone: '1800 000 0000', email: 'support@example.com' }
 
 const at = (now: Date, h: number, m: number, daysAgo = 0) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d }
+
+/** Hours in a row that the battery was charging, `to` not included. */
+export const chargeRuns = (levels: Battery['levels']) => {
+  const runs: { from: number; to: number }[] = []
+  levels.forEach((l, i) => { if (l.charging) { if (levels[i - 1]?.charging) runs.at(-1)!.to = i + 1; else runs.push({ from: i, to: i + 1 }) } })
+  return runs
+}
+// shortcut: a made-up day that adds up to the demo's kWh in and out of 5 kWh; it ends at 12:30 PM like the panels' (night: 8:30 PM). Use the inverter's hourly readings once the API sends them.
+const levels = (...hours: [pct: number, charging?: 1][]) => hours.map(([pct, c]) => ({ pct, charging: !!c }))
+const DAY_LEVELS = levels([39], [36], [33], [30], [28], [25], [22], [34, 1], [54, 1], [50], [46], [58, 1], [78, 1])
+const NIGHT_LEVELS = levels([37], [34], [31], [29], [27], [24], [22], [32, 1], [44, 1], [56, 1], [68, 1], [78, 1], [86, 1], [86], [86], [85], [84], [81], [76], [70], [62])
 
 /** Days the demo's recent power cuts cover; lib/powerCuts makes up the ones before that. */
 export const RECENT_CUT_DAYS = 10
@@ -164,14 +177,13 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
   }
 
   const batteryFor = (bat: BatteryInfo | undefined, i = 0, n = 1): Battery => {
-  const model = bat ? `${bat.brand} ${bat.type}` : 'Helios 5 kWh', helios = !plant?.deactivated && (!bat || isHelios(bat))
+  const model = bat && (plant?.sections || !isHelios(bat)) ? `${bat.brand} ${bat.type}` : 'Helios 5 kWh', helios = !plant?.deactivated && (!bat || isHelios(bat))
   return { kind: 'battery', ...titled('battery', i, n, model), model,
     status: offline ? 'Offline' : night ? 'Discharging' : 'Charging', reason: offline ? `Not sending data ${since}` : undefined,
-    pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: bat ? bat.capacity : 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, reservePct: 20, loadKw: 0.6, installedOn,
+    pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: bat ? bat.capacity : 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, levels: night ? NIGHT_LEVELS : DAY_LEVELS, reservePct: 20, loadKw: 0.6, installedOn,
     healthPct: 97, tempC: null, failed: failed ? 'cuts' : undefined,
-    // shortcut: made-up Bluetooth readings of one 16-cell pack; use the battery's real response (and one set per battery) once its query is known.
+    // shortcut: made-up Bluetooth readings; use the battery's real response (and one set per battery) once its query is known.
     readAt: helios ? (state === 'away' ? new Date(now.getTime() - 3 * 3_600_000) : now) : null,
-    cells: helios ? Array.from({ length: 16 }, (_, c) => 3.32 + ((c * 7) % 5) / 100) : null,
     cuts: [...(night ? [{ start: at(now, 20, 20), end: null, coveredMin: Math.max(0, Math.round((now.getTime() - at(now, 20, 20).getTime()) / 60_000)) }] : []), ...recentCuts(now)] }
   }
 
@@ -182,11 +194,13 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
     signals: Array.from({ length: 12 }, (_, i) => i).filter((i) => i !== 7).map((i) => new Date(updated.getTime() - i * 5 * 60_000)).reverse(),
     type: plant?.loggerType === 'lte' ? 'Mobile network' : 'Wi-Fi', signal: offline ? null : 'Strong', ssid: plant?.ssid || null, failed: failed ? 'connection' : undefined }
 
-  // Plants from Add Plant list only what was added; older demo plants (no `sections`) keep the full demo set.
+  // Plants from Add Plant list only what was added; older demo plants (no `sections`) keep the full demo set, with any details filled in since.
+  const sols = plant ? solarsOf(plant) : [], bats = plant ? batteriesOf(plant) : []
   const list: Device[] = plant?.sections
-    ? [...(hasInverter(plant) ? [inverter] : []), ...solarsOf(plant).map((x, i, all) => panelsFor(x, i, all.length)),
-        ...batteriesOf(plant).map((x, i, all) => batteryFor(x, i, all.length)), ...(plant.datalogger ? [logger] : [])]
-    : [inverter, panelsFor(undefined), ...(plant?.battery ? [batteryFor(undefined)] : []), logger]
+    ? [...(hasInverter(plant) ? [inverter] : []), ...sols.map((x, i, all) => panelsFor(x, i, all.length)),
+        ...bats.map((x, i, all) => batteryFor(x, i, all.length)), ...(plant.datalogger ? [logger] : [])]
+    : [inverter, ...(sols.length ? sols : [undefined]).map((x, i, all) => panelsFor(x, i, all.length)),
+        ...(bats.length ? bats : plant?.battery ? [undefined] : []).map((x, i, all) => batteryFor(x, i, all.length)), logger]
   const live = hasLiveData(plant)
   // Otherwise only a Helios battery has readings: from its own data logger, or from the phone when it's near.
   const status = (d: Device) => (d.kind === 'logger' && !plant?.deactivated ? d.status : d.kind !== 'battery' || !d.readAt ? 'No Live Data' : state === 'away' && !plant?.datalogger ? 'Not Nearby' : d.status)

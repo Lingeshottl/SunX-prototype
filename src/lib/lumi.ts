@@ -18,7 +18,7 @@ export const MODELS: Record<ModelId, { name: string; maker: string; params: stri
 export const FREE_GB = 18.4
 
 export const SUGGESTIONS = ['Run a health check', 'Why is my generation low today?', 'Raise a service request', 'How much did I save this month?']
-// More starters for the chat home's scrolling rows (each maps to an intent above).
+// More starters, for Help & Support (each maps to an intent below).
 export const MORE_SUGGESTIONS = ['How long will my battery backup last?', 'Book a panel cleaning', 'Check my inverter', 'How much solar did I produce today?', 'Is my bill going down?', 'Is my battery charging?']
 
 export type Intent = 'diagnostics' | 'service' | 'generation' | 'savings' | 'battery' | 'fallback'

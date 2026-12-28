@@ -109,6 +109,7 @@
   color: var(--menu-item-text); text-align: left;
 }
 .select__option svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); color: var(--dropdown-menu-option-icon); }
+[aria-selected="true"] > .select__option { background: var(--dropdown-menu-option-bg-selected); }
 
 /* ---------- OTP ---------- */
 .otp-field { display: flex; flex-direction: column; gap: var(--input-label-gap); width: 100%; } /* Figma OTP Input 875:644: supporting text 8px under the cells */

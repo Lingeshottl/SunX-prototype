@@ -125,9 +125,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-// ---- Dropdowns: a field (Select) or a chip (FilterChip); both list their options in a PickSheet ----
+// ---- Dropdowns: a form field (Select: a menu, or a PickSheet when long or multi-select) or a filter chip (FilterChip: always a PickSheet) ----
 type Option = { value: string; label: string }
-const SEARCH_FROM = 10 // more options than this get a search box
+const DROPDOWN_MAX = 10 // more options than this open in a sheet with a search box
 
 /** Options in a bottom sheet: radio rows (tick boxes when `multi`), applied only by Done. `reset`: the value Reset goes back to; no Reset button without it. */
 export function PickSheet({ open, onClose, title, options, value, onDone, multi, reset }: {
@@ -143,7 +143,7 @@ export function PickSheet({ open, onClose, title, options, value, onDone, multi,
     const next = draft.includes(v) ? draft.filter((x) => x !== v) : options.map((o) => o.value).filter((x) => x === v || draft.includes(x))
     if (next.length) setDraft(next) // the last ticked option stays on
   }
-  const long = options.length > SEARCH_FROM
+  const long = options.length > DROPDOWN_MAX
   const q = query.trim().toLowerCase(), found = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
   return (
     <BottomSheet open={open} onClose={onClose} title={title} footer={<>
@@ -186,23 +186,47 @@ export function FilterChip({ title, value, onChange, options }: { title: string;
 type SelectProps = { label?: string; value: string | string[] | null; onChange: (v: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
   options: Option[]; placeholder?: string; error?: string; disabled?: boolean }
 
-/** A form field that picks from a list, in a bottom sheet. For filters use FilterChip. */
+/** A form field that picks from a list. Up to 10 options drop down from the field; more, or any multi-select, open a PickSheet. For filters use FilterChip. */
 export function Select({ label, value, onChange, options, placeholder = 'Select', error, disabled }: SelectProps) {
   const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const menu = useRef<HTMLUListElement>(null)
   const id = useId()
   const multi = Array.isArray(value), current = multi ? value : value === null ? [] : [value]
+  const sheet = multi || options.length > DROPDOWN_MAX
+  useEffect(() => {
+    if (!open || sheet) return
+    menu.current?.scrollIntoView({ block: 'nearest' }) // a field low on the page: bring its whole menu into view
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', onDown); window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey) }
+  }, [open, sheet])
   const picked = options.filter((o) => current.includes(o.value))
   const text = picked.length > 1 ? (picked.length === options.length ? 'All' : `${picked.length} selected`) : picked[0]?.label
   return (
-    <div className="field select" data-error={!!error || undefined} data-disabled={disabled || undefined}>
+    <div className="field select" ref={box} data-error={!!error || undefined} data-disabled={disabled || undefined}>
       {label && <span id={`${id}-l`} className="field__label t-14-semibold">{label}</span>}
-      <button type="button" role="combobox" disabled={disabled} className="field__box field__box--48 select__trigger" aria-haspopup="dialog" aria-expanded={open}
-        aria-invalid={!!error || undefined} aria-labelledby={label ? `${id}-l ${id}-v` : undefined} onClick={() => { haptic('tap'); setOpen(true) }}>
+      <button type="button" role="combobox" disabled={disabled} className="field__box field__box--48 select__trigger" aria-haspopup={sheet ? 'dialog' : 'listbox'} aria-expanded={open}
+        aria-invalid={!!error || undefined} aria-labelledby={label ? `${id}-l ${id}-v` : undefined} onClick={() => { haptic('tap'); setOpen(!open) }}>
         <span id={`${id}-v`} className="field__input t-17-medium" data-placeholder={!text || undefined}>{text ?? placeholder}</span>
         <AltArrowDownIcon className="select__chevron" data-open={open || undefined} />
       </button>
       {error && <p className="field__note t-12-regular" role="alert">{error}</p>}
-      <PickSheet open={open} onClose={() => setOpen(false)} title={label ?? placeholder} options={options} value={current} multi={multi} onDone={(v) => onChange(multi ? v : v[0])} />
+      <AnimatePresence>
+        {open && !sheet && <motion.ul ref={menu} role="listbox" className="select__menu" aria-labelledby={label ? `${id}-l` : undefined}
+          initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+          transition={{ duration: 0.15, ease: EASE_OUT }}>
+          {options.map((o) => (
+            <li key={o.value} role="option" aria-selected={o.value === value}>
+              <button type="button" className="select__option t-14-medium" autoFocus={o.value === value} onClick={() => { haptic('tap'); onChange(o.value); setOpen(false) }}>
+                {o.label}{o.value === value && <CheckIcon />}
+              </button>
+            </li>
+          ))}
+        </motion.ul>}
+      </AnimatePresence>
+      {sheet && <PickSheet open={open} onClose={() => setOpen(false)} title={label ?? placeholder} options={options} value={current} multi={multi} onDone={(v) => onChange(multi ? v : v[0])} />}
     </div>
   )
 }

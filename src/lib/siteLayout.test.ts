@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addCols, addRows, allPanels, cellAt, clampView, colName, countPanels, cropToPanels, deleteCols, deleteRows, HEAD_H, HEAD_W, MAX_SIDE, newGrid, serialsOf, setPanels, setSerial, turnPanels, spanOf, W, H, zoomAt, type Grid } from './siteLayout'
+import { addCols, addRows, allPanels, cellAt, clampView, colName, countPanels, cropToPanels, deleteCols, deleteRows, HEAD_H, HEAD_W, MAX_SIDE, newGrid, serialsOf, setPanels, setSerial, setString, stringFill, stringsNote, stringsOf, turnPanels, withoutString, spanOf, W, H, zoomAt, type Grid } from './siteLayout'
 
 const show = (g: Grid) => g.map((r) => r.map((c) => (c ? '#' : '.')).join(''))
 const at = (r0: number, c0: number, r1 = r0, c1 = c0) => ({ r0, c0, r1, c1 })
@@ -28,6 +28,16 @@ test('a serial number goes to one panel, adds the panel if needed, and stays whe
   expect(serialsOf(setPanels(turnPanels(s, at(2, 2)), at(0, 0, 2, 2), true))).toEqual(['LMP1'])
   expect(serialsOf(setSerial(s, { r: 2, c: 2 }, undefined))).toEqual([])
   expect(serialsOf(setPanels(s, at(2, 2), false))).toEqual([])
+})
+
+test('selected panels go in a string; empty cells stay empty, and the string stays when they turn, get a serial or more are added', () => {
+  const s = setString(setString(g, at(0, 0, 0, 2), 2), at(1, 0), 1)
+  expect(s.map((row) => row.map((p) => p && p.string))).toEqual([[2, 2, null], [1, undefined, null], [null, null, null]])
+  expect([stringsOf(s), withoutString(s), stringsNote(s), stringsNote(g)]).toEqual([[1, 2], 1, ' · 2 strings, 1 not marked', ''])
+  expect(stringsNote(setString(g, at(0, 0, 2, 2), 1))).toBe(' · 1 string')
+  expect(setPanels(setSerial(turnPanels(s, at(0, 0)), { r: 0, c: 0 }, 'LMP1'), at(0, 0, 2, 2), true)[0]![0]).toEqual({ flat: true, serial: 'LMP1', string: 2 })
+  expect(stringsOf(setString(s, at(0, 0, 2, 2), undefined))).toEqual([])
+  expect([stringFill(), stringFill(5)]).toEqual([stringFill(1), stringFill(1)])
 })
 
 test('new rows and columns go after the selection, as many as are selected', () => {

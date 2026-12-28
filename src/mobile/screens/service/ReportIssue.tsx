@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { CloseIcon, PhoneCallingIcon, WrenchIcon } from '@solar-icons/react/linear'
 import { AddCircleIcon } from '@solar-icons/react/bold'
 import { Button } from '../../../components/Button'
@@ -7,7 +7,7 @@ import { Header } from '../../components/Display'
 import { Textarea } from '../../components/Field'
 import { Dialog, Select, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../../app/session'
-import { newRequest, type IssueCategory, type SupportType } from '../../../lib/service'
+import { newRequest, type IssueCategory, type IssueDraft, type SupportType } from '../../../lib/service'
 import { phoneField } from '../../../lib/validate'
 import { haptic } from '../../../lib/haptics'
 import './service.css'
@@ -21,13 +21,14 @@ export function ReportIssue() {
   const nav = useNavigate()
   const s = useSession()
   const toast = useToast()
+  const draft: IssueDraft | undefined = useLocation().state?.draft
   const plants = s.user?.plants ?? []
   const open = s.user?.current?.startsWith('own:') ? Number(s.user.current.slice(4)) : 0
   const [plant, setPlant] = useState(String(open < plants.length ? open : 0))
-  const [category, setCategory] = useState<IssueCategory | null>(null)
-  const [text, setText] = useState('')
+  const [category, setCategory] = useState<IssueCategory | null>(draft?.category ?? null)
+  const [text, setText] = useState(draft?.text ?? '')
   const [photos, setPhotos] = useState<string[]>([]) // object URLs for the previews
-  const [support, setSupport] = useState<SupportType | null>(null)
+  const [support, setSupport] = useState<SupportType | null>(draft?.support ?? null)
   const [tried, setTried] = useState(false)
   const [discard, setDiscard] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -35,7 +36,7 @@ export function ReportIssue() {
   const u = s.user
 
   const short = text.trim().length < MIN_TEXT
-  const dirty = category !== null || text.trim() !== '' || photos.length > 0 || support !== null
+  const dirty = category !== (draft?.category ?? null) || text.trim() !== (draft?.text ?? '') || photos.length > 0 || support !== (draft?.support ?? null)
   const back = () => (dirty ? setDiscard(true) : nav(-1))
 
   // shortcut: photos stay on the phone as previews and are not uploaded; send them with the request once there is a backend.

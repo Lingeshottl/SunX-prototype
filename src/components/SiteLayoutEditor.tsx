@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { AddIcon, AddSquareIcon, EraserIcon, MinusIcon, QrCodeIcon, RestartIcon, UndoLeftIcon, UndoRightIcon } from '@solar-icons/react/linear'
+import { AddIcon, AddSquareIcon, EraserIcon, LinkIcon, MinusIcon, QrCodeIcon, RestartIcon, UndoLeftIcon, UndoRightIcon } from '@solar-icons/react/linear'
 import { IconButton } from './Button'
 import { useTheme } from '../app/theme'
 import { haptic } from '../lib/haptics'
-import { addCols, addRows, allPanels, cellAt, clampView, colName, countPanels, deleteCols, deleteRows, H, HEAD_H, HEAD_W, MAX_SIDE, panelBox, setPanels, setSerial, spanOf, turnPanels, W, zoomAt, type Cell, type Grid, type Span, type View } from '../lib/siteLayout'
+import { addCols, addRows, allPanels, cellAt, clampView, colName, countPanels, deleteCols, deleteRows, H, HEAD_H, HEAD_W, MAX_SIDE, panelBox, setPanels, setSerial, setString, spanOf, stringFill, stringName, stringsOf, turnPanels, W, withoutString, zoomAt, type Cell, type Grid, type Span, type View } from '../lib/siteLayout'
 import { panelWorks } from '../lib/onboarding'
 import '../styles/site-layout.css'
 
@@ -28,6 +28,7 @@ export function SiteLayoutEditor({ grid, onChange, target, ask }: {
   const [picked, setPicked] = useState<Picked>({ r0: 0, c0: 0, r1: 0, c1: 0 }) // r0, c0: where it started; r1, c1: where it ends
   const [past, setPast] = useState<Grid[]>([]), [next, setNext] = useState<Grid[]>([]) // for Undo and Redo
   const [asking, setAsking] = useState<Cell | null>(null)
+  const [stringing, setStringing] = useState(false) // the row of strings to choose from is open
   const rows = grid.length, cols = grid[0]!.length
   // Undo and deleting can leave the selection or the view past the edge.
   const { by } = picked
@@ -93,11 +94,15 @@ export function SiteLayoutEditor({ grid, onChange, target, ask }: {
       const panel = grid[r]![k]
       if (!panel) continue
       const b = panelBox(panel), px = snap(left(k) + b.x * z), py = snap(top(r) + b.y * z), pw = snap(b.w * z), ph = snap(b.h * z)
-      c.fillStyle = '#1f4a8a'; c.fillRect(px, py, pw, ph)
+      c.fillStyle = stringFill(panel.string); c.fillRect(px, py, pw, ph)
       c.fillStyle = 'rgba(255, 255, 255, 0.14)' // the lines between the panel's own cells
       const nx = panel.flat ? 4 : 2, ny = panel.flat ? 2 : 4
       for (let i = 1; z >= 0.5 && i < nx; i++) c.fillRect(snap(px + (pw * i) / nx), py, snap(1), ph)
       for (let i = 1; z >= 0.5 && i < ny; i++) c.fillRect(px, snap(py + (ph * i) / ny), pw, snap(1))
+      if (panel.string && z >= 0.5) { // in the corner, clear of the serial number's tick
+        c.font = `500 ${9 * z}px ${color('--font-family-body') || 'sans-serif'}`; c.textAlign = 'left'; c.textBaseline = 'top'
+        c.fillStyle = '#fff'; c.fillText(stringName(panel.string), px + 3 * z, py + 3 * z)
+      }
       if (!panel.serial) continue
       // It has its serial number: a green tick if it works, a red cross if not, a plain tick if we can't tell.
       const ox = px + pw / 2, oy = py + ph / 2, works = panelWorks(panel.serial)
@@ -231,11 +236,12 @@ export function SiteLayoutEditor({ grid, onChange, target, ask }: {
   const only = cells === 1 ? grid[span.r0]![span.c0] : null, some = grid.some((row, r) => r >= span.r0 && r <= span.r1 && row.some((p, c) => p && c >= span.c0 && c <= span.c1))
   const works = only?.serial ? panelWorks(only.serial) : undefined
   const first = `${colName(span.c0)}${span.r0 + 1}`
+  const strings = stringsOf(grid), left = withoutString(grid)
   const nRows = span.r1 - span.r0 + 1, nCols = span.c1 - span.c0 + 1, many = (n: number, one: string) => (n > 1 ? `${n} ${one}s` : one)
   return (
     <div className="site-layout">
       <div className="site-layout__status t-14-medium">
-        <span role="status">{cells > 1 ? `${first}:${colName(span.c1)}${span.r1 + 1} · ${cells} cells` : [first, only ? only.serial : 'Empty'].filter(Boolean).join(' · ')}
+        <span role="status">{cells > 1 ? `${first}:${colName(span.c1)}${span.r1 + 1} · ${cells} cells` : [first, only ? only.string && stringName(only.string) : 'Empty', only?.serial].filter(Boolean).join(' · ')}
           {/* The picture shows these; a screen reader can't see it. */}
           {only && <span className="visually-hidden">{only.flat ? ', Horizontal' : ', Vertical'}{works === undefined ? '' : works ? ', Working' : ', Not Working'}</span>}</span>
         <span>{target ? `${total} of ${target} panels placed` : `${total} ${total === 1 ? 'panel' : 'panels'}`}</span>
@@ -251,12 +257,26 @@ export function SiteLayoutEditor({ grid, onChange, target, ask }: {
         <canvas ref={map} className="site-layout__map" style={{ width: mapW, height: mapH }} aria-hidden
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); centreOn(e) }} onPointerMove={(e) => { if (e.buttons) centreOn(e) }} />
       </div>
+      {stringing && (
+        <div className="site-layout__strings" role="group" aria-label="Strings">
+          <p className="t-12-regular text-secondary" role="status">{!strings.length ? 'A string is a group of panels wired together. Select its panels, then tap its name.'
+            : left ? `${left} ${left === 1 ? 'panel has' : 'panels have'} no string yet` : 'Every panel has a string'}</p>
+          <div>
+            {Array.from({ length: Math.max(2, (strings.at(-1) ?? 0) + 1) }, (_, i) => i + 1).map((n) => (
+              <button key={n} type="button" className="site-layout__string t-14-medium" style={{ background: stringFill(n) }} disabled={!some}
+                onClick={() => { haptic('tap'); change(setString(grid, span, n)) }}>{stringName(n)}</button>
+            ))}
+            <button type="button" className="site-layout__string t-14-medium" disabled={!some} onClick={() => { haptic('tap'); change(setString(grid, span, undefined)) }}>None</button>
+          </div>
+        </div>
+      )}
       <div className="site-layout__tools" role="toolbar" aria-label="Layout Tools">
         <Tool icon={<UndoLeftIcon />} label="Undo" disabled={!past.length} onClick={undo} />
         <Tool icon={<UndoRightIcon />} label="Redo" disabled={!next.length} onClick={redo} />
         <span className="site-layout__divider" aria-hidden />
         <Tool icon={full ? <EraserIcon /> : <AddSquareIcon />} label={`${full ? 'Remove' : 'Add'} ${cells > 1 ? 'Panels' : 'Panel'}`} tone={full ? 'danger' : 'brand'} onClick={() => change(setPanels(grid, span, !full))} />
         <Tool icon={<RestartIcon />} label={cells > 1 ? 'Rotate Panels' : 'Rotate Panel'} disabled={!some} onClick={() => change(turnPanels(grid, span))} />
+        <Tool icon={<LinkIcon />} label="Set String" pressed={stringing} disabled={!total} onClick={() => setStringing(!stringing)} />
         {!by && <Tool icon={<QrCodeIcon />} label={only?.serial ? 'Panel Info' : 'Scan QR'} disabled={cells > 1} onClick={() => setAsking({ r: span.r0, c: span.c0 })} />}
         {by !== 'cols' && <Tool icon={<LineIcon />} label={`Add ${many(nRows, 'Row')}`} disabled={rows >= MAX_SIDE} onClick={() => change(addRows(grid, span))} />}
         {by !== 'rows' && <Tool icon={<LineIcon column />} label={`Add ${many(nCols, 'Column')}`} disabled={cols >= MAX_SIDE} onClick={() => change(addCols(grid, span))} />}
@@ -269,10 +289,10 @@ export function SiteLayoutEditor({ grid, onChange, target, ask }: {
 }
 
 /** A toolbar button: icon over its name, which breaks before its last word so every name takes two short lines. */
-function Tool({ icon, label, tone, disabled, onClick }: { icon: ReactNode; label: string; tone?: 'brand' | 'danger'; disabled?: boolean; onClick: () => void }) {
+function Tool({ icon, label, tone, pressed, disabled, onClick }: { icon: ReactNode; label: string; tone?: 'brand' | 'danger'; pressed?: boolean; disabled?: boolean; onClick: () => void }) {
   const at = label.lastIndexOf(' ')
   return (
-    <button type="button" className="site-layout__tool t-12-medium" data-tone={tone} disabled={disabled} onClick={() => { haptic('tap'); onClick() }}>
+    <button type="button" className="site-layout__tool t-12-medium" data-tone={tone} aria-expanded={pressed} disabled={disabled} onClick={() => { haptic('tap'); onClick() }}>
       {icon}<span>{at < 0 ? label : <>{label.slice(0, at)} <br />{label.slice(at + 1)}</>}</span>
     </button>
   )

@@ -1,18 +1,19 @@
 import { useId } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { HistoryIcon, InfoCircleIcon, PlugCircleIcon, SettingsIcon, SunIcon } from '@solar-icons/react/linear'
+import { HistoryIcon, InfoCircleIcon, PlugCircleIcon, SunIcon } from '@solar-icons/react/linear'
 import { Header, Banner, MenuItem } from '../../components/Display'
 import { useSession } from '../../../app/session'
 import { SUPPORT, na, type Logger } from '../../../lib/devices'
 import { solarsOf } from '../../../lib/onboarding'
+import { cleaningDraft } from '../../../lib/service'
 import { SiteLayoutView } from '../../../components/SiteLayoutView'
 import { Heartbeat } from '../../../components/Heartbeat'
 import { DeviceHero } from '../../../screens/devices/DeviceHero'
 import { IMAGE, NearbyNote, Section, Skeleton, StateBanners, useDevices } from './Devices'
 import { NoLiveData } from '../../components/PlantSheet'
 import { PanelsPage, useSheetUp } from './PanelsPage'
+import { PanelsPageByPanel } from './PanelsPageByPanel'
 import { BatteryBody } from './BatteryBody'
-import { settings } from './DeviceInfo'
 import '../onboarding/onboarding.css'
 import { Stat } from '../home/Home'
 import '../home/home.css'
@@ -20,7 +21,7 @@ import './devices.css'
 
 const call = () => { location.href = `tel:${SUPPORT.phone.replace(/\s/g, '')}` }
 
-/** Device page (spec §2–§5): status header → right now → today → device-specific → history. Details and settings open on their own page from the info button. View only. */
+/** Device page (spec §2–§5): status header → right now → today → device-specific → history. Details open on their own page. View only. */
 export function DeviceDetail() {
   const nav = useNavigate()
   const loc = useLocation()
@@ -38,11 +39,10 @@ export function DeviceDetail() {
 
   const back = () => (sheetUp ? setSheetUp(false) : loc.state?.fromList ? nav(-1) : nav(`/devices${loc.search}`, { replace: true })) // the plant stays selected: it lives in the session
 
-  const info = (tab: 'info' | 'settings') => nav(`/devices/${d.id}/info${loc.search}`, { state: { fromDetail: true, tab } })
+  const info = () => nav(`/devices/${d.id}/info${loc.search}`, { state: { fromDetail: true } })
 
   const header = (
-    /* Settings stay a header button (only devices that have them); the device's details are a row at the end of the page. */
-    <Header center title={d.name} onBack={back} actions={data.live && settings(d) ? [{ icon: SettingsIcon, label: 'Settings', onClick: () => info('settings') }] : undefined} />
+    <Header center title={d.name} onBack={back} />
   )
   const banners = <>
     {d.status === 'Fault' && (
@@ -50,12 +50,13 @@ export function DeviceDetail() {
     )}
     <StateBanners updated={data.updated} phoneOffline={data.live && data.phoneOffline} plantOffline={data.state === 'offline'} />
   </>
-  const details = <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info('info')} />
+  const details = <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info()} />
 
+  const PanelsView = new URLSearchParams(loc.search).get('by') === 'panel' ? PanelsPageByPanel : PanelsPage
   if (d.kind === 'panels' && live && !data.loading) return (
     <div className="screen devices-detail panels-page">
       {header}
-      <PanelsPage d={d} data={data} banners={banners}>{details}</PanelsPage>
+      <PanelsView d={d} data={data} banners={banners} onService={data.own >= 0 ? () => nav('/report-issue', { state: { draft: cleaningDraft(d.panels.dust.pct) } }) : undefined}>{details}</PanelsView>
     </div>
   )
 

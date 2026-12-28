@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { ConditionerIcon, FridgeIcon, HourglassIcon, LightbulbIcon, ShieldCheckIcon, SunIcon, TransmissionIcon, WaterdropIcon, WiFiRouterMinimalisticIcon } from '@solar-icons/react/linear'
+import { ConditionerIcon, FridgeIcon, LightbulbIcon, ShieldCheckIcon, SunIcon, TransmissionIcon, WaterdropIcon, WiFiRouterMinimalisticIcon } from '@solar-icons/react/linear'
 import type { IconType } from '../../../components/Button'
-import { Badge, Header, MenuItem } from '../../components/Display'
+import { BatteryDay } from '../../../components/BatteryDay'
+import { CutList } from '../../../components/CutList'
+import { Header, MenuItem } from '../../components/Display'
 import { SegmentedControl, Toggle } from '../../components/Controls'
 import { BottomSheet, useToast } from '../../components/Overlay'
 import { saveUser, useSession } from '../../../app/session'
 import {
-  DEFAULT_SETTINGS, LOADS, MODES, ago, backup, clock, coverage, covered, cutMin, day, hm, loadKw, na,
+  DEFAULT_SETTINGS, LOADS, MODES, backup, coverage, hm, loadKw, na,
   type Battery, type BatterySettings, type LoadId,
 } from '../../../lib/devices'
 import { Section, StateBanners, useDevices } from './Devices'
@@ -44,35 +46,17 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
   return <>
     {/* The cards sit 8px apart every way, like Home's. */}
     <div className="dev-stack">
-    {/* Side by side: how long the battery lasts, and energy in and out of it today. */}
-    <div className="dev-pair">
-    <div className="menu-list dev-card">
-      <HourglassIcon className="dev-card__icon" aria-hidden />
-      <div className="dev-card__body">
-        {'time' in est
-          ? <span className="dev-backup__stats">{[...est.time.matchAll(/(\d+)\s*([a-z]+)/g)].map(([, n, u]) => // "~5h 40m" → 05 h 40 m
-              <Stat key={u} value={n.padStart(2, '0')} unit={u} size="t-32-semibold" unitSize="t-17-regular" />)}</span>
-          : <span className="t-17-semibold">{est.note}</span>}
-        <span className="t-14-regular text-secondary">Backup Available</span>
+    <div className="home-card dev-card__body">
+      {'time' in est ? <span className="t-32-semibold">{est.time.replace('~', '')}</span> : <span className="t-17-semibold">{est.note}</span>}
+      <span className="t-14-regular text-secondary">Backup Available</span>
+    </div>
+    <BatteryDay d={d}>
+      <div className="bat-day__totals">
+        <span><Stat value={na(d.chargedKwh)} unit={d.chargedKwh === null ? undefined : 'kWh'} /><span className="t-14-regular text-secondary">Charged Today</span></span>
+        <span><Stat value={na(d.dischargedKwh)} unit={d.dischargedKwh === null ? undefined : 'kWh'} /><span className="t-14-regular text-secondary">Used Today</span></span>
       </div>
+    </BatteryDay>
     </div>
-    <div className="menu-list dev-io">
-      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Charged Today</span><Stat value={na(d.chargedKwh)} unit={d.chargedKwh === null ? undefined : 'kWh'} /></span>
-      <span className="dev-io__cell"><span className="t-14-regular text-secondary">Discharged Today</span><Stat value={na(d.dischargedKwh)} unit={d.dischargedKwh === null ? undefined : 'kWh'} /></span>
-    </div>
-    </div>
-
-    </div>
-
-    {d.cells && <section className="dev-group" aria-labelledby="cells-title">
-      <span className="dev-group__head">
-        <h2 id="cells-title" className="t-19-semibold">Cell Voltages</h2>
-        <p className="t-12-regular text-secondary">Highest {Math.max(...d.cells).toFixed(2)} V · Lowest {Math.min(...d.cells).toFixed(2)} V · Updated {ago(d.readAt!, data.now)}{(data.live || data.plant?.datalogger) && d.readAt! < data.now && '. Updates when your phone is near the battery.'}</p>
-      </span>
-      <ol className="menu-list dev-cells">
-        {d.cells.map((v, i) => <li key={i}><span className="t-12-regular text-secondary">Cell {i + 1}</span><span className="t-14-semibold">{v.toFixed(2)} V</span></li>)}
-      </ol>
-    </section>}
 
     {controls && <>
       {lock && <p className="dev-lock t-12-regular text-secondary">{lock}</p>}
@@ -141,13 +125,7 @@ export function PowerCutHistory() {
         <StateBanners updated={data.updated} phoneOffline={data.phoneOffline} plantOffline={data.state === 'offline'} />
         {!d.failed && d.cuts.length > 0 && <CoverSummary cuts={d.cuts} now={data.now} />}
         <Section failed={!!d.failed}>
-          {d.cuts.length ? d.cuts.map((c) => {
-            const cov = covered(c, data.now)
-            const when = c.end ? `${day(c.start)}, ${clock(c.start)} – ${clock(c.end)}` : day(c.start)
-            return <MenuItem key={c.start.getTime()} label={c.end ? hm(cutMin(c, data.now)) : `Ongoing since ${clock(c.start)}`}
-              subtext={when}
-              badge={<Badge tone={cov === 'Covered' ? 'success' : cov === 'Partly Covered' ? 'warning' : cov ? 'error' : 'neutral'} showIcon={false}>{cov === 'Partly Covered' ? `${hm(c.coveredMin!)} Covered` : cov ?? 'Not available'}</Badge>} />
-          }) : <MenuItem label="No Recent Power Cuts" />}
+          {d.cuts.length ? <CutList cuts={d.cuts} now={data.now} /> : <MenuItem label="No Recent Power Cuts" />}
         </Section>
       </div>
     </div>

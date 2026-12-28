@@ -15,6 +15,15 @@
 /* On a phone 5.5 buttons show: the half one says there's more to scroll to. */
 [data-view='mobile'] .site-layout__tools { justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 [data-view='mobile'] .site-layout__tool { flex: 0 0 calc(100% / 5.5); }
+.site-layout__tool[aria-expanded='true'] { background: var(--bg-muted); color: var(--texts-brand); }
+/* The strings to choose from, over the toolbar while Set String is on. */
+.site-layout__strings { display: flex; flex-direction: column; gap: var(--gap-8); padding: var(--gap-12) var(--padding-x-16) 0; }
+.site-layout__strings p { margin: 0; }
+.site-layout__strings > div { display: flex; gap: var(--gap-8); overflow-x: auto; scrollbar-width: none; }
+.site-layout__string { flex: 0 0 auto; min-width: 48px; height: 36px; padding: 0 var(--gap-12); border: 0; border-radius: var(--radius-8); background: var(--bg-muted); color: #fff; cursor: pointer; }
+.site-layout__string:last-child { color: var(--texts-primary); }
+.site-layout__string:disabled { opacity: 0.4; cursor: default; }
+.site-layout__string:focus-visible { outline: 2px solid var(--input-border-focus); outline-offset: -2px; }
 .site-layout__divider { flex: 0 0 1px; margin: var(--gap-8) 0; background: var(--border-default); }
 .site-layout__tool svg { width: 24px; height: 24px; }
 .site-layout__tool[data-tone='brand'] { color: var(--texts-brand); }
@@ -25,4 +34,3 @@
 
 /* A saved layout on the Solar Panels page. */
 .site-layout-view { display: block; width: calc(100% - 2 * var(--padding-x-16)); max-height: 280px; margin: var(--padding-y-16) auto; }
-.site-layout-view > path { fill: #1f4a8a; }

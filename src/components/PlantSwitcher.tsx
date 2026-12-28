@@ -7,7 +7,7 @@ import { Badge, Banner } from './Display'
 import { MenuPopover, PopoverItem, useToast } from './Overlay'
 import { saveUser, useSession } from '../app/session'
 import { haptic } from '../lib/haptics'
-import { batteriesOf, hasInverter, isHelios } from '../lib/onboarding'
+import { batteriesOf, hasInverter, isHelios, type PlantSetup } from '../lib/onboarding'
 
 /** The user's own plants (Owner) then plants shared with them (Guest), and which one is selected. */
 export function usePlants() {
@@ -23,13 +23,13 @@ export function usePlants() {
   return { list, current, choose }
 }
 
-/** Adds a device to an existing plant from the Devices page (flow v2): the scan or form saves onto that plant and comes back here. */
+/** Adds a device to an existing plant from the Devices page (flow v2): the scan or form saves onto that plant and comes back here. With a `draft` from `editForm` it edits one it has. */
 export function useAddDevice() {
   const s = useSession()
   const nav = useNavigate()
-  return (own: number, route: string) => {
+  return (own: number, route: string, draft?: Partial<PlantSetup>) => {
     const idx = (window.history.state?.idx as number | undefined) ?? 0
-    s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own } })
+    s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own, ...draft } })
     nav(route)
   }
 }

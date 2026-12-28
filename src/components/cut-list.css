@@ -1,0 +1,10 @@
+/* A power cut: date and length lead, time and result support them, and the bar shows the share the battery covered. */
+.cut { display: flex; flex-direction: column; gap: 2px; padding: var(--gap-16); }
+.cut + .cut { border-top: 1px solid var(--border-default); }
+.cut__line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-12); }
+.cut__state { display: flex; align-items: center; gap: 4px; color: var(--texts-primary); }
+.cut__state svg { width: 16px; height: 16px; color: var(--icon-success); }
+.cut[data-covered="Partly Covered"] svg { color: var(--icon-warning); }
+.cut[data-covered="Not Covered"] svg { color: var(--icon-error); }
+.cut__bar { height: 6px; margin-top: var(--gap-8); border-radius: 3px; background: color-mix(in srgb, var(--texts-secondary) 28%, transparent); overflow: clip; }
+.cut__bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #5be59a, #1fbf66); } /* the battery bar's green */

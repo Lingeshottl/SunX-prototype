@@ -4,6 +4,9 @@ export type VisitStatus = 'Pending' | 'Completed' // pending = booked, technicia
 export type Visit = { id: number; plant: number; at: Date; type: VisitType; status: VisitStatus; title: string; notes: string; ref?: string }
 
 export type IssueCategory = 'Application' | 'Inverter' | 'Battery' | 'Solar Panels' | 'Others'
+/** What the form starts with when another page already knows the problem; sent as the page's `state.draft`. */
+export type IssueDraft = { category: IssueCategory; text: string; support: SupportType }
+export const cleaningDraft = (dustPct: number): IssueDraft => ({ category: 'Solar Panels', support: 'Service Visit', text: `My solar panels need cleaning. The app shows about ${dustPct}% of their output is lost to dust.` })
 export type SupportType = 'Service Visit' | 'Callback'
 
 /** A sent Report an Issue form, as a pending row in Service History. plant = -1 when the account has no plant. */

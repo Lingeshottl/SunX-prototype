@@ -2,8 +2,12 @@
 .roof { position: relative; display: flex; flex-direction: column; gap: var(--gap-16); }
 .roof > p { text-align: center; }
 .home-card.pv { gap: var(--gap-16); }
-.roof p, .roof ul, .roof__detail dl, .pv h2, .pv dl, .pv p { margin: 0; padding: 0; }
+.roof p, .roof ul, .roof__detail dl, .roof__detail h2, .pv h2, .pv dl, .pv p { margin: 0; padding: 0; }
 .pv-stack { display: flex; flex-direction: column; gap: var(--gap-8); }
+/* Dust and Shade are their own groups: a title close to its card, and more room around the two than between the figures above. */
+.pv-losses { display: flex; flex-direction: column; gap: var(--gap-24); margin: var(--gap-16) 0; }
+.pv-loss { display: flex; flex-direction: column; gap: var(--gap-12); }
+.pv-loss > .pv-row { padding: 0 var(--padding-x-4); }
 .pv-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--gap-12); }
 
 /* Square spots, so a panel fits either way round, as in the layout editor. They shrink to fit a home's roof but stay readable; a bigger one scrolls. --z: the zoom. */
@@ -22,6 +26,8 @@
   background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 25% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 75% 0 / 1px 100% no-repeat, var(--fill); }
 .roof__panel:active { transform: scale(0.97); }
 .roof__panel[aria-pressed='true'], .roof__panel:focus-visible { outline: 2px solid var(--border-brand); outline-offset: 2px; }
+.roof__panel[data-in] { outline: 2px solid var(--border-brand); outline-offset: 2px; }
+.roof__panel[data-in][aria-pressed='true'] { outline: 3px solid var(--texts-primary); } /* the tapped one, among its string's */
 .roof__panel small { font-size: calc(10 * var(--u)); }
 /* Active: a green dot. Inactive: a ring, so it doesn't rest on colour alone. Both sit on the panel's dark fill in both themes. */
 .roof__panel i { position: absolute; top: calc(4 * var(--u)); right: calc(4 * var(--u)); width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; background: #4ade80; }
@@ -35,6 +41,12 @@
 .roof__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap-4) var(--gap-16); list-style: none; }
 .roof__legend li { display: inline-flex; align-items: center; gap: 6px; }
 .roof__legend li::before { content: ''; width: 8px; height: 8px; background: var(--fill); }
+.roof__string { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--gap-8); border: 0; border-radius: 8px; background: none; color: var(--texts-primary); font: inherit; cursor: pointer; }
+.roof__string[data-mapped]::before { content: ''; width: 8px; height: 8px; background: var(--fill); }
+.roof__string > span { color: var(--texts-secondary); }
+.roof__string[aria-pressed='true'] { background: var(--bg-surface); }
+.roof__string:focus-visible { outline: 2px solid var(--border-brand); }
+.roof__legend li:has(.roof__string)::before { content: none; }
 .home-card.roof__detail { gap: var(--gap-8); }
 .roof__status { color: var(--badge-subtle-success-text); }
 .roof__status[data-status='Low Output'] { color: var(--badge-subtle-warning-text); }
@@ -43,14 +55,27 @@
 .roof__facts { display: flex; flex-direction: column; gap: var(--gap-8); }
 .roof__facts dd { margin: 0; }
 
+.roof__facts[hidden] { display: none; }
+/* Now and the daily average, side by side. */
+.pv-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-8); }
+
+/* The figure is a button that reaches over its whole card. */
+.home-card.roof__detail { position: relative; }
+.pv-now { display: flex; align-items: flex-start; gap: var(--gap-8); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.pv-now > .home-card__text { flex: 1; }
+.pv-now > svg { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; color: var(--texts-secondary); }
+.pv-now ~ dl { padding-top: var(--gap-8); }
+button.pv-now { cursor: pointer; }
+button.pv-now::after { content: ''; position: absolute; inset: 0; }
+button.pv-now:focus-visible { outline: none; }
+button.pv-now:focus-visible::after { outline: 2px solid var(--border-brand); outline-offset: -2px; border-radius: 12px; }
+
 .pv-chart { display: flex; flex-direction: column; gap: var(--gap-8); }
 .pv-plot { position: relative; touch-action: pan-y; cursor: crosshair; }
 .pv-plot svg { display: block; width: 100%; height: 96px; overflow: visible; }
 .pv-line { fill: none; stroke: var(--icon-brand); stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.pv-line--expected, .pv-line--limit { stroke: var(--texts-secondary); stroke-width: 1.5px; stroke-dasharray: 4 4; }
-.pv-line--limit { stroke-width: 1px; opacity: 0.7; }
+.pv-line--expected { stroke: var(--texts-secondary); stroke-width: 1.5px; stroke-dasharray: 4 4; }
 .pv-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--texts-secondary); pointer-events: none; }
-.pv-event { position: absolute; top: 0; padding-left: 4px; border-left: 1px solid var(--border-strong); color: var(--texts-secondary); pointer-events: none; }
 .roof__facts .btn { margin: -4px -8px -4px 0; } /* its label lines up with the values, and the row stays as tall as the others */
 .pv-today { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap-8); }
 .pv-today .badge { flex-shrink: 0; }
@@ -58,7 +83,45 @@
 .pv-legend i { width: 14px; border-top: 2px solid var(--icon-brand); }
 .pv-legend i:not(:first-child) { margin-left: var(--gap-8); }
 .pv-legend i[data-expected] { border-top: 2px dashed var(--texts-secondary); }
+/* Dust, a bar a day. The dashed line is where it's time to clean, and runs on to the left under its label; what washed the dust off is named above the bars, with its date and a line down to the middle of that day's bar. */
+.pv-map .pv-plot.pv-days { flex-direction: row; align-items: flex-end; height: 96px; margin-top: 40px; border-bottom: 1px solid var(--border-default); }
+.pv-days > i { flex: 1; border-radius: 2px 2px 0 0; }
+.pv-days > i[data-at] { box-shadow: 0 0 0 1px var(--texts-primary); }
+.pv-days::after { content: ''; position: absolute; inset: auto 0 var(--limit) -28px; border-top: 1px dashed var(--texts-secondary); pointer-events: none; }
+.pv-days__limit { position: relative; width: 20px; margin-top: 40px; }
+.pv-days__limit > span { position: absolute; bottom: calc(var(--limit) + 2px); }
+.pv-event { position: absolute; top: -40px; display: flex; flex-direction: column; margin-left: -1.5px; padding-left: 6px; border-left: 1px dashed var(--texts-secondary); pointer-events: none; }
+.pv-event > span { display: flex; align-items: center; gap: 4px; color: var(--texts-primary); }
+.pv-event svg { width: 14px; height: 14px; color: var(--icon-brand); }
+/* Shade by string and hour. */
+.pv-map { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--gap-8); }
+.pv-map__names, .pv-map .pv-plot { display: flex; flex-direction: column; gap: 2px; }
+.pv-map__names > span { display: flex; align-items: center; height: 24px; }
+.pv-map__axis { grid-column: 2; }
 .pv-hours { display: flex; gap: 2px; }
-.pv-hours i { flex: 1; height: 20px; border-radius: 4px; background: var(--energy-solar-tint); }
-.pv-hours i[data-shaded] { background: var(--texts-secondary); }
-@media (prefers-reduced-motion: reduce) { .roof__panel { transition: none; } }
+.pv-hours i { flex: 1; height: 24px; border-radius: 4px; }
+.pv-hours i[data-at] { box-shadow: 0 0 0 1px var(--texts-secondary); }
+.pv-map i[data-level], .pv-map__key i { background: color-mix(in srgb, var(--energy-home) var(--loss), var(--bg-surface)); }
+i[data-level='1'] { --loss: 35%; }
+i[data-level='2'] { --loss: 65%; }
+i[data-level='3'] { --loss: 100%; }
+.pv-map i[data-level='0'], .pv-map__key i[data-level='0'] { background: color-mix(in srgb, var(--texts-secondary) 16%, var(--bg-surface)); }
+.pv-map__key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap-4) var(--gap-12); }
+.pv-map__key > span { display: flex; align-items: center; gap: 6px; }
+.pv-map__key i { width: 10px; height: 10px; border-radius: 2px; }
+/* What to do about it, or that there's nothing to do. Alone in its card, the card is its box. */
+.pv-note { display: flex; align-items: center; gap: var(--gap-12); padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--texts-secondary) 10%, var(--bg-surface)); }
+.pv-note:has(.btn) { align-items: flex-start; }
+.pv-note__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-12); }
+.pv-note__text > .btn { margin: -4px 0 -4px -12px; } /* its label lines up with the text */
+.pv-note:only-child { padding: 0; background: none; }
+.pv-note > svg { flex-shrink: 0; width: 24px; height: 24px; color: var(--icon-success); }
+.pv-note > .pv-bulb { --bulb: color-mix(in srgb, var(--energy-solar) 85%, var(--energy-home)); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.pv-bulb line { stroke: var(--bulb); stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 200ms var(--ease-out), opacity 100ms; }
+.pv-bulb__glass { fill: var(--bulb); fill-opacity: 0; stroke: var(--icon-secondary); transition: fill-opacity 200ms ease, stroke 200ms ease; }
+.pv-bulb__shine { stroke: #fff; opacity: 0; transition: opacity 200ms ease; }
+.pv-bulb__base { stroke: var(--icon-secondary); }
+.pv-bulb[data-lit] .pv-bulb__glass { fill-opacity: 1; stroke: var(--bulb); transition-delay: 250ms; }
+.pv-bulb[data-lit] .pv-bulb__shine { opacity: 1; transition-delay: 250ms; }
+.pv-bulb[data-lit] line { stroke-dashoffset: 0; opacity: 1; transition-delay: calc(350ms + var(--i) * 40ms); }
+@media (prefers-reduced-motion: reduce) { .roof__panel, .pv-bulb * { transition: none; } }

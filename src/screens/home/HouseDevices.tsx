@@ -1,5 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { ground, type Pt } from '../../lib/houseShadow'
+import type { Broken, Part } from '../../lib/houseFaults'
 
 type Spot = [u: number, v: number, height: number]
 const sub = (p: Pt, q: Pt): Pt => [p[0] - q[0], p[1] - q[1]]
@@ -28,16 +29,29 @@ export const route = (points: Pt[]) => points.map((p, i) => {
   return `L${toward(points[i - 1])} Q${p} ${toward(points[i + 1])}`
 }).join(' ')
 
-/** A wire, with a soft shadow on the wall behind it (none where it hangs in the air). */
-function Wire({ along, inAir }: { along: Pt[]; inAir?: boolean }) {
+/** A wire, red when it is `broken`, with a soft shadow on the wall behind it (none where it hangs in the air). */
+function Wire({ along, inAir, broken }: { along: Pt[]; inAir?: boolean; broken: boolean }) {
   const d = route(along)
-  return <g fill="none" strokeWidth="3.2">{!inAir && <path d={d} stroke="#1c2740" strokeOpacity="0.22" transform="translate(2 3)" />}<path className="house__wire" d={d} /></g>
+  return <g fill="none" strokeWidth="3.2">{!inAir && <path d={d} stroke="#1c2740" strokeOpacity="0.22" transform="translate(2 3)" />}<path className="house__wire" data-broken={broken || undefined} d={d} /></g>
 }
 
+const CORNER = 9
+/** A case's sides, swept back to the wall behind its front. */
+const Sides = ({ of: { w, h, back: [bx, by] } }: { of: ReturnType<typeof box> }) => {
+  const r = CORNER, len = Math.hypot(bx, by), nx = -by / len, ny = bx / len // across the sweep, pointing up and to the right
+  return <>
+    <rect x={bx} y={by} width={w} height={h} rx={r} />
+    <path d={`M${w - r + nx * r} ${r + ny * r} l${bx} ${by} L${r - nx * r + bx} ${h - r - ny * r + by} l${-bx} ${-by} Z`} />
+  </>
+}
+/** A whole case's shape on the drawing, for FaultBlink. */
+const Silhouette = ({ of }: { of: ReturnType<typeof box> }) => <g transform={of.front}><Sides of={of} /><rect width={of.w} height={of.h} rx={CORNER} /></g>
+
 /** A plain case with rounded corners, the finish both devices share: its shadow on the wall, the sides swept back to the wall (lit top, shaded left), then the front. */
-function Case({ of: { w, h, back: [bx, by], front }, children }: { of: ReturnType<typeof box>; children?: ReactNode }) {
-  const id = useId(), r = 9
-  const len = Math.hypot(bx, by), nx = -by / len, ny = bx / len // across the sweep, pointing up and to the right
+function Case({ of, children }: { of: ReturnType<typeof box>; children?: ReactNode }) {
+  const { w, h, back: [bx, by], front } = of
+  const id = useId(), r = CORNER
+  const len = Math.hypot(bx, by), nx = -by / len, ny = bx / len // as in Sides
   return (
     <g transform={front}>
       <defs>
@@ -47,10 +61,7 @@ function Case({ of: { w, h, back: [bx, by], front }, children }: { of: ReturnTyp
         <filter id={id + 'soft'} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" /></filter>
       </defs>
       <rect x={bx + 8} y={by + 8} width={w} height={h} rx={r} fill="#1c2740" opacity="0.3" filter={`url(#${id}soft)`} />
-      <g fill={`url(#${id}side)`}>
-        <rect x={bx} y={by} width={w} height={h} rx={r} />
-        <path d={`M${w - r + nx * r} ${r + ny * r} l${bx} ${by} L${r - nx * r + bx} ${h - r - ny * r + by} l${-bx} ${-by} Z`} />
-      </g>
+      <g fill={`url(#${id}side)`}><Sides of={of} /></g>
       <rect width={w} height={h} rx={r} fill={`url(#${id}front)`} />
       <rect x="0.5" y="0.5" width={w - 1} height={h - 1} rx={r - 0.5} fill="none" stroke={`url(#${id}edge)`} />
       {children}
@@ -70,7 +81,7 @@ export const InverterFace = ({ powered }: { powered: boolean }) => <>
 const BAR = { x: BATTERY.w / 2 - 6, y: 30, w: 12, h: BATTERY.h - 60 }
 
 /** The inverter and battery side by side on the side wall, wired to each other, the grid and the home. The battery's light bar fills up to its charge (0 to 100; null leaves it dark). */
-export function HouseDevices({ charge, powered }: { charge: number | null; powered: boolean }) {
+export function HouseDevices({ charge, powered, broken }: { charge: number | null; powered: boolean; broken: Broken['wires'] }) {
   const id = useId()
   const lit = (BAR.h * (charge ?? 0)) / 100
   return (
@@ -81,10 +92,10 @@ export function HouseDevices({ charge, powered }: { charge: number | null; power
         <filter id={id + 'soft'} x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="4" /></filter>
       </defs>
       {/* The wires go in behind the cases, so none ends short of its device */}
-      <Wire along={[ground(0, 0.25, 200.8), ground(0, 0.25, 170)]} />
-      <Wire along={WIRES.grid.slice(0, 3)} />
-      <Wire along={WIRES.battery} />
-      <Wire along={WIRES.home} />
+      <Wire along={[ground(0, 0.25, 200.8), ground(0, 0.25, 170)]} broken={broken.includes('panels')} />
+      <Wire along={WIRES.grid.slice(0, 3)} broken={broken.includes('grid')} />
+      <Wire along={WIRES.battery} broken={broken.includes('battery')} />
+      <Wire along={WIRES.home} broken={broken.includes('home')} />
       <polygon points={pts([0, 0.53, 0], [-0.065, 0.53, 0], [-0.065, 0.8, 0], [0, 0.8, 0])} fill="#1c2740" opacity="0.4" filter={`url(#${id}soft)`} />
       <Case of={BATTERY}>
         <g clipPath={`url(#${id}bar)`}>
@@ -110,23 +121,28 @@ const Block = ({ u0, u1, v0, v1, h0, h1, colors: [lit, shade, under] = CEMENT }:
   <polygon points={pts([u0, v0, h0], [u1, v0, h0], [u1, v0, h1], [u0, v0, h1])} fill={lit} />
 </>
 
-/** The power grid: a cement utility pole with two cross arms and their porcelain insulators, in the same flat matte finish as the walls. */
-export function GridPole() {
+/** The grid's cement utility pole: two cross arms with their porcelain insulators, in the same flat matte finish as the walls. */
+const Pole = () => <>
+  <Block u0={U - 0.011} u1={U + 0.011} v0={V} v1={V + 0.02} h0={0} h1={745} />
+  {ARMS.map((h) => (
+    <g key={h}>
+      <polygon points={pts([U - 0.011, V, h - 9], [U + 0.011, V, h - 9], [U + 0.011, V, h], [U - 0.011, V, h])} fill={CEMENT[1]} /> {/* the arm's shadow on the post */}
+      <Block u0={U - REACH} u1={U + REACH} v0={V - 0.014} v1={V} h0={h} h1={h + 13} />
+      {[-0.9, -0.48, 0.48, 0.9].map((k) => <Block key={k} u0={U + k * REACH - 0.005} u1={U + k * REACH + 0.005} v0={V - 0.012} v1={V - 0.002} h0={h + 13} h1={h + 26} colors={PORCELAIN} />)}
+    </g>
+  ))}
+</>
+
+/** The power grid: its pole, the shadow at its foot and the wire up it. */
+export function GridPole({ broken }: { broken: boolean }) {
   const id = useId()
   const [x, y] = ground(U, V + 0.01)
   return (
     <g>
       <filter id={id} x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="3" /></filter>
       <ellipse cx={x} cy={y} rx="18" ry="5" fill="#1c2740" opacity="0.25" filter={`url(#${id})`} />
-      <Block u0={U - 0.011} u1={U + 0.011} v0={V} v1={V + 0.02} h0={0} h1={745} />
-      {ARMS.map((h) => (
-        <g key={h}>
-          <polygon points={pts([U - 0.011, V, h - 9], [U + 0.011, V, h - 9], [U + 0.011, V, h], [U - 0.011, V, h])} fill={CEMENT[1]} /> {/* the arm's shadow on the post */}
-          <Block u0={U - REACH} u1={U + REACH} v0={V - 0.014} v1={V} h0={h} h1={h + 13} />
-          {[-0.9, -0.48, 0.48, 0.9].map((k) => <Block key={k} u0={U + k * REACH - 0.005} u1={U + k * REACH + 0.005} v0={V - 0.012} v1={V - 0.002} h0={h + 13} h1={h + 26} colors={PORCELAIN} />)}
-        </g>
-      ))}
-      <Wire inAir along={WIRES.grid.slice(2)} />
+      <Pole />
+      <Wire inAir along={WIRES.grid.slice(2)} broken={broken} />
     </g>
   )
 }
@@ -143,8 +159,9 @@ const WIRES: Required<Wires> = {
 }
 
 /** The panels' wire, drawn apart from the rest because it lies on the roof; HouseDevices takes it on into the inverter. */
-export const PanelWire = () => <Wire along={[...WIRES.panels.slice(0, 2), ground(0, 0.25, 200)]} />
+export const PanelWire = ({ broken }: { broken: boolean }) => <Wire along={[...WIRES.panels.slice(0, 2), ground(0, 0.25, 200)]} broken={broken} />
 
+const FRONT = '105 330 993 636' // the house drawing's viewBox
 const lengthOf = (points: Pt[]) => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(...sub(p, points[i])), 0)
 const GLOW = 36 // length of one glow
 const SECONDS = 3.2 // per lap
@@ -155,16 +172,17 @@ const HIDDEN = [INVERTER.outline, BATTERY.outline, '743.6,460 660,551 400,551 40
 
 /**
  * Energy moving along the wires, laid over the house as its own drawing so that only this redraws on each frame.
- * It is a relay: as a glow is about to end at the inverter, the next ones leave it. By day the panels feed the home, battery and grid; at night the battery and grid feed the home.
+ * It is a relay: as a glow is about to end at the inverter, the next ones leave it. By day the panels feed the home, battery and grid; at night, or when the panels are down, the battery and grid feed the home. Nothing moves along `broken` wires.
  */
-export function EnergyFlow({ day, wires = WIRES, hidden = HIDDEN, seconds = SECONDS, viewBox = '105 330 993 636' }: { day: boolean; wires?: Wires; hidden?: string[]; seconds?: number; viewBox?: string }) {
+export function EnergyFlow({ sunUp, broken, wires = WIRES, hidden = HIDDEN, seconds = SECONDS, viewBox = FRONT }: { sunUp: boolean; broken: Broken['wires']; wires?: Wires; hidden?: string[]; seconds?: number; viewBox?: string }) {
   const id = useId()
+  const day = sunUp && !broken.includes('panels')
   const lap = lengthOf(wires.panels) + lengthOf(wires.home) // from the panels to the home; then the next glow sets off
   const handover = (day ? lengthOf(wires.panels) : lap - GLOW) - 20 // how far into the lap a glow touches the inverter; the 20 are the hidden ends of the wire in and the wire out
   const flows: { points: Pt[]; start: number; back?: boolean }[] = [
     ...(day ? [{ points: wires.panels, start: 0 }] : []),
     { points: wires.home, start: handover },
-    ...[...(wires.battery ? [wires.battery] : []), wires.grid].map((points) => (day ? { points, start: handover } : { points, start: 0, back: true })),
+    ...(['battery', 'grid'] as const).filter((w) => !broken.includes(w)).flatMap((w) => (wires[w] ? [wires[w]] : [])).map((points) => (day ? { points, start: handover } : { points, start: 0, back: true })),
   ]
   return (
     <svg key={String(day)} className="house__flow" viewBox={viewBox} aria-hidden> {/* the key restarts all the glows together */}
@@ -177,4 +195,16 @@ export function EnergyFlow({ day, wires = WIRES, hidden = HIDDEN, seconds = SECO
       </g>
     </svg>
   )
+}
+
+/** A mild red coming and going over the faulty devices, whose shapes are given. It is its own drawing, so the blink only fades it and redraws nothing. */
+export const FaultBlink = ({ parts, shapes, viewBox = FRONT }: { parts: Part[]; shapes: Record<Part, ReactNode>; viewBox?: string }) => (
+  <svg className="house__fault" viewBox={viewBox} aria-hidden>{parts.map((p) => <g key={p}>{shapes[p]}</g>)}</svg>
+)
+
+/** The first view's inverter, battery and pole for FaultBlink; the pole passes behind the roof's end. */
+export const DEVICE_SHAPES = {
+  inverter: <Silhouette of={INVERTER} />,
+  battery: <Silhouette of={BATTERY} />,
+  grid: <><clipPath id="pole-clear"><path clipRule="evenodd" d="M0 0 H1200 V1000 H0 Z M866.5,343.7 1073.9,582.1 1073.9,588.5 811,575.9 Z" /></clipPath><g clipPath="url(#pole-clear)"><Pole /></g></>,
 }

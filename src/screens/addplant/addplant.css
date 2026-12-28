@@ -95,6 +95,7 @@
 .menu-list:has(> .solar__specs) { overflow: visible; } /* a field's dropdown reaches past the card */
 .modal--layout .modal__content { height: 620px; padding: 0; } /* the canvas fills what the tools leave */
 .solar__specs { padding: var(--gap-12); } /* spec fields inside the Panel Specifications card */
+.form-row > .toggle { justify-content: space-between; min-height: 44px; } /* a Yes/No question: label left, switch right */
 
 /* Add Plant › Plant Location: a draggable map under a fixed pin, with the search and address panel beside it (over its lower part on a phone). */
 .loc-map__main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: row-reverse; margin: var(--gap-12) var(--page-inset) var(--padding-y-24); overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-12); }

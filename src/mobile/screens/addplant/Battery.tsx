@@ -34,10 +34,10 @@ function BatteryForm() {
   const nav = useNavigate()
   const done = useDeviceDone()
   const setup = s.setup!, list = batteriesOf(setup)
-  // Setup has one battery entry, so coming back to this step edits it; on the Devices page the form always adds another.
+  // Setup has one battery entry, so coming back to this step edits it; from the Devices page the form always adds another, from Device Information (`entry`) it fills in one.
   const scanned: string | undefined = useLocation().state?.serial || undefined, lum = scanned ? luminousBattery(scanned) : null // from the scanner
   // A Luminous battery scanned after another brand's replaces it, so it starts from an empty form.
-  const idx = setup.edit === undefined ? 0 : list.length, b = lum && list[idx] && !isLuminous(list[idx].brand) ? undefined : list[idx]
+  const idx = setup.edit === undefined ? 0 : setup.entry ?? list.length, b = lum && list[idx] && !isLuminous(list[idx].brand) ? undefined : list[idx]
   const form = useRef<HTMLFormElement>(null)
   const known = !b || BRANDS.some((x) => x.value === b.brand)
   const [brandPick, setBrandPick] = useState(b ? (known ? b.brand : 'Other') : lum?.brand ?? '')
@@ -47,7 +47,7 @@ function BatteryForm() {
   const [purchased, setPurchased] = useState<Date | null>(b?.purchased ? new Date(`${b.purchased}T00:00`) : null)
   const [wheel, setWheel] = useState(() => purchased ?? new Date())
   const [serials, setSerials] = useState<string[]>(() => { const own = b?.serials ?? []; return scanned && !own.includes(scanned) ? [...own, scanned] : own })
-  const [bill, setBill] = useState(b?.bill ?? '')
+  const [bill, setBill] = useState(b?.bill ? { name: b.bill, url: b.billUrl } : undefined)
   const [photos, setPhotos] = useState<string[]>(b?.images ?? [])
   const [sheet, setSheet] = useState(false) // the purchase date wheel
   const [errors, setErrors] = useState<Err>({})
@@ -56,14 +56,15 @@ function BatteryForm() {
   const num = (x: string) => (x.trim() ? Number(x.replace(/,/g, '')) : undefined)
 
   const info: Partial<BatteryInfo> = { brand: brandPick === 'Other' ? otherBrand.trim() : brandPick, type, count: num(v.count), capacity: num(v.capacity),
-    backupCapacity: num(v.backup), serials, purchased: purchased ? isoDay(purchased) : undefined, bill: bill || undefined, images: photos }
+    backupCapacity: num(v.backup), serials, purchased: purchased ? isoDay(purchased) : undefined, bill: bill?.name, billUrl: bill?.url, images: photos }
 
   const save = () => {
     const errs = batteryErrors(info), next = { ...setup, batteryInfo: undefined, batteries: [...list.slice(0, idx), info as BatteryInfo, ...list.slice(idx + 1)] }
     // A plant needs one Luminous device: this battery, unless the inverter is Luminous or still to come.
-    if (setup.edit === undefined && !hasLuminous(next)) {
+    if ((setup.edit === undefined || setup.entry !== undefined) && !hasLuminous(next)) {
       if (isLuminous(info.brand)) errs.serials ??= 'Add the serial number of at least one Luminous battery'
       else if (hasInverter(setup)) errs.brand ??= 'Make sure your battery is a Luminous one. You’ll need it to go with your inverter.'
+      else if (setup.entry !== undefined) errs.brand ??= 'This plant needs a Luminous battery or inverter'
     }
     if (Object.keys(errs).length) {
       setErrors(errs); haptic('error')
@@ -117,7 +118,7 @@ function BatteryForm() {
         </div>
       </form>
       <div className="screen__footer">
-        <Button type="submit" form="battery-form" block>Continue</Button>
+        <Button type="submit" form="battery-form" block>{setup.entry === undefined ? 'Continue' : 'Save'}</Button>
       </div>
 
       <BottomSheet open={sheet} onClose={() => setSheet(false)} title="" label="Choose Purchase Date" className="sheet--picker"

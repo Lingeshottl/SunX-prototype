@@ -122,10 +122,11 @@ export function PanelSerial({ name, serial, onSave, onClose, check }: PanelAsk &
 
 const MAX_PHOTOS = 5
 
-/** Optional purchase bill (image or PDF) and up to 5 photos, 10 MB each (Q-12). shortcut: nothing is uploaded; the bill keeps its
- *  file name and photos a local preview URL until there is a backend. */
+type Bill = { name: string; url: string | undefined } | undefined
+/** Optional purchase bill (image or PDF) and up to 5 photos, 10 MB each (Q-12). shortcut: nothing is uploaded; images keep a local
+ *  preview URL, and a PDF bill only its file name, until there is a backend. */
 export function Attachments({ bill, photos, onBill, onPhotos, photosTitle }: {
-  bill: string; photos: string[]; onBill: (name: string) => void; onPhotos: (urls: string[]) => void; photosTitle: string
+  bill: Bill; photos: string[]; onBill: (bill: Bill) => void; onPhotos: (urls: string[]) => void; photosTitle: string
 }) {
   const billInput = useRef<HTMLInputElement>(null), photoInput = useRef<HTMLInputElement>(null)
   const [errors, setErrors] = useState<{ bill?: string; photos?: string }>({})
@@ -133,7 +134,7 @@ export function Attachments({ bill, photos, onBill, onPhotos, photosTitle }: {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
     const err = fileError(f, 'bill')
-    setErrors((x) => ({ ...x, bill: err })); if (!err) onBill(f.name)
+    setErrors((x) => ({ ...x, bill: err })); if (!err) onBill({ name: f.name, url: f.type.startsWith('image/') ? URL.createObjectURL(f) : undefined })
   }
   const pickPhotos = (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])]; e.target.value = ''
@@ -142,7 +143,7 @@ export function Attachments({ bill, photos, onBill, onPhotos, photosTitle }: {
     setErrors((x) => ({ ...x, photos: err }))
     if (!err) onPhotos([...photos, ...files.map((f) => URL.createObjectURL(f))])
   }
-  const removePhoto = (url: string) => { URL.revokeObjectURL(url); onPhotos(photos.filter((p) => p !== url)) }
+  const removePhoto = (url: string) => onPhotos(photos.filter((p) => p !== url)) // not revoked: a saved device shows it until this form is saved
 
   // Same tiles as Report an Issue's photos (service.css).
   return <>
@@ -150,8 +151,8 @@ export function Attachments({ bill, photos, onBill, onPhotos, photosTitle }: {
       <legend className="t-14-semibold">Purchase Bill <span className="text-secondary">(Optional)</span></legend>
       <div className="issue__photos">
         {bill
-          ? <span className="issue__photo attach__file"><DocumentTextIcon /><span className="t-12-medium attach__name">{bill}</span>
-              <button type="button" className="issue__remove" aria-label="Remove Bill" onClick={() => onBill('')}><CloseIcon /></button></span>
+          ? <span className={`issue__photo ${bill.url ? '' : 'attach__file'}`}>{bill.url ? <img src={bill.url} alt="Purchase Bill" /> : <><DocumentTextIcon /><span className="t-12-medium attach__name">{bill.name}</span></>}
+              <button type="button" className="issue__remove" aria-label="Remove Bill" onClick={() => onBill(undefined)}><CloseIcon /></button></span>
           : <button type="button" className="issue__add t-12-medium" onClick={() => billInput.current?.click()}><AddCircleIcon />Add Bill</button>}
       </div>
       <p className={`t-12-regular ${errors.bill ? 'issue__error' : 'text-secondary'}`} role={errors.bill ? 'alert' : undefined}>{errors.bill ?? 'Image or PDF, up to 10 MB.'}</p>

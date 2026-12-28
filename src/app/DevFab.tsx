@@ -79,7 +79,7 @@ export function DevFab({ view, phone, setView }: ReturnType<typeof useView>) {
         <div className="dev-fab__seg">
           <a className="dev-fab__opt t-12-medium" href="#/" onClick={() => setOpen(false)}>App</a>
           <a className="dev-fab__opt t-12-medium" href="#/kit" onClick={() => setOpen(false)}>Component Kit</a>
-          <a className="dev-fab__opt t-12-medium" href="#/lumi" onClick={() => setOpen(false)}>LumiAI Orb</a>
+          <a className="dev-fab__opt t-12-medium" href="#/lumi" onClick={() => setOpen(false)}>LumiAI Star</a>
         </div>
         {/* No backend: these reach states the app can't produce on its own (lots of notices, invites accepted or expired). */}
         {session.user && <>

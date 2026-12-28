@@ -3,13 +3,14 @@ import { Navigate, useLocation } from 'react-router'
 import { Widget4Icon } from '@solar-icons/react/linear'
 import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
+import { Toggle } from '../../components/Controls'
 import { Button } from '../../components/Button'
 import { Modal, Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import type { SolarInfo } from '../../lib/plant'
 import { capacityWarning, luminousPanel, otherSerials, serialListError, solarErrors, solarsOf, wrongKindError, type SolarField } from '../../lib/onboarding'
-import { countPanels, newGrid, serialsOf, type Grid } from '../../lib/siteLayout'
+import { countPanels, newGrid, serialsOf, stringsNote, type Grid } from '../../lib/siteLayout'
 import { SiteLayoutEditor } from '../../components/SiteLayoutEditor'
 import { useCreatePlant, useDeviceDone, useLeave } from './finish'
 import { Attachments, PanelSerial, SerialList, SetupProgress, demoSerial } from './parts'
@@ -22,13 +23,10 @@ const PICKERS = {
   tech: { label: 'Technology', options: opts(['Mono PERC', 'TOPCon', 'Bifacial', 'Polycrystalline', 'Thin Film', 'Other']) },
   orientation: { label: 'Orientation', options: opts(['South', 'South-East', 'South-West', 'East', 'West', 'East-West', 'Other']) },
   installation: { label: 'Installation', options: opts(['Rooftop (RCC)', 'Rooftop (Metal Sheet)', 'Ground Mounted', 'Carport', 'Other']) },
-  earthing: { label: 'Earthing System Installed', options: opts(['Yes', 'No']) },
-  arresters: { label: 'Lightning Arrester Installed', options: opts(['Yes', 'No']) },
   tracking: { label: 'Solar Tracking', options: opts(['None', 'Single-Axis', 'Dual-Axis']) },
 }
 type Picker = keyof typeof PICKERS
 const TRACKING = { None: 'none', 'Single-Axis': 'single', 'Dual-Axis': 'dual' } as const
-const yesNo = (b?: boolean) => (b === undefined ? '' : b ? 'Yes' : 'No')
 
 // Add Plant, solar panel step (plan 2026-12-18-add-plant-onboarding, Phase 5). Panel count and total kWp are required to complete it.
 export function Solar() {
@@ -44,20 +42,20 @@ function SolarForm() {
   const create = useCreatePlant()
   const leave = useLeave()
   const setup = s.setup!, list = solarsOf(setup)
-  const setupStep = setup.edit === undefined // the last step of Add Plant; on the Devices page the form adds another entry
-  const idx = setupStep ? 0 : list.length, p = list[idx]
+  const setupStep = setup.edit === undefined // the last step of Add Plant; from the Devices page the form adds another entry, from Device Information (`entry`) it fills in one
+  const idx = setupStep ? 0 : setup.entry ?? list.length, p = list[idx]
   const scanned: string | undefined = useLocation().state?.serial || undefined // from the scanner
   const read = scanned && !p?.specs ? luminousPanel(scanned) : null
   const form = useRef<HTMLFormElement>(null)
   const [v, setV] = useState({ count: p ? String(p.count) : '', capacity: p ? String(p.capacityKwp) : '',
     brand: p?.specs?.brand ?? read?.brand ?? '', model: p?.specs?.model ?? read?.model ?? '', wp: p?.specs?.wp ?? read?.wp ?? '' })
   const [pick, setPick] = useState<Record<Picker, string>>({ tech: p?.specs?.tech ?? read?.tech ?? '', orientation: p?.orientation ?? '', installation: p?.installation ?? '',
-    earthing: yesNo(p?.earthing), arresters: yesNo(p?.arresters),
     tracking: (Object.keys(TRACKING) as (keyof typeof TRACKING)[]).find((k) => TRACKING[k] === p?.tracking) ?? '' })
+  const [has, setHas] = useState({ earthing: p?.earthing, arresters: p?.arresters }) // undefined until switched: not answered, rather than a No
   const [layout, setLayout] = useState<Grid | undefined>(p?.layout)
   const inLayout = layout ? serialsOf(layout) : [] // scanned from a cell
   const [serials, setSerials] = useState<string[]>(() => { const own = (p?.serials ?? []).filter((x) => !inLayout.includes(x)); return scanned && !own.includes(scanned) ? [...own, scanned] : own })
-  const [bill, setBill] = useState(p?.bill ?? '')
+  const [bill, setBill] = useState(p?.bill ? { name: p.bill, url: p.billUrl } : undefined)
   const [photos, setPhotos] = useState<string[]>(p?.images ?? [])
   const allSerials = [...new Set([...serials, ...inLayout])]
   const [drawing, setDrawing] = useState(false)
@@ -71,15 +69,14 @@ function SolarForm() {
     setCounted(true); set('count', String(countPanels(g) || ''))
   }
   const num = (x: string) => (x.trim() ? Number(x.replace(/,/g, '')) : undefined)
-  const bool = (x: string) => (x ? x === 'Yes' : undefined)
   const text = (x: string) => x.trim() || undefined
 
   const placed = layout ? countPanels(layout) : 0
   const specs = { brand: text(v.brand), model: text(v.model), wp: text(v.wp), tech: text(pick.tech) }
   const info: Partial<SolarInfo> = { count: num(v.count), capacityKwp: num(v.capacity), serials: allSerials,
     specs: Object.values(specs).some(Boolean) ? specs : undefined, orientation: text(pick.orientation), installation: text(pick.installation),
-    earthing: bool(pick.earthing), arresters: bool(pick.arresters), tracking: pick.tracking ? TRACKING[pick.tracking as keyof typeof TRACKING] : undefined,
-    layout: placed ? layout : undefined, bill: bill || undefined, images: photos }
+    ...has, tracking: pick.tracking ? TRACKING[pick.tracking as keyof typeof TRACKING] : undefined,
+    layout: placed ? layout : undefined, bill: bill?.name, billUrl: bill?.url, images: photos }
   const warning = capacityWarning(info.count, num(v.wp), info.capacityKwp)
 
   const mismatch = placed && info.count && placed !== info.count ? `Your site layout has ${placed} ${placed === 1 ? 'panel' : 'panels'}, not ${info.count}. Check the numbers.` : undefined
@@ -136,7 +133,7 @@ function SolarForm() {
           </div>
           <MenuList title="Site Layout (Optional)">
             <MenuItem icon={Widget4Icon} label="Panel Layout" value={placed ? undefined : 'Add'} onClick={() => setDrawing(true)}
-              subtext={placed ? `${placed} ${placed === 1 ? 'panel' : 'panels'} placed${inLayout.length ? ` · ${inLayout.length} scanned` : ''}` : 'Mark where each panel sits on your site'} />
+              subtext={placed ? `${placed} ${placed === 1 ? 'panel' : 'panels'} placed${stringsNote(layout!)}${inLayout.length ? ` · ${inLayout.length} scanned` : ''}` : 'Mark where each panel sits and which string it is in'} />
           </MenuList>
           <MenuList title="Panel Specifications (Optional)">
             <div className="form-row solar__specs">
@@ -150,8 +147,8 @@ function SolarForm() {
           <div className="form-row">
             {picker('orientation')}
             {picker('installation')}
-            {picker('earthing')}
-            {picker('arresters')}
+            <Toggle label="Earthing System Installed" checked={!!has.earthing} onChange={(x) => setHas((h) => ({ ...h, earthing: x }))} />
+            <Toggle label="Lightning Arrester Installed" checked={!!has.arresters} onChange={(x) => setHas((h) => ({ ...h, arresters: x }))} />
             {picker('tracking')}
           </div>
           <SerialList title="Serial Numbers (Optional)" device="Solar Panel" serials={serials} onChange={setSerials}
@@ -160,7 +157,7 @@ function SolarForm() {
         </div>
       </form>
       <div className="screen__footer">
-        <Button type="submit" form="solar-form" block>Continue</Button>
+        <Button type="submit" form="solar-form" block>{setup.entry === undefined ? 'Continue' : 'Save'}</Button>
       </div>
       <Modal open={drawing} onClose={() => setDrawing(false)} title="Panel Layout" size="lg" className="modal--layout" footer={<Button onClick={() => setDrawing(false)}>Done</Button>}>
         {editor}

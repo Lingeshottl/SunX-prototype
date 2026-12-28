@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { AnimatePresence, motion } from 'motion/react'
-import { AltArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CheckIcon, DownloadMinimalisticIcon, CloseIcon, DangerCircleIcon, DangerTriangleIcon, PaperclipIcon, HistoryIcon, SettingsIcon } from '@solar-icons/react/linear'
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react'
+import { AltArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CheckIcon, DownloadMinimalisticIcon, CloseIcon, DangerCircleIcon, DangerTriangleIcon, MicrophoneIcon, PaperclipIcon, HistoryIcon, SettingsIcon } from '@solar-icons/react/linear'
 import { Badge, Header } from '../../components/Display'
 import { Button, Spinner } from '../../components/Button'
 import { Chip, Toggle } from '../../components/Controls'
 import { MenuPopover, PopoverItem, useToast } from '../../components/Overlay'
 import { usePlants } from '../../components/PlantSwitcher'
 import { LumiMascot } from '../../components/LumiMascot'
+import { LumiNight } from '../../components/LumiNight'
+import { LumiActions, LumiText, LumiThinking } from '../../components/LumiReply'
 import { saveUser, useSession } from '../../app/session'
 import { useDevices } from '../devices/Devices'
 import { haptic } from '../../lib/haptics'
 import { newRequest, type IssueCategory, type SupportType } from '../../lib/service'
-import { DEFAULT_MODEL, MODELS, MORE_SUGGESTIONS, SUGGESTIONS, answer, classify, diagnose, inferCategory, type Check, type Draft, type ModelId, type Msg } from '../../lib/lumi'
+import { DEFAULT_MODEL, MODELS, SUGGESTIONS, answer, classify, diagnose, inferCategory, type Check, type Draft, type ModelId, type Msg } from '../../lib/lumi'
 import './assistant.css'
 
 const EASE = [0.23, 1, 0.32, 1] as const // matches --ease-out
@@ -56,9 +58,11 @@ function AssistantView() {
   const s = useSession()
   const [params] = useSearchParams()
   const [phase, setPhase] = useState(s.lumi.model ? 'chat' : params.get('step') === 'install' ? 'install' : 'onboarding')
+  useEffect(() => { document.title = 'LumiAI · SunX' }, []) // Header only does this for plain-text titles
   return (
     <div className="screen screen--wide ai">
-      <Header title="LumiAI"
+      <LumiNight />
+      <Header title={<span className="ai__title"><LumiMascot />LumiAI</span>}
         actions={phase === 'chat' ? [{ icon: HistoryIcon, label: 'Chat History', onClick: () => nav('/ai/history') }, { icon: SettingsIcon, label: 'LumiAI Settings', onClick: () => nav('/ai/models') }] : []} />
       {phase === 'onboarding' && <Onboarding onDone={() => setPhase('install')} />}
       {phase === 'install' && <Install onDone={() => setPhase('chat')} />}
@@ -76,9 +80,19 @@ const INTRO = [
 function Onboarding({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0)
   const last = i === INTRO.length - 1
+  const [star, animate] = useAnimate<HTMLDivElement>()
+  const reduce = useReducedMotion()
+  const next = () => {
+    if (last) return onDone()
+    setI(i + 1)
+    if (reduce) return
+    // The star hops and turns once per step. Both start from where it is now, so quick taps don't make it jump.
+    animate(star.current, { y: [null, -14, 0] }, { duration: 0.6, times: [0, 0.4, 1], ease: 'easeInOut' })
+    animate(star.current, { rotateY: (i + 1) * 360 }, { duration: 0.6, ease: 'easeInOut' })
+  }
   return (
     <div className="ai__intro">
-      <div className="ai__hero"><LumiMascot /></div>
+      <div ref={star} className="ai__hero"><LumiMascot /></div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={i} className="ai__intro-text" {...enter} exit={{ opacity: 0, y: -8, transition: { duration: 0.15, ease: EASE } }}>
           <h2 className="t-23-semibold">{INTRO[i][0]}</h2>
@@ -87,7 +101,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       </AnimatePresence>
       <div className="ai__dots" role="img" aria-label={`Step ${i + 1} of ${INTRO.length}`}>{INTRO.map((_, k) => <span key={k} data-on={k === i || undefined} />)}</div>
       <div className="ai__actions">
-        <Button block onClick={() => (last ? onDone() : setI(i + 1))}>{last ? 'Get Started' : 'Next'}</Button>
+        <Button block onClick={next}>{last ? 'Get Started' : 'Next'}</Button>
         {!last && <Button block variant="ghost" onClick={onDone}>Skip</Button>}
       </div>
     </div>
@@ -143,8 +157,6 @@ function Install({ onDone }: { onDone: () => void }) {
 // Page-list entries (/ai?flow=…) replay each branch from its opening message.
 const FLOWS: Record<string, string> = { diagnostics: 'Run a health check', service: 'My inverter keeps beeping since this morning', query: 'Why is my generation low today?' }
 const FOLLOW_UPS = { generation: ['Run a health check', 'Book a panel cleaning'], savings: ['Why is my generation low today?'], battery: ['Run a health check'], fallback: SUGGESTIONS }
-// Chat home: two rows of starters drifting in opposite directions.
-const ROWS = [[...SUGGESTIONS.slice(0, 2), ...MORE_SUGGESTIONS.slice(0, 3)], [...SUGGESTIONS.slice(2), ...MORE_SUGGESTIONS.slice(3)]]
 
 function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) {
   const s = useSession()
@@ -161,12 +173,26 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
   const [thinking, setThinking] = useState(false)
   const [awaitIssue, setAwaitIssue] = useState(false) // Lumi asked "what's going wrong?"; the next message becomes the request
   const [input, setInput] = useState('')
+  const [listening, setListening] = useState(false)
+  // shortcut: dictation is simulated (a sample sentence fills in word by word, no microphone); swap in on-device speech-to-text when there is one.
+  useEffect(() => {
+    if (!listening) return
+    const before = input.trim() ? `${input.trim()} ` : ''
+    const words = FLOWS.service.split(' ')
+    let n = -3 // a beat of listening before the first word
+    const t = setInterval(() => {
+      if (++n > 0) setInput(before + words.slice(0, n).join(' '))
+      if (n >= words.length) setListening(false)
+    }, 260)
+    return () => clearInterval(t)
+  }, [listening]) // eslint-disable-line react-hooks/exhaustive-deps -- `input` is only the text already there when it starts
   const [picking, setPicking] = useState(false) // model menu open
   const pickBox = useRef<HTMLButtonElement>(null)
   const [photo, setPhoto] = useState<string | null>(null) // object URL of the photo waiting to be sent
   const picker = useRef<HTMLInputElement>(null)
   const thread = useRef<HTMLDivElement>(null)
   const nextId = useRef(msgs.length ? Math.max(...msgs.map((m) => m.id)) + 1 : 0)
+  const firstNew = useRef(nextId.current) // messages before this came from History: no word-by-word reveal
   const push = (m: Omit<Msg, 'id'>) => setMsgs((l) => [...l, { ...m, id: nextId.current++ }])
   const patch = (id: number, p: Partial<Msg>) => setMsgs((l) => l.map((m) => (m.id === id ? { ...m, ...p } : m)))
   const scrollDown = () => requestAnimationFrame(() => thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: 'smooth' }))
@@ -196,15 +222,28 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
     push({ from: 'lumi', text: 'Thanks for the photo. What’s going wrong? Tell me in a few words and I’ll draft a service request.' })
   }
 
+  const think = (then: () => void) => {
+    setThinking(true)
+    setTimeout(() => { setThinking(false); then() }, 1800)
+  }
+
   const send = (text: string, handle: (t: string) => void = reply, image?: string) => {
     const t = text.trim()
     if ((!t && !image) || thinking) return
     haptic('tap')
     push({ from: 'user', text: t || undefined, image })
     setInput('')
+    setListening(false)
     setPhoto(null)
-    setThinking(true)
-    setTimeout(() => { setThinking(false); if (t) handle(t); else askAboutPhoto() }, 800)
+    think(() => (t ? handle(t) : askAboutPhoto()))
+  }
+
+  // Try again: drop the latest answer and reply to the same question once more.
+  const retry = () => {
+    const q = [...msgs].reverse().find((m) => m.from === 'user')?.text
+    if (!q || thinking) return
+    setMsgs((l) => l.slice(0, -1))
+    think(() => reply(q))
   }
 
   const started = useRef(false) // StrictMode runs effects twice in dev
@@ -227,13 +266,13 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
 
   const empty = msgs.length === 0
   return <div className="ai__chat">
-    {!empty && <motion.div layoutId="lumi-orb" className="ai__hero ai__hero--xs"><LumiMascot /></motion.div>}
     <div ref={thread} className="ai__thread" data-empty={empty || undefined}>
       {empty ? (
         <div className="ai__welcome">
-          <motion.div layoutId="lumi-orb" className="ai__hero"><LumiMascot /></motion.div>
-          <h2 className="t-23-semibold">Hi {s.user?.firstName ?? 'there'}</h2>
-          <p className="t-17-regular text-secondary">How can I help today?</p>
+          <h2 className="t-32-semibold">Hello <span className="ai__name">{s.user?.firstName ?? 'there'}</span><br />How can I help?</h2>
+          <div className="ai__starters">
+            {SUGGESTIONS.slice(0, 3).map((t) => <button key={t} type="button" className="ai__suggestion t-14-medium" onClick={() => send(t)}>{t}</button>)}
+          </div>
         </div>
       ) : <>
         {msgs.map((m) => m.from === 'user'
@@ -242,32 +281,19 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
             </motion.div>
           : (
             <motion.div key={m.id} className="ai__msg ai__msg--lumi t-14-regular" data-card={m.checks || m.draft ? true : undefined} {...enter}>
-              {m.text && <p>{m.text}</p>}
-              {m.checks && <CheckCard checks={m.checks} onGrow={scrollDown}
-                onIssue={(c) => send(`Raise a service request for the ${c.label.toLowerCase()}`, () => draft(c.detail, c.category))} />}
-              {m.draft && <DraftCard draft={m.draft} plant={current?.name} onChange={(p) => patch(m.id, { draft: { ...m.draft!, ...p } })} onSend={() => sendRequest(m.id, m.draft!)} />}
-              {m.chips && <div className="ai__chips">{m.chips.map((c) => <Button key={c} size={32} variant="secondary" onClick={() => send(c)}>{c}</Button>)}</div>}
-              {m.link && <Button size={32} variant="secondary" onClick={() => nav(m.link!.to)}>{m.link.label}</Button>}
+              <LumiText text={m.text ?? ''} live={m.id >= firstNew.current} onGrow={scrollDown}>
+                {m.checks && <CheckCard checks={m.checks} onGrow={scrollDown}
+                  onIssue={(c) => send(`Raise a service request for the ${c.label.toLowerCase()}`, () => draft(c.detail, c.category))} />}
+                {m.draft && <DraftCard draft={m.draft} plant={current?.name} onChange={(p) => patch(m.id, { draft: { ...m.draft!, ...p } })} onSend={() => sendRequest(m.id, m.draft!)} />}
+                {m.chips && <LumiActions text={m.text ?? ''} followUps={m.chips} onAsk={send} onRetry={m === msgs.at(-1) ? retry : undefined} />}
+                {m.link && <Button size={32} variant="secondary" onClick={() => nav(m.link!.to)}>{m.link.label}</Button>}
+              </LumiText>
             </motion.div>
           ))}
-        {thinking && <motion.div className="ai__msg ai__msg--lumi ai__typing" aria-label="Lumi is typing" {...enter}><span /><span /><span /></motion.div>}
+        {thinking && <LumiThinking />}
       </>}
     </div>
     <div className="ai__composer">
-      {empty && (
-        <div className="ai__marquee">
-          {ROWS.map((row, r) => (
-            <div key={r} className="ai__marquee-row" data-reverse={r === 1 || undefined}>
-              <div className="ai__marquee-track">
-                {[...row, ...row].map((t, i) => ( // second copy makes the loop seamless; hidden from screen readers and Tab
-                  <button key={i} type="button" className="ai__suggestion t-14-medium" aria-hidden={i >= row.length || undefined} tabIndex={i >= row.length ? -1 : undefined}
-                    onClick={() => send(t)}>{t}</button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
       <form className="ai__input" onSubmit={(e) => { e.preventDefault(); send(input, undefined, photo ?? undefined) }}>
         {photo && (
           <div className="ai__attached">
@@ -275,11 +301,12 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
             <button type="button" aria-label="Remove photo" onClick={() => setPhoto(null)}><CloseIcon /></button>
           </div>
         )}
-        <textarea className="t-14-regular" rows={1} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask Lumi anything" aria-label="Message Lumi" enterKeyHint="send"
+        <textarea className="t-14-regular" rows={1} value={input} onChange={(e) => { setListening(false); setInput(e.target.value) }} placeholder={listening ? 'Listening…' : 'Ask Lumi anything'} aria-label="Message Lumi" enterKeyHint="send"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }} />
         <div className="ai__input-bar">
           {/* shortcut: object URLs are never revoked; fine for a demo session, revoke on unmount if photos get large or many. */}
           <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); e.target.value = '' }} />
+          <button type="button" className="ai__tool" aria-label="Attach a photo" onClick={() => { haptic('tap'); picker.current?.click() }}><PaperclipIcon /></button>
           {s.lumi.model && (
             <>
               <button ref={pickBox} type="button" className="ai__model-pick t-12-medium" aria-label={`Model: ${MODELS[s.lumi.model].name}. Change model`}
@@ -298,7 +325,7 @@ function Chat({ flow, chatId }: { flow: string | null; chatId: number | null }) 
               </MenuPopover>
             </>
           )}
-          <button type="button" className="ai__tool" aria-label="Attach a photo" onClick={() => { haptic('tap'); picker.current?.click() }}><PaperclipIcon /></button>
+          <button type="button" className="ai__tool ai__voice" aria-label="Voice input" aria-pressed={listening} onClick={() => { haptic('tap'); setListening(!listening) }}><MicrophoneIcon /></button>
           <button type="submit" className="ai__send" aria-label="Send" disabled={(!input.trim() && !photo) || thinking}><ArrowUpIcon /></button>
         </div>
       </form>
