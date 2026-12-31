@@ -4,9 +4,10 @@ import { AddCircleIcon, CheckIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon, WiFiIcon } from '@solar-icons/react/bold'
 import inverterImg from '../../assets/device-inverter.png'
 import { Badge, Banner } from './Display'
+import { SiPlantHeader } from './SiPlantHeader'
 import { Button } from '../../components/Button'
 import { BottomSheet, useToast } from './Overlay'
-import { saveUser, useSession } from '../../app/session'
+import { partnerView, saveUser, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import { batteriesOf, hasInverter, isHelios, type PlantSetup } from '../../lib/onboarding'
 import '../screens/addplant/addplant.css' // .plant-pick
@@ -30,6 +31,7 @@ export function usePlants() {
 export function PlantHeader({ actions }: { actions?: ReactNode }) {
   const { list, current } = usePlants()
   const [open, setOpen] = useState(false)
+  if (partnerView(useSession().user)) return <SiPlantHeader />
   return <>
     <header className="header header--home">
       <button type="button" className="home__plant" aria-haspopup="dialog" disabled={!list.length} onClick={() => { haptic('tap'); setOpen(true) }}>
@@ -48,7 +50,7 @@ export function useAddDevice() {
   const nav = useNavigate()
   return (own: number, route: string, draft?: Partial<PlantSetup>) => {
     const idx = (window.history.state?.idx as number | undefined) ?? 0
-    s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own, ...draft } })
+    s.update({ setup: { ...s.user!.plants?.[own], startIdx: idx, listIdx: idx, edit: own, ...draft } })
     nav(route)
   }
 }

@@ -1,9 +1,9 @@
 import { Navigate } from 'react-router'
-import { Badge, MenuItem, MenuList } from '../../components/Display'
+import { Badge, Header, MenuItem, MenuList } from '../../components/Display'
 import { useSession } from '../../app/session'
 import { phoneField } from '../../lib/validate'
 import { SI_ID } from '../../lib/siPlants'
-import { SettingsHeader } from '../settings/Settings'
+import '../settings/settings.css'
 import '../onboarding/onboarding.css'
 
 // shortcut: demo partner record; Luminous's partner system sends these once there is an API.
@@ -16,7 +16,7 @@ export function SiProfile() {
 
   return (
     <div className="screen">
-      <SettingsHeader />
+      <Header title="Profile" />
       <div className="screen__body settings">
         <MenuList>
           <MenuItem label="Name" value={`${u.firstName} ${u.lastName}`} />

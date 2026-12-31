@@ -18,7 +18,7 @@ import { rateOf } from '../../../lib/tariff'
 import { EnergyBars, ORDER, PowerLines, SERIES, SeriesCards, StackedShare, bucketReadout, clock, readingFlows, totalsReadout, type Readout } from './charts'
 import { ChartFullscreen } from './ChartFullscreen'
 import { DeviceSplit } from './DeviceSplit'
-import { PowerCuts } from './PowerCuts'
+import { PowerCuts } from '../../../components/PowerCuts'
 import '../onboarding/onboarding.css'
 import '../home/home.css' // .home-card
 import './energy.css'

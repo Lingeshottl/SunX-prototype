@@ -6,6 +6,7 @@ import type { Schedule } from '../lib/reports'
 import type { DeviceSession } from '../lib/sessions'
 import type { Visit } from '../lib/service'
 import { demoChats, type Chat, type ModelId } from '../lib/lumi'
+import { managedPlant, type SiPlant } from '../lib/siPlants'
 import { demoRequests, type SiRequest } from '../lib/customers'
 import { sampleNotices } from './notices'
 
@@ -15,7 +16,8 @@ export type NotifyPrefs = { push: boolean; alerts: boolean; general: boolean; ti
 
 export type User = { firstName: string; lastName: string; email: string; phone: string; dob: Date | null; emailVerified: boolean; photo?: string; plants?: Plant[]
   // Plants other people shared with this user (view-only). shortcut: demo data until invites can be accepted from another account.
-  guestOf?: { name: string; owner: string; partner?: boolean }[] // partner: an installer viewing a customer's plant (SX-072)
+  guestOf?: { name: string; owner: string; partner?: string }[] // partner: an installer viewing a customer's plant (SX-072), by its id in `managed`
+  managed?: Partial<Record<string, { plant: Plant; askedAt?: number }>> // a partner's customers' plants by id; askedAt: when they asked the customer to let them edit (lib/siPlants editAccess)
   current?: string // selected plant: `own:<i>` or `guest:<i>`
   reportSchedules?: Schedule[] // emailed reports set up on the Report page's Schedule tab
   sessions?: DeviceSession[] // signed-in devices; unset = the demo set (Account › Signed-In Devices)
@@ -36,7 +38,7 @@ type Session = {
   prefs: Prefs
   change: { to: Contact; steps: number } | null // pending mobile/email update; steps = screens to pop after OTP
   lumi: { model: ModelId | null; installed: ModelId[]; wifiOnly: boolean; chats: Chat[] /* newest first */ } // LumiAI's on-device models (simulated): model is the one chats use; null = none installed yet, so /ai starts with onboarding
-  setup: Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number; request?: number; entry?: number } | null // Add plant in progress; startIdx = history index to return to. logger = plant index when Data Logger Settings is adding a network or changing a password; edit = plant index when adding devices to an existing plant; entry = with edit, the battery or panel set being filled in; listIdx = the history index of the page they are added from; request = the partner request whose customer gets the plant
+  setup: Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number; request?: number; entry?: number; managed?: string } | null // Add plant in progress; startIdx = history index to return to. logger = plant index when Data Logger Settings is adding a network or changing a password; edit = plant index when adding devices to an existing plant; entry = with edit, the battery or panel set being filled in; listIdx = the history index of the page they are added from; request = the partner request whose customer gets the plant; managed = with edit, the partner's customer plant being changed instead of an own one
   siRequests: SiRequest[] // customers who invited the partner to add their plant, newest first
 }
 
@@ -63,6 +65,12 @@ export const useSession = () => useContext(SessionCtx)!
 
 /** An installer looking at a customer's plant: monitoring only, so no savings, tariff, environmental equivalents or files. */
 export const partnerView = (u: User | null) => !!u?.current?.startsWith('guest:') && !!u.guestOf?.[Number(u.current.slice(6))]?.partner
+
+/** The partner with this customer's plant open (SX-072), keeping any permission they were given to edit it. */
+export function openCustomerPlant(u: User, p: SiPlant): User {
+  const guestOf = [...(u.guestOf ?? []).filter((g) => !g.partner), { name: p.name, owner: p.customer, partner: p.id }]
+  return { ...u, guestOf, managed: { [p.id]: { plant: managedPlant(p) }, ...u.managed }, current: `guest:${guestOf.length - 1}` }
+}
 
 // Replace the signed-in user in both places (users holds the same object reference).
 export const saveUser = (s: Session, next: User): Partial<Session> =>

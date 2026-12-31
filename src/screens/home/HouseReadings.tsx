@@ -1,20 +1,21 @@
 import { Stat } from './Home'
-import { ISO_VIEW } from './IsoHouse'
 
 /** Power right now, in kW. */
 export type Power = { produced: number; consuming: number; grid: number; battery: number; charging: boolean }
 
 // Where each reading sits, in the house drawing's own units: centred over or under (x, y), or ending there beside its line, and the dashed line from there to the middle of its part of the house
-const FRONT_VIEW = { box: [105, 330, 993, 636], spots: { // box: the drawing's viewBox
+type Spot = { x: number; y: number; side: 'center' | 'left'; line: string }
+export type View = { box: readonly [left: number, top: number, width: number, height: number]; spots: Record<'produced' | 'grid' | 'consuming' | 'battery', Spot> }
+const FRONT_VIEW: View = { box: [105, 330, 993, 636], spots: { // box: the drawing's viewBox
   produced: { x: 450, y: 237, side: 'center', line: 'M450 247 V400' },
   grid: { x: 880, y: 247, side: 'left', line: 'M895 247 H976' },
   consuming: { x: 420, y: 1012, side: 'center', line: 'M420 1002 V808' },
   battery: { x: 925, y: 1012, side: 'center', line: 'M925 1002 V900' },
-} } as const
+} }
 
-/** The live power readings around the house (or the `iso` drawing of it): solar and grid in the sky above, home and battery on the ground below, each tied to its part by a dashed line. */
-export function HouseReadings({ power, iso }: { power: Power; iso?: boolean }) {
-  const { box: [LEFT, TOP, WIDTH, HEIGHT], spots } = iso ? ISO_VIEW : FRONT_VIEW
+/** The live power readings around the house (or another `view` of it): solar and grid in the sky above, home and battery on the ground below, each tied to its part by a dashed line. */
+export function HouseReadings({ power, view = FRONT_VIEW }: { power: Power; view?: View }) {
+  const { box: [LEFT, TOP, WIDTH, HEIGHT], spots } = view
   const labels = { produced: 'Producing', grid: 'Grid', consuming: 'Consuming', battery: power.charging ? 'Charging' : 'Discharging' }
   return <>
     <svg className="house__leads" viewBox={`${LEFT} ${TOP} ${WIDTH} ${HEIGHT}`} aria-hidden>

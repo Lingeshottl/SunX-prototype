@@ -1,5 +1,5 @@
 /** SI/CIP Dashboard: the plants an installer looks after (demo data), and how the list is searched, filtered and sorted. */
-import { DEMO_MODEL } from './plant'
+import { DEMO_MODEL, DEMO_SERIAL, type Plant } from './plant'
 
 export const SI_ID = 'SI-KA-20481' // demo: the installer's own System Integrator ID
 export const SI_NAME = 'SunPower Solutions' // demo: the company that ID belongs to
@@ -20,7 +20,7 @@ export type SiPlant = {
   customer: string; phone: string; email: string
   insight?: Insight // a short heads-up shown under the card; most plants have none
 }
-export type Insight = { kind: 'service' | 'amc' | 'goal'; text: string }
+export type Insight = { kind: 'service' | 'amc' | 'goal' | 'asked' | 'allowed'; text: string } // asked, allowed: the partner's request to edit
 export type SortKey = 'newest' | 'name' | 'capacity' | 'power' | 'today'
 
 // [name, address, created yyyy-mm-dd, status, shared, kWp, inverter kW, battery kWh, power kW, today kWh, customer, phone]
@@ -76,6 +76,31 @@ export const SI_PLANTS: SiPlant[] = ROWS.map(([name, address, created, status, s
   inverterModel: `${DEMO_MODEL} ${inverterKw} kW`, batteryModels: batteryPack(batteryKwh), ...where(address),
   customer, phone, email: `${customer.toLowerCase().replace(/^dr\. /, '').replace(/[^a-z]+/g, '.')}@example.com`, insight: INSIGHTS[i],
 }))
+
+/** A customer's plant as the partner sees it. shortcut: the demo devices stand in for its own; load the customer's saved plant once there is a backend. */
+export const managedPlant = (p: SiPlant): Plant => ({ name: p.name, model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: '', battery: !!p.batteryKwh })
+
+// shortcut: with no backend the customer can't answer, so every request is approved after a few seconds; use their real answer (or refusal) once there is one.
+export const APPROVE_MS = 6000
+export const EDIT_MS = 24 * 3_600_000 // how long an approval lasts
+/** Whether the partner may change a customer's devices: only after asking, and for 24 hours once the customer has approved. */
+export const editAccess = (askedAt: number | undefined, now: number) =>
+  (askedAt === undefined || now >= askedAt + APPROVE_MS + EDIT_MS ? 'none' : now < askedAt + APPROVE_MS ? 'asked' : 'allowed')
+
+/** The heads-ups under a plant: where the partner's request to edit stands, then the plant's own. */
+export function nudgesFor(p: SiPlant, askedAt: number | undefined, now: number): Insight[] {
+  const access = editAccess(askedAt, now), min = access === 'allowed' ? Math.ceil((askedAt! + APPROVE_MS + EDIT_MS - now) / 60_000) : 0
+  const n = min < 60 ? min : Math.ceil(min / 60), left = `${n} ${min < 60 ? 'minute' : 'hour'}${n === 1 ? '' : 's'}`
+  return [
+    ...(access === 'asked' ? [{ kind: 'asked', text: "You've requested permission to edit" } as const] : []),
+    ...(access === 'allowed' ? [{ kind: 'allowed', text: `Approved. You have ${left} to make changes` } as const] : []),
+    ...(p.insight ? [p.insight] : []),
+  ]
+}
+
+/** Demo requests, so the dashboard shows each state: still waiting (asked "tomorrow", so it isn't approved while you look), approved, and approved on a plant that also has a heads-up. */
+export const demoAccess = (now: number) => Object.fromEntries(([['Studio Nine', EDIT_MS], ['Palm Grove Home', -2 * 3_600_000], ['Bright Smile Dental', -5 * 3_600_000]] as const)
+  .map(([name, at]) => { const p = SI_PLANTS.find((x) => x.name === name)!; return [p.id, { plant: managedPlant(p), askedAt: now + at }] }))
 
 /** Demo battery bank: one pack under 20 kWh; above that, 10 kWh packs plus one for the remainder, so big plants show several models. */
 export function batteryPack(kwh: number | null): string[] {

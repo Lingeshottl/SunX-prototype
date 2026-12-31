@@ -5,7 +5,7 @@
 .house { position: relative; margin: calc(45.6px + 9.37%) 0 calc(16px + 45.6px + 4.63%); }
 .house svg { display: block; width: 100%; overflow: visible; } /* the grid pole stands up out of the frame */
 /* The house and the other view, side by side */
-.slides { display: flex; flex-direction: column; flex: 1; justify-content: flex-end; padding-bottom: var(--padding-y-24); } /* the house stands low, on the light ground, however tall the window */
+.slides { display: flex; flex-direction: column; flex: 1; padding-bottom: var(--padding-y-24); } /* the house starts at the top, so its upper readings are on the sky however tall the window */
 .slides__track { display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .slides__track::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: no-preference) { .slides__track { scroll-behavior: smooth; } }

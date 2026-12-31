@@ -6,7 +6,7 @@ import { Textarea } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { useToast } from '../../components/Overlay'
 import '../onboarding/onboarding.css'
-import { SettingsHeader } from '../settings/Settings'
+import '../settings/settings.css'
 import './about.css'
 
 const VERSION = '2.6.3'
@@ -23,7 +23,7 @@ export function About() {
   const toast = useToast()
   return (
     <div className="screen">
-      <SettingsHeader />
+      <Header title="About" />
       <div className="screen__body settings">
         <MenuList><MenuItem label="Blogs" onClick={() => nav('/about/blogs')} /></MenuList>
         <MenuList>

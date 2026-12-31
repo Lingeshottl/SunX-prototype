@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { UserIcon, UsersGroupRoundedIcon } from '@solar-icons/react/linear'
 import { Banner, Header, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
+import { Checkbox } from '../../components/Controls'
 import { Button } from '../../components/Button'
 import { useToast } from '../../components/Overlay'
 import { useSession } from '../../app/session'
@@ -52,6 +53,8 @@ function InviteForm({ demo }: { demo?: string }) {
   const check = (v: string) => siIdError(v) ?? (open && `You've already invited ${SI_NAME}. You can invite them again once this plant is added.`)
   const [id, setId] = useState(demo ?? '')
   const [error, setError] = useState(() => (demo ? check(demo) : undefined))
+  const [agreed, setAgreed] = useState(false)
+  const [unagreed, setUnagreed] = useState(false) // tried to send without the consent
   const [viewing, setViewing] = useState(false) // the invitation already sent, in place of the form
   if (!u) return <Navigate to="/sign-in" replace />
   if (!s.setup) return <Navigate to="/home" replace />
@@ -59,14 +62,15 @@ function InviteForm({ demo }: { demo?: string }) {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const err = check(id)
-    if (err) { setError(err); haptic('error'); return }
+    setUnagreed(!agreed)
+    if (err || !agreed) { setError(err); haptic('error'); return }
     s.update({ siRequests: [{ id: Math.max(0, ...s.siRequests.map((r) => r.id)) + 1, name: `${u.firstName} ${u.lastName}`, email: u.email, phone: u.phone, at: [Date.now()] },
       ...s.siRequests] })
     setViewing(true); haptic('success'); toast({ tone: 'success', message: `Invitation sent to ${SI_NAME}` })
   }
   const cancel = () => {
     s.update({ siRequests: s.siRequests.map((r) => (r === open ? { ...r, cancelledAt: Date.now() } : r)) })
-    setId(''); setError(undefined); setViewing(false); toast({ tone: 'success', message: 'Invitation cancelled' })
+    setId(''); setError(undefined); setAgreed(false); setViewing(false); toast({ tone: 'success', message: 'Invitation cancelled' })
   }
 
   return (
@@ -88,7 +92,8 @@ function InviteForm({ demo }: { demo?: string }) {
           {sent && isExpired(sent, now) && <Banner tone="warning" title="Your Invitation Expired">{SI_NAME} didn't reply within 24 hours. You can invite them again, or add the plant yourself.</Banner>}
           <Input label="System Integrator ID" placeholder="SI-KA-12345" autoComplete="off" autoCapitalize="characters" value={id} error={error}
             onChange={(e) => { setId(e.target.value); setError(undefined) }} />
-          <p className="t-12-regular text-secondary">{CONSENT}</p>
+          <Checkbox checked={agreed} error={unagreed} onChange={(on) => { setAgreed(on); setUnagreed(false) }}>{CONSENT}</Checkbox>
+          {unagreed && <p className="terms__error t-12-regular" role="alert">Please tick the box to agree before you send the invitation</p>}
           {open && <MenuList title="Your Invitation"><MenuItem icon={UsersGroupRoundedIcon} label={SI_NAME} onClick={() => setViewing(true)}
             subtext={isWaiting(open, now) ? `Waiting for them to reply. Expires in ${expiresIn(open, now)}` : 'They are adding your plant'} /></MenuList>}
         </form>

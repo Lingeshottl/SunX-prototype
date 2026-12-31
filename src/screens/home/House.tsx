@@ -76,7 +76,7 @@ const panes = (fill: string) => ['818.7,496.6 839.2,495.6 839.2,580.2 818.7,581.
 
 /** The raised array's shape, for FaultBlink. */
 const ARRAY_SHAPE = <><path d={ARRAY_SHEET} transform={`translate(0 ${-LIFT})`} /><path d={FRAME_FRONT} /><path d={FRAME_RIGHT} /></>
-const PART_NAME = { panels: 'Solar Panels', inverter: 'Inverter', battery: 'Battery', grid: 'Grid' }
+export const PART_NAME = { panels: 'Solar Panels', inverter: 'Inverter', battery: 'Battery', grid: 'Grid' }
 
 /** Colour matrix for the dark-mode walls: each colour's brightness, lowered by `drop` and tinted a near-neutral grey. */
 const slate = (drop: number, tint: number[]) => tint.map((t) => `${0.17 * t} ${0.572 * t} ${0.058 * t} 0 ${-drop * t}  `).join('') + '0 0 0 1 0'
@@ -87,8 +87,9 @@ export const PANEL_DARK = { glass: ['#242c50', '#303a68', '#3f4b82'], sheet: '#9
 /** The house: roof with solar panels, gable, door and window. Points are pixels of the 1108×1066 reference render, so parts can be placed straight from it;
  * in dark mode the walls are toned to neutral greys, the roof is dimmed and the panels are a deep blue;
  * the windows are lit at any hour while the home is `powered`, and no energy moves along the wires when it isn't; `broken` wires are red and the devices behind them blink;
- * the walls are taller, and the side wall and roof edges are squared to the same perspective. The viewBox crops the left eave so the house fills the screen. */
-export function House({ hour, charge, powered, broken, children }: { hour: number; charge: number | null; powered: boolean; broken: Broken; children?: ReactNode }) {
+ * the walls are taller, and the side wall and roof edges are squared to the same perspective. The viewBox crops the left eave so the house fills the screen.
+ * `alone` leaves out the panels, devices, wires and grid pole. */
+export function House({ hour, charge, powered, broken, alone, children }: { hour: number; charge: number | null; powered: boolean; broken: Broken; alone?: boolean; children?: ReactNode }) {
   const sky = skyAt(hour)
   const sun = sky.sun?.opacity ?? 0 // 0 at night, fading in and out at sunrise and sunset
   const fromRight = Math.max(0, sunAcross(hour)) * sun // afternoon sun lights the side wall and leaves the front in shade
@@ -133,7 +134,7 @@ export function House({ hour, charge, powered, broken, children }: { hour: numbe
           {houseShadow(hour).map((f, i) => <polygon key={i} points={f.map((p) => p.map((n) => n.toFixed(1)).join()).join(' ')} />)}
         </g>
 
-        <g style={{ filter: dark ? 'brightness(0.8)' : undefined }}><GridPole broken={broken.wires.includes('grid')} /></g>
+        {!alone && <g style={{ filter: dark ? 'brightness(0.8)' : undefined }}><GridPole broken={broken.wires.includes('grid')} /></g>}
 
         {/* Underside of the back slope: the tiles that run past the white boards, the overhang itself, then the gable wall */}
         <g filter={url('roofLight')}>{at('1056.0,567.9 1073.9,588.5 811.0,575.9 792.6,556.2', '#8f4c35')}</g>
@@ -188,7 +189,7 @@ export function House({ hour, charge, powered, broken, children }: { hour: numbe
           {at('16.4,561.2 656.2,594.8 656.2,609.9 16.4,574.6', url('fascia'))}
         </g>
         {dark && panes('#4c4d50')} {/* the toning would swallow unlit glass */}
-        <HouseDevices charge={charge} powered={powered} broken={broken.wires} />
+        {!alone && <HouseDevices charge={charge} powered={powered} broken={broken.wires} />}
 
         {/* The roof is drawn in its midday terracotta; the filter turns that to the hour's light */}
         <g filter={url('roofLight')}>
@@ -210,6 +211,7 @@ export function House({ hour, charge, powered, broken, children }: { hour: numbe
             {line('M233.1 339.8 L866.5 344.2', '#ecb097', 4)}
           </g>
         </g>
+        {!alone && <>
         <PanelWire broken={broken.wires.includes('panels')} />
         {/* Solar array, raised off the tiles: its soft shadow, the frame's two visible sides, then the frame under the glass panels, their cells and one wide sheen */}
         <path d={ARRAY_SHEET} fill={panel.shade} opacity="0.3" transform="translate(0 1)" filter={url('lift')} />
@@ -223,6 +225,7 @@ export function House({ hour, charge, powered, broken, children }: { hour: numbe
           <path d={ARRAY_SHEET} fill={url('sheen')} opacity={(0.35 + 0.65 * sun) * panel.sheen} />
           <path d={ARRAY_SHEET} fill="none" stroke={panel.rim} strokeWidth="1.8" />
         </g>
+        </>}
       </g>
 
       {/* Lit windows: for each, a halo on the wall, peach light on the frame, then the bright panes */}
@@ -238,7 +241,7 @@ export function House({ hour, charge, powered, broken, children }: { hour: numbe
         </g>
       </g>}
     </svg>
-    {powered && <EnergyFlow sunUp={sun > 0} broken={broken.wires} />}
+    {powered && !alone && <EnergyFlow sunUp={sun > 0} broken={broken.wires} />}
     {!!broken.parts.length && <>
       <FaultBlink parts={broken.parts} shapes={{ ...DEVICE_SHAPES, panels: ARRAY_SHAPE }} />
       <p className="visually-hidden">Not Working: {broken.parts.map((p) => PART_NAME[p]).join(', ')}</p>

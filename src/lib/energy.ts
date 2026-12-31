@@ -182,11 +182,6 @@ export const DEVICES = [
 ] as const
 export type DeviceId = (typeof DEVICES)[number]['id']
 
-/** ₹ paid for grid electricity in the window (imports at the buy rate). null with no tariff. */
-export function gridCost(t: Totals, r?: Rate) {
-  return r ? t.imported * r.buy : null
-}
-
 /** Splits an amount across appliances by their demo share, in whole rupees that always add up to the rounded total (largest remainder). */
 export const deviceSplit = (total: number) => {
   const parts = DEVICES.map((d) => ({ ...d, value: Math.floor(total * d.share) }))

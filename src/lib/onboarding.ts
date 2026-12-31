@@ -3,8 +3,9 @@ import { cleanSerial, type Address, type BatteryInfo, type InverterCategory, typ
 
 /** The add-plant draft. Same shape as `Session.setup`, plus `edit` (a plant index: adding devices to an existing plant) and
  *  `listIdx` (the history index of the page they are added from, where device screens return). `request`: a partner's onboarding request, so the
- *  plant goes to that customer. `entry`: with `edit`, the battery or panel set whose saved details are being filled in, instead of adding one. */
-export type PlantSetup = Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number; request?: number; entry?: number }
+ *  plant goes to that customer. `entry`: with `edit`, the battery or panel set whose saved details are being filled in, instead of adding one.
+ *  `managed`: with `edit`, the partner's customer plant (by its id) that is being changed, in place of one of the user's own. */
+export type PlantSetup = Partial<Plant> & { startIdx: number; logger?: number; edit?: number; listIdx?: number; request?: number; entry?: number; managed?: string }
 
 /** Battery banks and panel sets. Plants from flow v1 kept one of each in `batteryInfo` / `solar`. */
 export const batteriesOf = (p: Pick<Plant, 'batteries' | 'batteryInfo'>) => p.batteries ?? (p.batteryInfo ? [p.batteryInfo] : [])
@@ -151,7 +152,7 @@ export function fileError(f: { type: string; size: number }, kind: 'bill' | 'ima
 /** Brand and type for a recognised Luminous battery serial; null for any other serial. */
 export const luminousBattery = (serial: string) => (classifySerial(serial).kind === 'battery' ? { brand: 'Luminous', type: 'Lithium-ion' } : null)
 
-export type SolarField = 'count' | 'capacity' | 'wp' | 'serials'
+export type SolarField = 'count' | 'capacity' | 'wp' | 'tilt' | 'serials'
 
 /** Solar step errors, by field. Count and total kWp are required; specs, serials and the rest are optional. No panel maximum (Q-9). */
 export function solarErrors(s: Partial<SolarInfo>) {
@@ -160,6 +161,7 @@ export function solarErrors(s: Partial<SolarInfo>) {
     count: count(s.count) ? undefined : 'Enter the number of panels',
     capacity: positive(s.capacityKwp) ? undefined : 'Enter the total installed capacity in kWp',
     wp: wp && !positive(Number(wp)) ? 'Enter the panel wattage above 0' : undefined,
+    tilt: s.tilt === undefined || (s.tilt >= 0 && s.tilt <= 90) ? undefined : 'Enter a tilt angle from 0 to 90 degrees',
     serials: count(s.count) && (s.serials?.length ?? 0) > s.count! ? "You've added more serial numbers than panels" : undefined,
   })
 }
@@ -169,6 +171,13 @@ export function capacityWarning(n: number | undefined, wp: number | undefined, k
   if (!count(n) || !positive(wp) || !positive(kwp)) return undefined
   const made = Math.round((n! * wp!) / 100) / 10
   return Math.abs(made - kwp!) / kwp! > 0.1 ? `${n} panels of ${wp} Wp make ${made} kWp, not ${kwp} kWp. Check the numbers.` : undefined
+}
+
+const some = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+/** The same kind of warning when the strings entered don't add up to the number of panels. */
+export function stringsWarning(n: number | undefined, series: number | undefined, parallel: number | undefined) {
+  if (!count(n) || !count(series) || !count(parallel) || series! * parallel! === n) return undefined
+  return `${some(parallel!, 'string')} of ${some(series!, 'panel')} ${parallel === 1 ? 'makes' : 'make'} ${some(series! * parallel!, 'panel')}, not ${n}. Check the numbers.`
 }
 
 // shortcut: every Luminous panel reads as the Mono PERC 540 Wp; look the model up in the product catalogue once there is one.
@@ -231,7 +240,7 @@ export const loggerTypeOf = (serial: string): LoggerType => LOGGER_PREFIX[cleanS
 /** The plant to save from a finished draft. No inverter: model and serial are '' (the Plant type keeps them required). LTE: no ssid.
  *  `sections` marks it as an Add Plant plant, so the Devices page lists only what was added. */
 export function plantFrom(s: PlantSetup): Plant {
-  const { startIdx: _, logger: __, edit: ___, listIdx: ____, request: _r, entry: _e, batteryInfo: _b, solar: _s, ...p } = s
+  const { startIdx: _, logger: __, edit: ___, listIdx: ____, request: _r, entry: _e, managed: _m, batteryInfo: _b, solar: _s, ...p } = s
   const batteries = batteriesOf(s), solars = solarsOf(s)
   return { ...p, model: s.model ?? '', inverter: s.inverter ?? '', datalogger: s.datalogger ?? '', ssid: s.ssid ?? '',
     batteries, solars, battery: batteries.length > 0, // the flag Home and Energy read

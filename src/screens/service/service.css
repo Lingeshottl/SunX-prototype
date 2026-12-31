@@ -3,7 +3,7 @@
 .svc__visit { width: 44%; }
 .svc__visit > span { display: block; overflow-wrap: anywhere; }
 .svc__nowrap { white-space: nowrap; }
-@media (max-width: 767.98px) { .svc__visit.svc__visit { display: block; width: auto; } }
+@container (max-width: 680px) { .svc__visit.svc__visit { display: block; width: auto; } }
 
 /* Report an Issue: one form on a panel. */
 .issue__group { display: flex; flex-direction: column; gap: var(--gap-8); margin: 0; padding: 0; border: 0; min-width: 0; }

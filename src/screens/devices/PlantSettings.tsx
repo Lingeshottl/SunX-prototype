@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { BillListIcon, InfoCircleIcon, PauseCircleIcon, PlayCircleIcon, TrashBinMinimalisticIcon, UsersGroupRoundedIcon, WiFiRouterIcon } from '@solar-icons/react/linear'
 import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Button } from '../../components/Button'
+import { Input } from '../../components/Field'
 import { Dialog, useToast } from '../../components/Overlay'
 import { useSetActive } from '../../components/PlantSwitcher'
 import { saveUser, useSession, withoutPlant } from '../../app/session'
@@ -19,12 +20,13 @@ export function PlantSettings() {
   const toast = useToast()
   const setActive = useSetActive()
   const [ask, setAsk] = useState<'deactivate' | 'delete' | null>(null)
+  const [typed, setTyped] = useState('')
   if (!s.user) return <Navigate to="/sign-in" replace />
   if (d.guest || !d.plant) return <Navigate to="/devices" replace /> // family plants are view-only
   // Add Plant's Wi-Fi screens, told to save to this plant's data logger and come back here.
   const wifi = () => { s.update({ setup: { startIdx: (window.history.state?.idx as number | undefined) ?? 0, logger: d.own } }); nav('/add/wifi') }
   const name = d.plant.name ?? d.plant.model
-  const close = () => setAsk(null)
+  const close = () => { setAsk(null); setTyped('') }
   const remove = () => {
     s.update(saveUser(s, withoutPlant(s.user!, d.own)))
     toast({ tone: 'success', message: 'Plant Deleted' })
@@ -53,12 +55,14 @@ export function PlantSettings() {
       <Dialog open={ask === 'deactivate'} onClose={close} title={`Deactivate ${name}?`}
         actions={<><Button block size={40} onClick={() => { setActive(d.own, false); close() }}>Deactivate Plant</Button>
           <Button block size={40} variant="tertiary" onClick={close}>Cancel</Button></>}>
-        <p>You won't see its readings until you activate it again. Its devices and settings are kept.</p>
+        <p>You'll stop seeing this plant's readings. Its devices and settings stay saved, and you can activate it again at any time.</p>
       </Dialog>
-      <Dialog open={ask === 'delete'} onClose={close} title={`Delete ${name}?`}
-        actions={<><Button block size={40} variant="destructive-primary" onClick={remove}>Delete Plant</Button>
+      <Dialog open={ask === 'delete'} onClose={close} title={`Permanently Delete ${name}?`}
+        actions={<><Button block size={40} variant="destructive-primary" disabled={typed !== 'DELETE'} onClick={remove}>Delete Plant</Button>
           <Button block size={40} variant="tertiary" onClick={close}>Cancel</Button></>}>
-        <p>Its devices, settings and service requests will be removed, and anyone you shared it with will lose access. You can't undo this.</p>
+        <p>This removes the plant and everything saved with it: its devices, settings and service requests. Anyone you've shared it with will lose access too. This can't be undone.</p>
+        <Input className="delete__type" label="Type DELETE to Confirm" placeholder="DELETE" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+          value={typed} onChange={(e) => setTyped(e.target.value)} />
       </Dialog>
     </div>
   )

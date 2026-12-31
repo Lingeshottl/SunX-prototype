@@ -124,8 +124,6 @@
 .popover__sep { flex-shrink: 0; height: 1px; margin: 2px 0; border: 0; background: var(--border-default); }
 .popover__search { position: sticky; top: calc(-1 * var(--padding-y-4)); z-index: 1; padding: var(--padding-y-4); margin: calc(-1 * var(--padding-y-4)) 0 0; background: var(--dropdown-menu-bg); }
 .popover__empty { padding: var(--padding-y-12) var(--padding-x-12); }
-.plant-menu { width: 300px; }
-.plant-menu__wifi { color: var(--texts-secondary) !important; } .plant-menu__wifi[data-online] { color: var(--icon-success) !important; }
 
 /* ---------- OTP ---------- */
 .otp-field { display: flex; flex-direction: column; gap: var(--input-label-gap); width: 100%; } /* Figma OTP Input 875:644: supporting text 8px under the cells */
@@ -466,12 +464,12 @@ button.menu-item:focus-visible { outline-offset: -2px; border-radius: var(--radi
 .empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-12); padding: var(--padding-y-48) var(--padding-x-16); text-align: center; color: var(--texts-primary); }
 
 /* ---------- Data table ---------- */
-/* Rows of the same facts, to scan and compare. Below 768px each row stacks: the first cell, then the rest as "label value". */
-.table-wrap { flex-shrink: 0; width: 100%; overflow-x: auto; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-12); }
+/* Rows of the same facts, to scan and compare. In a narrow space (measured on .table-wrap, so also in Settings and beside the plant list) each row stacks: the first cell, then the rest as "label value". */
+.table-wrap { container-type: inline-size; flex-shrink: 0; width: 100%; overflow-x: auto; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-12); }
 .table { width: 100%; border-collapse: collapse; font: var(--font-weight-regular) var(--font-size-14)/var(--line-height-14) var(--font-family-body); color: var(--texts-primary); }
 .table th { padding: 10px var(--padding-x-16); text-align: left; font-size: var(--font-size-12); font-weight: var(--font-weight-medium); color: var(--texts-secondary); white-space: nowrap; background: var(--bg-surface-secondary); }
 .table td { padding: 12px var(--padding-x-16); border-top: 1px solid var(--border-default); vertical-align: middle; }
-.table [data-num] { text-align: right; font-variant-numeric: tabular-nums; }
+.table [data-num] { text-align: right; font-family: var(--font-family-figures); font-variant-numeric: tabular-nums; }
 .table__sort { display: inline-flex; align-items: center; gap: 4px; margin: -6px; padding: 6px; border-radius: 6px; color: inherit; font: inherit; }
 .table__sort:hover, th[aria-sort] .table__sort { color: var(--texts-primary); }
 .table__sort svg { width: 14px; height: 14px; }
@@ -480,7 +478,7 @@ button.menu-item:focus-visible { outline-offset: -2px; border-radius: var(--radi
 .table tbody tr[data-selected] { background: var(--list-item-bg-selected); }
 .table__main { display: flex; align-items: center; gap: var(--gap-12); min-width: 0; text-align: left; color: inherit; }
 .table__main > span:last-child:has(> span) { display: flex; flex-direction: column; min-width: 0; }
-@media (max-width: 767.98px) {
+@container (max-width: 680px) {
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .table, .table tbody, .table tr, .table td { display: block; }
   .table tr { padding: var(--padding-y-12) var(--padding-x-16); } .table tr + tr { border-top: 1px solid var(--border-default); }
@@ -491,7 +489,7 @@ button.menu-item:focus-visible { outline-offset: -2px; border-radius: var(--radi
 }
 
 /* Between a phone's stacked rows and a full table: columns that are also in the row's details step aside. */
-@media (min-width: 768px) and (max-width: 1099.98px) { .table__low { display: none; } }
+@container (max-width: 900px) { .table__low { display: none; } }
 
 /* ---------- Density: a mouse needs less room than a thumb ---------- */
 @media (min-width: 768px) {

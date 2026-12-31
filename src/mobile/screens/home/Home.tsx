@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon, CloudCheckIcon, CloudCrossIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
@@ -15,7 +15,8 @@ import { skyAt, useDayHour } from '../../../lib/daylight'
 import { brokenParts } from '../../../lib/houseFaults'
 import { HomeSky } from './HomeSky'
 import { House } from '../../../screens/home/House'
-import { IsoHouse } from '../../../screens/home/IsoHouse'
+import { ISO_VIEW, IsoHouse } from '../../../screens/home/IsoHouse'
+import { MODERN_VIEW, ModernHouse } from '../../../screens/home/ModernHouse'
 import { Slides } from '../../../screens/home/Slides'
 import { HouseReadings, type Power } from './HouseReadings'
 import { WeatherPill, WeatherSheet } from './Weather'
@@ -179,7 +180,8 @@ export function BatteryReadings() {
   </>
 }
 
-export function Home() {
+/** `header`: in place of the customer's own, on the partner's page of this plant (si/CustomerPlant); the weather then sits beside Last Sync. */
+export function Home({ header }: { header?: ReactNode }) {
   const nav = useNavigate()
   const s = useSession()
   const { hour, live } = useDayHour()
@@ -188,6 +190,8 @@ export function Home() {
   const generated = params.get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
   // Dev sidebar's "No Power" state (#/home?power=out): no sun, no grid and an empty battery. ?solar=out has panels that make nothing by day; ?state=fault stops the inverter.
   const out = params.get('power') === 'out'
+  const modern = params.get('house') === 'modern' // the contemporary house, to compare with the current one
+  const small = params.get('cards') === 'small' // one text level down in the KPI cards and shorter Home Used / You Saved, to compare with the current one
   const level = out ? 0 : DEMO.battery
   // Weather: the pill on the sky opens the forecast sheet.
   const forecast = useMemo(() => demoForecast(new Date()), [Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -215,30 +219,34 @@ export function Home() {
   if (!user) return <Navigate to="/sign-in" replace />
   if (!list.length) return <NoPlant menu>Add your solar plant to see the power it makes and the money it saves.</NoPlant>
 
+  const weatherPill = <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
   return (
-    <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
+    <div className="screen home" data-cards={small ? 'small' : undefined} data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
       {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
       <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
-      <header className="header header--home">
+      {header ?? <header className="header header--home">
         <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); setPicking(true) }}>
           <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={current?.photo ?? inverterImg} /> {/* the plant photo from General Information; the inverter until one is added */}
           <span className="header__title t-19-semibold">{current?.name ?? `${user.firstName}'s Home`}</span><AltArrowDownIcon />
         </button>
         <div className="header__actions">
-          <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
+          {weatherPill}
           <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/profile')} />
         </div>
-      </header>
+      </header>}
 
       <div className="home__body" data-no-data={!readings || undefined}>
         {readings && <div className="home-sync t-12-regular">
           {stale ? <CloudCrossIcon role="img" aria-label="Not Syncing" aria-hidden={false} /> : <CloudCheckIcon role="img" aria-label="Synced" aria-hidden={false} />}
           Last Sync {clock(devices.updated)}
         </div>}
+        {header && <div className="home-sky-weather">{weatherPill}</div>}
         <Slides>
-          <House hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings power={power} />}</House>
-          {readings && <IsoHouse hour={hour} charge={charge} powered={powered} broken={broken}><HouseReadings iso power={power} /></IsoHouse>}
+          {modern
+            ? <ModernHouse hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings view={MODERN_VIEW} power={power} />}</ModernHouse>
+            : <House hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings power={power} />}</House>}
+          {readings && <IsoHouse hour={hour} charge={charge} powered={powered} broken={broken}><HouseReadings view={ISO_VIEW} power={power} /></IsoHouse>}
         </Slides>
         {!readings && (helios ? <BatteryReadings /> : <NoLiveData own={own} />)}
         {readings && <>

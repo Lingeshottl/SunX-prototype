@@ -6,7 +6,6 @@ import { Splash } from './screens/onboarding/Splash'
 import { SignIn } from './screens/onboarding/SignIn'
 import { Verify } from './screens/onboarding/Verify'
 import { Register } from './screens/onboarding/Register'
-import { Home } from './screens/home/Home'
 import { Energy } from './screens/energy/Energy'
 import { Devices } from './screens/devices/Devices'
 import { DeviceDetail } from './screens/devices/DeviceDetail'
@@ -18,6 +17,7 @@ import { TariffPage } from './screens/devices/TariffPage'
 import { PowerCutHistory } from './screens/devices/BatteryBody'
 import { Kit } from './screens/kit/Kit'
 import { Dashboard } from './screens/si/Dashboard'
+import { CustomerPlant, HomeOrCustomerPlant } from './screens/si/CustomerPlant'
 import { LumiOrb } from './screens/lumi/LumiOrb'
 import { Assistant } from './screens/ai/Assistant'
 import { Models } from './screens/ai/Models'
@@ -64,7 +64,7 @@ export function MobileApp() {
           <Route path="/verify" element={<Verify mode="signin" />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify-email" element={<Verify mode="email" />} />
-          <Route path="/home" element={<Home />} />
+          <Route path="/home" element={<HomeOrCustomerPlant />} />
           <Route path="/energy" element={<Energy />} />
           <Route path="/devices" element={<Devices />} />
           <Route path="/devices/settings" element={<PlantSettings />} />
@@ -114,6 +114,7 @@ export function MobileApp() {
           <Route path="/add/wifi/scan" element={<WifiScan />} />
           <Route path="/add/:device" element={<Scan />} />
           <Route path="/si/dashboard" element={<Dashboard />} />
+          <Route path="/si/plant" element={<CustomerPlant />} />
           <Route path="/si/profile" element={<SiProfile />} />
           <Route path="/si/menu" element={<SiMenu />} />
           <Route path="/kit" element={<Kit />} />

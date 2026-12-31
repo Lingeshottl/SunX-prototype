@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addCols, addRows, allPanels, cellAt, clampView, colName, countPanels, cropToPanels, deleteCols, deleteRows, HEAD_H, HEAD_W, MAX_SIDE, newGrid, serialsOf, setPanels, setSerial, setString, stringFill, stringsNote, stringsOf, turnPanels, withoutString, spanOf, W, H, zoomAt, type Grid } from './siteLayout'
+import { addCols, addRows, allPanels, cellAt, clampView, colName, countPanels, cropToPanels, deleteCols, deleteRows, fitLayout, HEAD_H, HEAD_W, MAX_SIDE, newGrid, serialsOf, setPanels, setSerial, setString, stringFill, stringsNote, stringsOf, turnPanels, withoutString, spanOf, W, H, zoomAt, type Grid } from './siteLayout'
 
 const show = (g: Grid) => g.map((r) => r.map((c) => (c ? '#' : '.')).join(''))
 const at = (r0: number, c0: number, r1 = r0, c1 = c0) => ({ r0, c0, r1, c1 })
@@ -70,4 +70,14 @@ test('the view stays on the grid, and zooming keeps the point under the finger',
   expect(clampView({ x: 1e9, y: 0, z: 1 }, newGrid(1, 1), 300, 300).x).toBe(0) // fits: nothing to scroll
   const v = { x: 500, y: 700, z: 1 }, p = { x: HEAD_W + 100, y: HEAD_H + 100 }
   expect(cellAt(p.x, p.y, zoomAt(v, 1.5, p.x, p.y), big)).toEqual(cellAt(p.x, p.y, v, big))
+})
+
+test('a saved layout is dropped once the numbers entered no longer fit it, and loses serials that were removed', () => {
+  const l: Grid = [[{ string: 1, serial: 'A' }, { string: 2, serial: 'B' }]]
+  expect(fitLayout(l, 2, undefined, ['A', 'B'])).toEqual(l)
+  expect(fitLayout(l, 2, 2, ['A'])).toEqual([[{ string: 1, serial: 'A' }, { string: 2, serial: undefined }]])
+  expect(fitLayout(l, 3, undefined, ['A', 'B'])).toBeUndefined()
+  expect(fitLayout(l, 2, 1, ['A', 'B'])).toBeUndefined()
+  expect(fitLayout([[{}, {}]], 2, 2, [])).toEqual([[{ serial: undefined }, { serial: undefined }]])
+  expect(fitLayout(undefined, 2, 2, [])).toBeUndefined()
 })

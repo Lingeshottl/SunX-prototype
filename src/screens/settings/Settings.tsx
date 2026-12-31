@@ -1,7 +1,6 @@
 import { useContext, useState } from 'react'
-import { Link, useLocation } from 'react-router'
 import { MonitorIcon, MoonIcon, PaletteIcon, SmartphoneVibrationIcon, SunIcon, TranslateIcon, VolumeLoudIcon, WidgetAddIcon } from '@solar-icons/react/linear'
-import { Header, MenuItem, MenuList } from '../../components/Display'
+import { MenuItem, MenuList } from '../../components/Display'
 import { SegmentedControl, Toggle } from '../../components/Controls'
 import { Button } from '../../components/Button'
 import { Select, useToast } from '../../components/Overlay'
@@ -16,23 +15,6 @@ const LANGS: { value: Prefs['language']; label: string }[] = [{ value: 'en', lab
 const THEMES: { value: ThemePref; label: string; icon: typeof SunIcon }[] = [
   { value: 'system', label: 'Auto', icon: MonitorIcon }, { value: 'light', label: 'Light', icon: SunIcon }, { value: 'dark', label: 'Dark', icon: MoonIcon },
 ]
-
-/** The heading every Settings page shares: the title, and a tab for each page. */
-export function SettingsHeader() {
-  const { pathname } = useLocation()
-  const partner = useContext(Partner)
-  if (!useSession().user) return <Header title="About" /> // a policy opened while signing up
-  const tabs = [
-    ['Preferences', partner ? '/si/menu' : '/profile'], partner ? ['Profile', '/si/profile'] : ['Account', '/account'],
-    ['Notifications', '/notifications/settings'], ['About', '/about'],
-  ] as const
-  return <>
-    <Header title="Settings" />
-    <nav className="line-tabs" aria-label="Settings">
-      {tabs.map(([label, to]) => <Link key={to} to={to} className="line-tabs__item t-14-semibold" aria-current={pathname === to ? 'page' : undefined}>{label}</Link>)}
-    </nav>
-  </>
-}
 
 /** Preferences: language, appearance and feedback. The homeowner's also has the phone widget, which belongs to their plant. */
 export function Preferences() {

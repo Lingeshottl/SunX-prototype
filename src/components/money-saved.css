@@ -1,0 +1,9 @@
+/* Money Saved: a still scene bleeding to the card's edges, closed by a curve the piggy bank sits behind. The art scales with the card; the text doesn't. */
+.money { --money-base: #fffbf0; --money-glow: #ffdb78; position: relative; align-self: stretch; margin: -20px -20px 24px; }
+[data-theme="dark"] .money { --money-base: #1f1c14; --money-glow: #80590c; }
+.money > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.money__text { position: absolute; left: 20px; top: 36%; translate: 0 -50%; display: flex; flex-direction: column; gap: 2px; }
+.money__text > :first-child { color: color-mix(in srgb, var(--texts-primary) 75%, transparent); } /* secondary grey is too faint on the yellow */
+.money__amount { font-size: var(--font-size-38); line-height: var(--line-height-38); }
+.money__amount[data-long] { font-size: 32px; } /* ₹10 lakh and up would run into the coins */
+@media (max-width: 359px) { .money__amount { font-size: 28px; line-height: 40px; } .money__amount[data-long] { font-size: 25px; } }

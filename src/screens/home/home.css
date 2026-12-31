@@ -1,4 +1,4 @@
-/* Home: the sky fills the screen, and the house stays put on the left (sticky) while the cards scroll on the right. */
+/* Home: the sky covers the top half and fades into the page, as on mobile; the house stays put on the left (sticky) while the cards scroll on the right. */
 .screen.home-screen { container-type: size; isolation: isolate; --page-inset: max(var(--page-pad), calc((100cqw - var(--page-width)) / 2)); }
 .home-screen > .home { padding: 0; }
 .home__grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 35cqw, 420px); gap: var(--gap-24); padding-right: var(--page-inset); }
@@ -7,13 +7,12 @@
 .home-hero[data-night] > .header { --header-title: #ffffff; }
 .home-hero[data-night] .home-weather { background: rgb(255 255 255 / 0.15); border-color: transparent; color: #ffffff; }
 .home__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-16); align-content: start; padding-block: var(--padding-y-24) calc(var(--float-space) + var(--padding-y-16)); }
-.home__side { display: contents; }
 .home-gen, .home-battery, .home-impact, .home__nodata { grid-column: 1 / -1; }
 .home__nodata { display: flex; flex-direction: column; gap: var(--gap-16); max-width: var(--text-width); }
 .home__cards .dev-near { align-self: flex-start; margin: 0; padding: var(--padding-y-4) var(--padding-x-12); border-radius: var(--radius-full); background: var(--bg-surface); } /* grey text would be lost on the night sky */
 
 /* ---- Sky ---- */
-.home-sky { position: absolute; z-index: -1; inset: 0 0 auto; height: 100%; overflow: hidden; container-type: size; } /* inline gradient = shader's own stops, shown if WebGPU is missing */
+.home-sky { position: absolute; z-index: -1; inset: 0 0 auto; height: 50%; overflow: hidden; container-type: size; } /* inline gradient = shader's own stops, shown if WebGPU is missing */
 /* Long eased fade into the page (linear stops read as a hard band); solid last rows hide the canvas edge. */
 .home-sky::after {
   content: ""; position: absolute; inset: auto 0 0; height: 40%;
@@ -172,9 +171,10 @@
 
 /* ---- Impact (Figma 1931:29763): the green glow rises from the panel's edge ---- */
 .home-impact { gap: var(--gap-24); padding: var(--padding-y-20); background: radial-gradient(ellipse 60% 90% at 100% 100%, rgb(12 200 81 / 0.14), transparent), var(--bg-surface); }
-.home-impact__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-8); max-width: 480px; }
-.home-impact__sprout { width: 56px; height: 38px; }
-.home-impact__month { width: 220px; padding-top: var(--padding-y-12); }
+.home-impact__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-8); }
+.home-impact__top { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); width: 100%; }
+.home-impact__sprout { flex-shrink: 0; width: 56px; height: 38px; }
+.home-impact__month { flex: 0 1 180px; min-width: 0; }
 .home-impact__stats { display: flex; flex-shrink: 0; justify-content: center; gap: var(--gap-16); }
 .impact {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;

@@ -8,6 +8,7 @@
 /* Header row: greeting and the installer's copyable ID, the add button, then the menu that drops from the hamburger. */
 .si__head { display: flex; align-items: center; gap: var(--gap-8); padding: var(--padding-y-12) var(--padding-x-16); } /* bottom padding: the greeting and ID make it two rows */
 .si__hello { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; min-width: 0; color: var(--texts-primary); }
+.si__head .lumi__star { --lumi-s: 0.12px; }
 .si__hello h1 { margin: 0; }
 .si__id { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--texts-secondary); cursor: pointer; }
 .si__id .t-12-semibold { color: var(--texts-primary); }

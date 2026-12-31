@@ -13,7 +13,8 @@ import { skyAt, useDayHour } from '../../lib/daylight'
 import { brokenParts } from '../../lib/houseFaults'
 import { HomeSky } from './HomeSky'
 import { House } from './House'
-import { IsoHouse } from './IsoHouse'
+import { ISO_VIEW, IsoHouse } from './IsoHouse'
+import { MODERN_VIEW, ModernHouse } from './ModernHouse'
 import { HouseReadings, type Power } from './HouseReadings'
 import { Slides } from './Slides'
 import { WeatherPill, WeatherSheet } from './Weather'
@@ -147,7 +148,7 @@ export function BatteryReadings() {
   </>
 }
 
-/** The plant at a glance: what it made, used, stored and saved. The sky fills the screen, and the drawing of the house with its live power stays on the left while the cards scroll on the right. */
+/** The plant at a glance: what it made, used, stored and saved. The sky covers the top half of the screen, and the drawing of the house with its live power stays on the left while the cards scroll on the right. */
 export function Home() {
   const s = useSession()
   const { hour, live } = useDayHour()
@@ -155,6 +156,7 @@ export function Home() {
   const params = useSearchParams()[0]
   const generated = params.get('goal') === 'reached' ? DEMO.goal + 2.4 : DEMO.generated
   const out = params.get('power') === 'out'
+  const modern = params.get('house') === 'modern' // the contemporary house, to compare with the current one
   const level = out ? 0 : DEMO.battery
   const forecast = useMemo(() => demoForecast(new Date()), [Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
   const [weather, setWeather] = useState(false)
@@ -188,37 +190,26 @@ export function Home() {
           <section className="home-hero" aria-label="Your Plant Now" data-night={skyAt(hour).night > 0.5 || undefined}>
             <Header title={current?.name ?? `${user.firstName}'s Home`} end={<WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />} />
             <Slides>
-              <div className="home-hero__house"><House hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings power={power} />}</House></div>
-              {readings && <div className="home-hero__house"><IsoHouse hour={hour} charge={charge} powered={powered} broken={broken}><HouseReadings iso power={power} /></IsoHouse></div>}
+              <div className="home-hero__house">{modern
+                ? <ModernHouse hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings view={MODERN_VIEW} power={power} />}</ModernHouse>
+                : <House hour={hour} charge={charge} powered={powered} broken={broken}>{readings && <HouseReadings power={power} />}</House>}</div>
+              {readings && <div className="home-hero__house"><IsoHouse hour={hour} charge={charge} powered={powered} broken={broken}><HouseReadings view={ISO_VIEW} power={power} /></IsoHouse></div>}
             </Slides>
           </section>
 
           <div className="home__cards">
             {!readings && <div className="home__nodata">{helios ? <BatteryReadings /> : <NoLiveData own={own} />}</div>}
             {readings && <>
-              <div className="home__side">
-                <section className="home-card home-gen">
-                  <div className="home-gen__head">
-                    <div className="home-card__text">
-                      <span className="t-14-regular text-secondary">Solar Made</span>
-                      <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
-                    </div>
-                    <SunSolarIcon />
+              <section className="home-card home-gen">
+                <div className="home-gen__head">
+                  <div className="home-card__text">
+                    <span className="t-14-regular text-secondary">Solar Made</span>
+                    <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
                   </div>
-                  <GoalBar generated={generated} goal={DEMO.goal} />
-                </section>
-                <section className="home-card home-battery">
-                  <div className="home-battery__ring">
-                    <BatteryRing pct={level} />
-                    <div className="home-battery__center">
-                      <BatteryChargeIcon size={24} />
-                      <span className="t-23-semibold">{level}%</span>
-                      <span className="t-14-regular text-secondary">Charged</span>
-                    </div>
-                  </div>
-                  <span className="t-14-regular text-secondary">~{out ? 0 : DEMO.backupHours}h Backup Available</span>
-                </section>
-              </div>
+                  <SunSolarIcon />
+                </div>
+                <GoalBar generated={generated} goal={DEMO.goal} />
+              </section>
 
               {tiles.map(([I, label, value, unit]) => (
                 <section key={label} className="home-card home-tile">
@@ -227,12 +218,26 @@ export function Home() {
                 </section>
               ))}
 
+              <section className="home-card home-battery">
+                <div className="home-battery__ring">
+                  <BatteryRing pct={level} />
+                  <div className="home-battery__center">
+                    <BatteryChargeIcon size={24} />
+                    <span className="t-23-semibold">{level}%</span>
+                    <span className="t-14-regular text-secondary">Charged</span>
+                  </div>
+                </div>
+                <span className="t-14-regular text-secondary">~{out ? 0 : DEMO.backupHours}h Backup Available</span>
+              </section>
+
               {!partnerView(s.user) && <section className="home-card home-impact" aria-labelledby="home-impact">
                 <div className="home-impact__text">
-                  <img className="home-impact__sprout" src={sprout} alt="" />
+                  <div className="home-impact__top">
+                    <img className="home-impact__sprout" src={sprout} alt="" />
+                    <div className="home-impact__month"><Select ariaLabel="Month" value={String(monthIdx)} onChange={(v: string) => setMonthIdx(Number(v))} options={MONTH_OPTIONS} /></div>
+                  </div>
                   <h2 id="home-impact" className="t-19-semibold">Your Impact</h2>
                   <p className="t-17-regular text-secondary">Your plant generated {monthKwh.toLocaleString('en-IN')} kWh of energy {thisMonth ? 'so far this month' : `in ${MONTH_LONG.format(MONTHS[monthIdx])}`}, which is equivalent to…</p>
-                  <div className="home-impact__month"><Select label="Month" value={String(monthIdx)} onChange={(v: string) => setMonthIdx(Number(v))} options={MONTH_OPTIONS} /></div>
                 </div>
                 <div className="home-impact__stats">
                   <div className="impact impact--trees">

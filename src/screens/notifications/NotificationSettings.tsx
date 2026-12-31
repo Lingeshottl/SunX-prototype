@@ -1,9 +1,9 @@
 import { Navigate } from 'react-router'
-import { MenuItem, MenuList } from '../../components/Display'
+import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Toggle } from '../../components/Controls'
 import { useSession, type NotifyPrefs } from '../../app/session'
 import '../onboarding/onboarding.css'
-import { SettingsHeader } from '../settings/Settings'
+import '../settings/settings.css'
 
 const KINDS: { key: Exclude<keyof NotifyPrefs, 'push'>; label: string; subtext: string }[] = [
   { key: 'alerts', label: 'Alerts', subtext: 'Issues that need your attention right away' },
@@ -18,7 +18,7 @@ export function NotificationSettings() {
 
   return (
     <div className="screen">
-      <SettingsHeader />
+      <Header title="Notifications" />
       <div className="screen__body settings">
         <MenuList>
           <MenuItem label="Push Notifications" trailing={<Toggle hideLabel label="Push Notifications" checked={s.notify.push} onChange={(v) => set('push', v)} />} />

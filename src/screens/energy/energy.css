@@ -2,8 +2,8 @@
 .energy__body { display: flex; flex-direction: column; gap: var(--gap-24); }
 .energy__body > * { flex-shrink: 0; }
 .energy__section { display: flex; flex-direction: column; gap: var(--gap-12); min-width: 0; }
-.energy__split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-24); align-items: stretch; }
-.energy__split > .energy__section > .home-card { flex: 1; justify-content: center; }
+.energy__split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-24); align-items: start; }
+.energy__col { display: flex; flex-direction: column; gap: var(--gap-24); min-width: 0; }
 .energy__split > :only-child { grid-column: 1 / -1; }
 @media (max-width: 1099.98px) { .energy__split { grid-template-columns: minmax(0, 1fr); } }
 .energy__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -143,10 +143,11 @@
 
 /* Appliance breakdown (Figma 1964:34385): the list sits on the right; a right-half ring hangs off the card's left edge,
    sized from the list (see fitRing). Each appliance has its own colour on its slice, list icon and connector; slices are solid. */
-.devices { position: relative; align-items: flex-end; }
+.devices { position: relative; align-items: flex-end; overflow: clip visible; } /* trimmed at the sides (the ring) but open above, for the money */
+.devices__head { width: 100%; margin-bottom: 16px; text-align: center; }
 .devices__ring { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .devices__slice { stroke: var(--bg-surface); stroke-width: 2; stroke-linejoin: round; cursor: pointer; pointer-events: auto; transition: opacity 150ms ease; }
-.devices__slice[data-dim] { opacity: 0.35; } /* another appliance is picked */
+.devices__slice[data-dim] { opacity: 0.35; } /* others are on */
 .devices__link-dot { fill: currentColor; stroke: var(--bg-surface); stroke-width: 1.5; }
 .devices__link { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: devices-link 240ms var(--ease-out); }
 @keyframes devices-link { from { stroke-dashoffset: 1; } } /* draws from the slice to its row */
@@ -154,9 +155,9 @@
 .devices__total > :first-child { white-space: nowrap; }
 .devices__total > :last-child { overflow-wrap: anywhere; } /* a long appliance name wraps inside the hole */
 .devices__list { position: relative; display: flex; flex-direction: column; width: clamp(148px, calc(100% - 220px), 200px); /* min fits "Air Conditioners" at 14px */ margin: 0; padding: 0; list-style: none; }
-.devices__item { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-height: 44px; padding: 10px; border-radius: 10px; text-align: left; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
+.devices__item { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-height: 44px; padding: 10px; border-radius: 10px; text-align: left; transition: background-color 150ms ease, transform 160ms var(--ease-out); }
 .devices__item:active { transform: scale(0.97); }
-.devices__item[data-active] { background: var(--bg-surface-secondary); } /* while held or hovered */
+.devices__item:is(:hover, [aria-pressed="true"]) { background: var(--bg-surface-secondary); }
 .devices__item:focus-visible { outline: 2px solid var(--link-text-default); outline-offset: -2px; }
 .devices__item-name { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .devices__item-name svg { flex-shrink: 0; color: var(--device); }

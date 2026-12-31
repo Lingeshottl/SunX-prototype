@@ -1,0 +1,7 @@
+.counter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-8) var(--gap-12); padding: var(--padding-y-12) var(--padding-x-16); }
+.counter__label { flex: 1; min-width: 0; }
+.counter__control { display: flex; align-items: center; gap: var(--gap-4); }
+.counter__input { width: 44px; height: 40px; border: 0; border-radius: var(--radius-8); background: none; color: var(--texts-primary); text-align: center; font-family: var(--font-family-figures); font-variant-numeric: tabular-nums; }
+.counter__input::placeholder { color: var(--input-text-placeholder); }
+.counter__input:focus-visible { outline: 2px solid var(--input-border-focus); outline-offset: -2px; }
+.counter__note { flex-basis: 100%; }

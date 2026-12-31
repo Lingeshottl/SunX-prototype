@@ -1,4 +1,5 @@
-import notes from '../../../assets/money-notes.svg' // five banknotes, already placed for this 380×224 scene, with 40 more above it
+import './money-saved.css'
+import notes from '../assets/money-notes.svg' // five banknotes, already placed for this 380×224 scene, with 40 more above it
 
 /** Notes and coins fall loosely towards the slot, larger at the top, where they spill over the card's edge, each with clear space around it; three coins lie on the ground. The left is clear for the amount.
  *  turn: 1 faces us, towards 0 is edge-on. */

@@ -2,21 +2,22 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  CalendarMarkIcon, CheckCircleIcon, ClipboardCheckIcon, CloseIcon, CloudCrossIcon, CupStarIcon,
+  CheckCircleIcon, CloseIcon, CloudCrossIcon,
   AltArrowDownIcon, ArrowDownIcon, ArrowUpIcon, CopyIcon, DangerTriangleIcon, MagnifierIcon, MenuDotsIcon,
   LetterIcon as LetterLineIcon, PhoneIcon, SortVerticalIcon, TrashBinMinimalisticIcon,
 } from '@solar-icons/react/linear'
 import { LetterIcon, MapPointIcon, PhoneCallingIcon, UserIcon } from '@solar-icons/react/bold'
 import { Avatar, Badge, Header, MenuItem, MenuList } from '../../components/Display'
 import { Input } from '../../components/Field'
-import { Button, type IconType } from '../../components/Button'
+import { Button } from '../../components/Button'
 import { Dialog, MenuPopover, Modal, PopoverItem, Select, useToast } from '../../components/Overlay'
-import { saveUser, useSession } from '../../app/session'
+import { Nudges } from '../../components/Nudges'
+import { openCustomerPlant, saveUser, useSession } from '../../app/session'
 import { Chip } from '../../components/Controls'
 import { haptic } from '../../lib/haptics'
 import { useNow } from '../../lib/useNow'
 import { na } from '../../lib/devices'
-import { SI_ID, SI_PLANTS, searchPlants, sortPlants, type Insight, type SiPlant, type SortKey } from '../../lib/siPlants'
+import { SI_ID, SI_PLANTS, searchPlants, sortPlants, type SiPlant, type SortKey } from '../../lib/siPlants'
 import { activeCustomers, expiresIn, isInvited, isWaiting, searchCustomers, type ActiveCustomer } from '../../lib/customers'
 import { InviteActions } from './Requests'
 import photo from '../../assets/rooftop-solar.png'
@@ -29,7 +30,6 @@ const SORTS: { value: SortKey; label: string }[] = [
 ]
 const TONE = { Normal: 'success', Fault: 'error', Offline: 'neutral' } as const
 const STATUS_ICON = { Normal: CheckCircleIcon, Fault: DangerTriangleIcon, Offline: CloudCrossIcon }
-const INSIGHT_ICON: Record<Insight['kind'], IconType> = { service: CalendarMarkIcon, amc: ClipboardCheckIcon, goal: CupStarIcon }
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const phone = (n: string) => `+91 ${n.slice(0, 5)} ${n.slice(5)}`
 
@@ -61,8 +61,7 @@ export function Dashboard() {
   const photoOf = (phone: string) => s.users.find((u) => u.phone === phone)?.photo
   // SX-072: open the customer's plant as a monitoring-only view (the guest path, flagged as a partner).
   const view = (p: SiPlant) => {
-    const u = s.user!, guestOf = [...(u.guestOf ?? []).filter((g) => !g.partner), { name: p.name, owner: p.customer, partner: true }]
-    s.update(saveUser(s, { ...u, guestOf, current: `guest:${guestOf.length - 1}` }))
+    s.update(saveUser(s, openCustomerPlant(s.user!, p)))
     nav('/home')
   }
   // Each heading sorts one way: names A–Z, everything else highest or newest first.
@@ -199,7 +198,6 @@ function CustomerInfo({ c, photo, onPlant }: { c: ActiveCustomer; photo?: string
 }
 
 function PlantRow({ p, selected, onOpen }: { p: SiPlant; selected: boolean; onOpen: () => void }) {
-  const Nudge = p.insight && INSIGHT_ICON[p.insight.kind]
   return (
     <tr data-link data-selected={selected || undefined} onClick={onOpen}>
       <td>
@@ -208,8 +206,7 @@ function PlantRow({ p, selected, onOpen }: { p: SiPlant; selected: boolean; onOp
           <span><span className="si-table__name t-14-semibold">{p.name}{p.shared && <span className="si-card__shared t-10-semibold">Shared</span>}</span>
             <span className="t-12-regular text-secondary">{p.customer}</span></span>
         </button>
-        {/* One heads-up, only when there is one. */}
-        {p.insight && Nudge && <span className="si-nudge t-12-medium" data-kind={p.insight.kind}><Nudge aria-hidden />{p.insight.text}</span>}
+        <Nudges p={p} />
       </td>
       <td data-label="Status"><Status p={p} /></td>
       <td data-label="Capacity" data-num><span className="si-table__sizes">Panels {p.capacityKwp} kWp<span className="t-12-regular text-secondary">Inverter {p.inverterKw} kW{p.batteryKwh !== null && ` · Battery ${p.batteryKwh} kWh`}</span></span></td>
@@ -290,8 +287,7 @@ function PlantInfo({ p, onClose, onDelete }: { p: SiPlant; onClose: () => void; 
           </AnimatePresence>
         </div>
 
-        {p.insight && <span className="si-nudge si-nudge--flat t-12-medium" data-kind={p.insight.kind}>
-          {(() => { const I = INSIGHT_ICON[p.insight.kind]; return <I aria-hidden /> })()}{p.insight.text}</span>}
+        <Nudges p={p} flat />
       </div>
     </>
   )

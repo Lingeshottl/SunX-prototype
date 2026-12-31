@@ -35,7 +35,12 @@ export function useDeviceDone() {
   const toast = useToast()
   const keep = useKeep()
   return (next: PlantSetup, message?: string) => {
-    if (next.edit !== undefined) {
+    if (next.managed !== undefined) {
+      const u = s.user!, kept = u.managed![next.managed]!
+      s.update({ setup: next, ...saveUser(s, { ...u, managed: { ...u.managed, [next.managed]: { ...kept, plant: saveEntry(kept.plant, next) } } }) })
+      toast({ tone: 'success', message: 'Details saved' })
+      nav((next.listIdx ?? historyIdx() - 1) - historyIdx())
+    } else if (next.edit !== undefined) {
       const u = s.user!, i = next.edit, old = u.plants![i]!
       s.update({ setup: next, ...saveUser(s, { ...u, plants: u.plants!.map((p, j) => (j !== i ? p : next.entry === undefined ? { ...old, ...plantFrom(next) } : saveEntry(old, next))) }) })
       if (message) toast({ tone: 'success', message: next.entry === undefined ? message : 'Details saved' })

@@ -1,7 +1,7 @@
 /* The web app's frame: navigation bar + page. Sizes, colours and corners all come from tokens.css. */
 .app { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--bg-page); color: var(--texts-primary); }
 .app-viewport {
-  position: relative; flex: 1; min-height: 0; overflow: hidden; outline: 0; background: var(--bg-page);
+  position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; outline: 0; background: var(--bg-page);
   --safe-top: 0px; --safe-bottom: env(safe-area-inset-bottom, 0px); /* screens pad their own edges with these */
 }
 .skip-link { position: fixed; z-index: 100; top: var(--padding-y-8); left: var(--padding-x-8); translate: 0 -200%; --_h: var(--icon-button-size-40); }
@@ -12,19 +12,20 @@
 .brand .brand__dark, [data-theme='dark'] .brand .brand__light { display: none; }
 [data-theme='dark'] .brand .brand__dark { display: block; }
 
-/* A full-width bar; its contents keep the same left and right edges as the page (see .screen). */
+/* A full-width bar; its contents keep the same left and right edges as the page (see .screen), or as the plant list where there is one. */
 .topnav {
   position: relative; z-index: 50; flex-shrink: 0; display: flex; align-items: center; gap: var(--gap-12);
   padding: var(--padding-y-8) max(var(--padding-x-32), calc((100% - var(--page-width)) / 2));
   background: var(--bg-surface); border-bottom: var(--border-width-default) solid var(--border-default);
 }
+.app:has(.plants) .topnav { padding-inline: var(--padding-x-20); }
 .topnav__menu, .topnav__group { display: flex; align-items: center; gap: var(--gap-4); }
 .topnav__menu { flex-wrap: wrap; justify-content: center; min-width: 0; margin-inline: auto; } /* a second group (an installer in a customer's plant) wraps as a whole */
 .topnav__link {
   display: flex; align-items: center; justify-content: center; gap: var(--gap-6); flex-shrink: 0; height: var(--icon-button-size-40); padding-inline: var(--padding-x-12);
   border-radius: var(--radius-full); color: var(--texts-secondary); text-decoration: none; white-space: nowrap; transition: color var(--motion-fast) ease;
 }
-.topnav__link:is(:hover, [aria-expanded='true']) { color: var(--texts-primary); }
+.topnav__link:hover { color: var(--texts-primary); }
 /* The current page has the gradient of the mobile app's bottom navigation. */
 .topnav__link[aria-current] { background: linear-gradient(var(--color-blue-100), var(--color-slate-000)); color: var(--bottom-nav-item-label-active); }
 [data-theme='dark'] .topnav__link[aria-current] { background: linear-gradient(var(--bottom-nav-item-indicator), var(--bottom-nav-bg)); }
@@ -41,21 +42,36 @@
 .topnav__avatar { margin-left: var(--gap-4); }
 .topnav__count { position: absolute; top: 0; right: 0; display: grid; place-items: center; min-width: var(--gap-16); height: var(--gap-16); padding-inline: var(--padding-x-4); border-radius: var(--radius-full); background: var(--badge-filled-info-bg); color: var(--badge-filled-text); }
 
-/* Plant switcher. Its picture and text styles are used again in both menus. */
-.plant-btn {
-  display: flex; align-items: center; gap: var(--gap-8); min-width: 0; height: var(--icon-button-size-40); padding: 0 var(--padding-x-12) 0 var(--padding-x-4); text-align: left; color: var(--texts-primary);
-  border: var(--border-width-default) solid var(--border-default); border-radius: var(--radius-full); transition: border-color var(--motion-fast) ease;
+/* Plants, like a chat app's channels: a narrow column of pictures. */
+.app__row { flex: 1; min-height: 0; display: flex; }
+.plants {
+  flex-shrink: 0; display: flex; flex-direction: column; gap: var(--gap-4); overflow-y: auto; scrollbar-width: none; padding: var(--padding-y-16) var(--padding-x-8) calc(var(--float-space) + var(--padding-y-16));
+  background: var(--bg-surface); border-right: var(--border-width-default) solid var(--border-default);
 }
-.plant-btn:hover, .plant-btn[aria-expanded='true'] { border-color: var(--border-strong); }
-.plant-btn__img { width: var(--avatar-size-32); height: var(--avatar-size-32); flex-shrink: 0; border-radius: var(--radius-full); object-fit: cover; background: var(--bg-surface-secondary); }
-.plant-btn__img[data-device] { object-fit: contain; padding: var(--padding-x-6); }
-.plant-btn__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.plant-btn__text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plant-btn .plant-btn__text { max-width: calc(2 * var(--padding-x-64)); }
-.plant-btn__chevron { width: var(--gap-16); height: var(--gap-16); flex-shrink: 0; color: var(--texts-secondary); }
+.plants__group { display: flex; flex-direction: column; gap: var(--gap-4); }
+.plants__group + .plants__group { margin-top: var(--gap-8); padding-top: var(--padding-y-12); border-top: var(--border-width-default) solid var(--border-default); }
+.plants__item { --_bg: var(--bg-surface); position: relative; flex-shrink: 0; padding: var(--padding-y-8) var(--padding-x-8); border-radius: var(--radius-12); color: var(--texts-primary); background: var(--_bg); }
+.plants__item:hover { --_bg: var(--bg-surface-secondary); }
+.plants__item[aria-current] { --_bg: var(--list-item-bg-selected); }
+.plants__item:focus-visible { outline-offset: -2px; }
+.plants__add.plants__add { display: grid; place-items: center; }
+.plants__add svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); }
+/* A badge on the picture's corner, where a status dot would be, cut out of it in the row's own colour. */
+.plants__wifi { position: absolute; right: var(--padding-x-4); bottom: var(--padding-y-4); display: grid; place-items: center; width: var(--gap-20); height: var(--gap-20); border-radius: var(--radius-full); background: var(--_bg); color: var(--texts-secondary); }
+.plants__wifi[data-online] { color: var(--icon-success); }
+.plants__wifi svg { width: var(--gap-16); height: var(--gap-16); }
+/* Fixed, so the scrolling column doesn't cut it off. No delay and no fade: names are what this column leaves out. */
+.plants__tip {
+  position: fixed; z-index: 55; left: calc(var(--avatar-size-40) + 4 * var(--padding-x-8) + var(--gap-8)); translate: 0 -50%; display: flex; flex-direction: column; width: max-content; max-width: 280px; padding: var(--padding-y-8) var(--padding-x-12); pointer-events: none;
+  border: var(--border-width-default) solid var(--border-default); border-radius: var(--radius-8); background: var(--bg-surface-secondary); color: var(--texts-primary); box-shadow: var(--shadow-overlay); overflow-wrap: anywhere;
+}
+.plant-pic { display: block; width: var(--avatar-size-40); height: var(--avatar-size-40); border-radius: var(--radius-full); object-fit: cover; background: var(--bg-surface-secondary); }
+.plant-pic[data-device] { object-fit: contain; padding: var(--padding-x-6); }
+.name-lines { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.name-lines > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.popover:is(.plant-menu, .nav-menu) { gap: var(--gap-4); padding: var(--padding-y-8); border-radius: var(--radius-20); }
-:is(.plant-menu, .nav-menu) .popover__item { min-height: var(--icon-button-size-40); border-radius: var(--radius-12); }
+.nav-menu.popover { gap: var(--gap-4); padding: var(--padding-y-8); border-radius: var(--radius-20); }
+.nav-menu .popover__item { min-height: var(--icon-button-size-40); border-radius: var(--radius-12); }
 .nav-menu__who { display: flex; align-items: center; gap: var(--gap-12); padding: var(--padding-y-8) var(--padding-x-10); }
 
 /* Tablet: the links take a row of their own. */

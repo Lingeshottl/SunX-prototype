@@ -1,8 +1,8 @@
 // Device Information: everything Add Plant asked about a device, and the form where its owner changes it.
 import { formatDate } from './date'
 import { day, na, type Battery, type Device, type Panels } from './devices'
-import { batteriesOf, hasLiveData, inverterCategoryOf, solarsOf, type PlantSetup } from './onboarding'
-import type { BatteryInfo, InverterCategory, Plant, SolarInfo } from './plant'
+import { batteriesOf, hasLiveData, inverterCategoryOf, loggerTypeOf, readScan, solarsOf, type PlantSetup } from './onboarding'
+import { DEMO_MODEL, cleanSerial, serialError, type BatteryInfo, type Device as SerialDevice, type InverterCategory, type Plant, type SolarInfo } from './plant'
 import { countPanels, serialsOf, stringsNote } from './siteLayout'
 
 /** `photos` are shown in place of the value when there are any. */
@@ -20,12 +20,27 @@ function startSolar(d: Panels): SolarInfo {
 }
 const batteryEntry = (p: Plant, d: Battery): BatteryInfo => batteriesOf(p)[d.entry ?? 0] ?? { brand: 'Luminous', type: 'Lithium-ion', count: 1, capacity: d.capacityKwh ?? 0, serials: [], images: [] }
 
-/** The Add Plant form that holds a device's details, and the draft that opens it on this device. */
-export function editForm(d: Device, p: Plant): { route: string; setup: Partial<PlantSetup> } | undefined {
+/** Where a device's details are changed: the Add Plant form that holds them, with the draft that opens it on this device.
+ *  A Luminous inverter's and data logger's details come from their serial number, so that is what's changed (`serial`). */
+export function editForm(d: Device, p: Plant): { route: string; setup: Partial<PlantSetup> } | { serial: SerialDevice } {
   const entry = 'entry' in d ? d.entry ?? 0 : 0
   if (d.kind === 'panels') return { route: '/add/solar', setup: { entry, solar: undefined, solars: solarsOf(p).length ? solarsOf(p) : [solarEntry(p, d)] } }
   if (d.kind === 'battery') return { route: '/add/battery', setup: { entry, batteryInfo: undefined, batteries: batteriesOf(p).length ? batteriesOf(p) : [batteryEntry(p, d)] } }
-  return d.kind === 'inverter' && p.inverterBrand ? { route: '/add/inverter-details', setup: { entry } } : undefined // a Luminous inverter's details come from its serial number
+  return d.kind === 'inverter' && p.inverterBrand ? { route: '/add/inverter-details', setup: { entry } } : { serial: d.kind === 'logger' ? 'datalogger' : 'inverter' }
+}
+
+/** Why a typed serial can't replace a Luminous inverter's or data logger's. `taken`: the same kind of serial on the user's other plants. */
+export function serialEditError(kind: SerialDevice, raw: string, taken: string[]) {
+  const r = readScan(raw, kind)
+  return r.error ?? serialError(raw, kind, taken) ?? (r.kind === null ? 'Enter a valid Luminous serial number' : undefined)
+}
+
+/** The plant with that serial number changed, along with what the number says about the device. */
+export function withSerial(p: Plant, kind: SerialDevice, raw: string): Plant {
+  const v = cleanSerial(raw)
+  if (kind === 'inverter') return { ...p, inverter: v, model: DEMO_MODEL, category: inverterCategoryOf(v) ?? undefined }
+  const loggerType = loggerTypeOf(v)
+  return { ...p, datalogger: v, loggerType, ...(loggerType === 'lte' && { ssid: '', networks: undefined }) } // LTE uses the mobile network
 }
 
 /** What the owner entered; `na` is for what the device should have told us. */
@@ -66,9 +81,12 @@ export function deviceInfo(d: Device, p?: Plant): InfoGroup[] {
           count, capacity,
         ] },
         { title: 'Setup', rows: [
-          { label: 'Panel Layout', value: entered(placed ? `${placed} ${placed === 1 ? 'panel' : 'panels'}${stringsNote(x.layout!)}` : undefined) },
+          { label: 'Panels in Series', subtext: 'In each string', value: entered(x.series ? String(x.series) : undefined) },
+          { label: 'Strings in Parallel', value: entered(x.parallel ? String(x.parallel) : undefined) },
+          ...(placed ? [{ label: 'Panel Layout', value: `${placed} ${placed === 1 ? 'panel' : 'panels'}${stringsNote(x.layout!)}` }] : []),
           { label: 'Orientation', value: entered(x.orientation) },
-          { label: 'Installation', value: entered(x.installation) },
+          { label: 'Tilt Angle', value: entered(x.tilt === undefined ? undefined : `${x.tilt}°`) },
+          { label: 'Installation Place', value: entered(x.installation) },
           { label: 'Solar Tracking', value: entered(x.tracking && TRACKING[x.tracking]) },
           { label: 'Earthing System', value: installed(x.earthing) },
           { label: 'Lightning Arrester', value: installed(x.arresters) },

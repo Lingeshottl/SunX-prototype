@@ -35,7 +35,7 @@ const AVG = 1.7 // an average full day against the demo's day so far: about 4.5 
 const SHADE_AT: Record<number, number> = { 10: 0.5, 11: 1.5, 12: 1 } // how strong each shaded hour is against their average
 const SHADED = 2, FROM = 10, TO = 13, READ_AT = 12.5 // the demo's day so far ends at 12:30 PM, which fits its power and energy
 
-export function demoPanelSet({ layout, serials, count, powerKw, todayKwh, night }: { layout?: Grid; serials?: (n: number) => string | undefined; count: number | null; powerKw: number; todayKwh: number; night: boolean }): PanelSet {
+export function demoPanelSet({ layout, serials, count, parallel, powerKw, todayKwh, night }: { layout?: Grid; parallel?: number; serials?: (n: number) => string | undefined; count: number | null; powerKw: number; todayKwh: number; night: boolean }): PanelSet {
   const arranged = count === null || !!layout && countPanels(layout) > 0
   let k = -1
   const cells = layout && countPanels(layout) ? cropToPanels(layout) : (count === null ? DEMO_GRID : inOrder(count)).map((row) => row.map((p) => p && { ...p, serial: serials?.(++k) }))
@@ -64,7 +64,7 @@ export function demoPanelSet({ layout, serials, count, powerKw, todayKwh, night 
   }
 
   const marked = stringsOf(cells).length > 0
-  return { strings: demoStrings(grid, marked).map((g) => ({ ...g, ...partOf(g.panels.map((x) => all.findIndex((_p, k) => x === `Panel ${k + 1}`))) })), mapped: marked || count === null, grid, arranged, avgKwh: todayKwh * AVG, dust: DUST, ...partOf(all.map((_p, k) => k)) }
+  return { strings: demoStrings(grid, marked, parallel).map((g) => ({ ...g, ...partOf(g.panels.map((x) => all.findIndex((_p, k) => x === `Panel ${k + 1}`))) })), mapped: marked || count === null, grid, arranged, avgKwh: todayKwh * AVG, dust: DUST, ...partOf(all.map((_p, k) => k)) }
 }
 
 /** What shade takes at this time, adding up to its share of the energy so far. */
@@ -83,10 +83,10 @@ function dayOf(expectedKwh: number, shadePct: number, brokenPct: number, readAt:
 /** A string this far below the best one, panel for panel, is low (KPI SOL-006 alerts at 10%). */
 const LOW_STRING = 0.9
 const PANEL_VOLTS = 41.5 // a 540 Wp panel at work
-/** The strings marked in Add Plant; else the panels split in order into strings of up to 12, two at least from 8 panels up. */
+/** The strings marked in Add Plant; else the panels split in order into as many strings as were entered, or into strings of up to 12, two at least from 8 panels up. */
 // shortcut: a string's readings are its panels' made-up ones, so panels left unmarked are in none; use the inverter's own once the API sends them.
-function demoStrings(grid: PanelGrid, marked: boolean): Omit<PanelString, 'day' | 'shade'>[] {
-  const all = panelsIn(grid, {}), n = Math.max(all.length >= 8 ? 2 : 1, Math.ceil(all.length / 12))
+function demoStrings(grid: PanelGrid, marked: boolean, parallel?: number): Omit<PanelString, 'day' | 'shade'>[] {
+  const all = panelsIn(grid, {}), n = parallel ? Math.min(parallel, all.length) : Math.max(all.length >= 8 ? 2 : 1, Math.ceil(all.length / 12))
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
   const parts = marked ? stringsOf(grid).map((no) => ({ no, ps: all.filter((p) => p.string === no) }))
     : Array.from({ length: all.length ? n : 0 }, (_s, i) => ({ no: i + 1, ps: all.slice(Math.ceil((i * all.length) / n), Math.ceil(((i + 1) * all.length) / n)) }))

@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { CloseIcon, HamburgerMenuIcon } from '@solar-icons/react/linear'
 import { haptic } from '../lib/haptics'
-import { useSession, type User } from './session'
+import { openCustomerPlant, partnerView, useSession, type User } from './session'
 import { DEMO_MODEL, DEMO_SERIAL, type Plant } from '../lib/plant'
 import { fullSessions } from '../lib/sessions'
 import { openInvite } from '../lib/customers'
+import { demoAccess, SI_PLANTS } from '../lib/siPlants'
 import { DEFAULT_MODEL } from '../lib/lumi'
 import './dev-fab.css'
 
 // Dev-only page jumper (outside the app's design). Seeds whatever state a page needs so it opens instead of redirecting.
 const PAGES: [group: string, pages: [path: string, label: string][]][] = [
   ['Onboarding', [['/', 'Splash'], ['/sign-in', 'Sign In'], ['/verify', 'Verify Code'], ['/verify?full', 'Device Limit Reached'], ['/register', 'Register'], ['/verify-email', 'Verify Email']]],
-  ['Home', [['/home', 'Home'], ['/home?plant=none', 'Home (No Plant)'], ['/home?goal=reached', 'Goal Reached'], ['/home?power=out', 'No Power'], ['/home?solar=out', 'Solar Not Producing (Day)'], ['/home?state=fault', 'Home (Inverter Fault)'], ['/energy', 'Energy'], ['/home?plant=helios', 'Home (Helios Battery)'], ['/home?plant=helios&state=away', 'Home (Helios, Phone Away)'], ['/energy?plant=helios', 'Energy (Helios Battery)'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification Settings']]],
+  ['Home', [['/home', 'Home'], ['/home?plant=none', 'Home (No Plant)'], ['/home?house=modern', 'Home (Contemporary House)'], ['/home?cards=small', 'Home (Small Cards)'], ['/home?goal=reached', 'Goal Reached'], ['/home?power=out', 'No Power'], ['/home?solar=out', 'Solar Not Producing (Day)'], ['/home?state=fault', 'Home (Inverter Fault)'], ['/energy', 'Energy'], ['/home?plant=helios', 'Home (Helios Battery)'], ['/home?plant=helios&state=away', 'Home (Helios, Phone Away)'], ['/energy?plant=helios', 'Energy (Helios Battery)'], ['/notifications', 'Notifications'], ['/notifications/settings', 'Notification Settings']]],
   ['Devices', [['/devices', 'Devices'], ['/devices/inverter', 'Inverter'], ['/devices/panels', 'Solar Panels'], ['/devices/panels?view=details', 'Solar Panels (Sheet Up)'], ['/devices/panels?by=panel', 'Solar Panels (Per Panel)'], ['/devices/battery', 'Battery'], ['/devices/battery?plant=helios', 'Helios Battery'], ['/devices/battery?plant=helios&state=away', 'Helios Battery (Phone Away)'], ['/devices/logger', 'Data Logger'], ['/devices/logger?state=fast-signals', 'Data Logger (Fast Signals)'], ['/devices/logger?state=offline', 'Data Logger (Offline)'], ['/devices/battery/info', 'Battery Info'], ['/devices/battery?variant=controls', 'Battery (Controls)'], ['/devices/battery/power-cuts', 'Power Cut History'], ['/devices/general', 'General Information'],
     ['/devices/panels?state=night', 'Night (No Flow)'], ['/devices?state=fault', 'Inverter Fault'], ['/devices?state=offline', 'Plant Offline'], ['/devices?state=phone-offline', 'Phone Offline'],
     ['/devices/battery?state=section-failed', 'Section Failed'], ['/devices?state=loading', 'Loading']]],
@@ -21,7 +22,7 @@ const PAGES: [group: string, pages: [path: string, label: string][]][] = [
     ['/family?tab=invites', 'Family Invitations'], ['/invited', 'You Were Invited'], ['/invite', 'Accept Invitation'], ['/invite?state=expired', 'Invitation Expired'], ['/invite?state=wrong', 'Invitation Wrong Account'], ['/invite?state=used', 'Invitation Used']]],
   ['Help', [['/about', 'About'], ['/about/blogs', 'Blogs'], ['/about/feedback', 'Feedback'], ['/about/terms', 'Terms & Conditions'],
     ['/about/privacy', 'Privacy Policy'], ['/about/cookies', 'Cookie Policy'], ['/report', 'Report'], ['/report?tab=schedule', 'Report (Schedule)'], ['/support', 'Help & Support'], ['/faq', 'FAQ'], ['/faq/install-time', 'FAQ Answer'], ['/service-history', 'Track Service Request'], ['/report-issue', 'Raise Service Ticket']]],
-  ['SI / CIP', [['/si/dashboard', 'Dashboard'], ['/si/dashboard?invite=new', 'New Invitation Alert'], ['/si/dashboard?tab=customers', 'Customers'], ['/si/dashboard?tab=invites', 'Invites'], ['/si/menu', 'Menu'], ['/si/profile', 'Profile']]],
+  ['SI / CIP', [['/si/dashboard', 'Dashboard'], ['/si/dashboard?invite=new', 'New Invitation Alert'], ['/si/dashboard?tab=customers', 'Customers'], ['/si/dashboard?tab=invites', 'Invites'], ['/si/plant', "Customer's Plant"], ['/si/menu', 'Menu'], ['/si/profile', 'Profile']]],
   ['Add Plant', [['/add/start', 'Who Will Add This Plant'], ['/add/invite', 'Invite an SI'], ['/add/invite?state=wrong', 'Invite an SI (Wrong ID)'], ['/add/invite?state=again', 'Invite an SI (Already Invited)'], ['/add/invite?state=expired', 'Invite an SI (Expired)'], ['/add/plant', 'Plant Details'], ['/add/devices', 'Scan Inverter'], ['/add/battery-scan?first=helios', 'Scan Helios Battery'], ['/add/devices?scan=other', 'Not a Luminous Device Popup'], ['/add/battery-scan?first=other', 'Luminous Battery Required'], ['/add/battery-scan?first=other&scan=other', 'Luminous Battery Required Popup'], ['/add/inverter?first=other', 'Luminous Inverter Required'], ['/add/inverter-details', 'Inverter Details'], ['/add/datalogger', 'Scan Datalogger'], ['/add/datalogger?first=helios', 'Scan Datalogger (Helios Battery)'], ['/add/datalogger?scan=other', 'Not a Luminous Data Logger Popup'], ['/add/battery-scan', 'Scan Battery'], ['/add/wifi', 'Wi-Fi Setup'],
     ['/add/wifi/password', 'Wi-Fi Password'], ['/add/wifi/other', 'Add Other Network'], ['/add/wifi/scan', 'Scan Wi-Fi'], ['/add/battery', 'Battery Details'], ['/add/solar-scan', 'Scan Solar Panel'], ['/add/solar', 'Solar Panel Details']]],
   ['LumiAI', [['/ai?step=onboarding', 'Onboarding'], ['/ai?step=install', 'Install Model'], ['/ai', 'Chat Home'], ['/ai?flow=diagnostics', 'Health Check'],
@@ -32,7 +33,7 @@ export const withPlants = (user: User): User => ({ ...user, plants: user.plants?
   { model: DEMO_MODEL, inverter: DEMO_SERIAL.inverter, datalogger: DEMO_SERIAL.datalogger, ssid: 'John Wifi 007', name: 'Arjun Home', battery: true, tariff: { source: 'table', state: 'Karnataka', discom: 'BESCOM', category: 'Domestic', slab: 'Above 100 Units', tou: 'None' } },
   { model: DEMO_MODEL, inverter: '34GHIJKL789012', datalogger: 'SXDL2026G7H8J9K0L1M2', ssid: 'Farm Wifi', name: 'Farm House' }],
   guestOf: user.guestOf?.length ? user.guestOf : [{ name: "Mom's Home", owner: 'Lakshmi Mehta' }] })
-export const DEMO: User = { firstName: 'Arjun', lastName: 'Mehta', email: 'arjun.mehta@gmail.com', phone: '9845021736', dob: null, emailVerified: true }
+export const DEMO: User = { firstName: 'Arjun', lastName: 'Mehta', email: 'arjun.mehta@gmail.com', phone: '9845021736', dob: null, emailVerified: true, managed: demoAccess(Date.now()) }
 
 const HELIOS: Plant = { model: '', inverter: '', datalogger: '', ssid: '', name: 'Helios Home', battery: true, sections: { inverter: 'none', logger: 'none' },
   batteries: [{ brand: 'Luminous', type: 'Lithium-ion', count: 1, capacity: 5, serials: ['LMB1234567890'], images: [] }], solars: [{ count: 6, capacityKwp: 3.3, serials: [], images: [] }] }
@@ -69,6 +70,8 @@ export function PageJump() {
     const base = path.includes('plant=helios') ? withPlants(patch.user ?? user) : patch.user ?? user, plants = base.plants ?? [], at = plants.findIndex((p) => p.name === HELIOS.name)
     if (path.includes('plant=helios')) patch.user = { ...base, plants: at < 0 ? [...plants, HELIOS] : plants, current: `own:${at < 0 ? plants.length : at}` }
     else if (at >= 0 && base.current === `own:${at}`) patch.user = { ...base, current: 'own:0' }
+    if (path.startsWith('/home') && partnerView(patch.user ?? user)) patch.user = { ...(patch.user ?? user), current: 'own:0' } // the customer's Home, not the partner's page
+    if (path === '/si/plant') patch.user = openCustomerPlant(user, SI_PLANTS[0]!)
     if (path === '/home?plant=none') patch.user = { ...user, plants: [], guestOf: [], current: undefined } // the other pages put the demo plants back
     if (path === '/report?tab=schedule' && !(patch.user ?? user).reportSchedules?.length)
       patch.user = { ...(patch.user ?? user), reportSchedules: [{ id: 1, plants: ['arjun', 'farm'], frequency: 'weekly', weekday: 1, monthDay: 1, hour: 8, minute: 0, format: 'pdf', active: true }] }

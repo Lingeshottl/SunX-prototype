@@ -9,7 +9,7 @@ export type SiRequest = CustomerAccount & { id: number; at: number[] /* when eac
   cancelledAt?: number /* by the customer */; declinedAt?: number /* by the partner */ }
 
 // shortcut: placeholder consent wording; swap in the approved legal text (PART-04) when it lands.
-export const CONSENT = 'By inviting them, you agree that they may set up this plant for you, and may see the plant\'s data and contact you about it for as long as they\'re linked to the plant. You can remove them at any time.'
+export const CONSENT = 'I agree that this System Integrator can set up my plant, see its data and contact me about it while they\'re linked to it. I can remove them at any time.'
 
 const H = 3_600_000
 const EXPIRES = 24 * H // an invitation nobody answers

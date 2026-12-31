@@ -52,9 +52,11 @@
 /* ---- Header on the sky ---- */
 .home .header--home { background: transparent; }
 .home .header__action[data-filled] { background: var(--header-actions-bg-35); }
-.home[data-night] :is(.header--home, .home-sync) { --header-title: #ffffff; --header-actions-icon: #ffffff; --header-actions-bg-35: rgb(255 255 255 / 0.15); }
+.home[data-night] :is(.header--home, .home-sync, .home-sky-weather) { --header-title: #ffffff; --header-actions-icon: #ffffff; --header-actions-bg-35: rgb(255 255 255 / 0.15); }
 .home-sync { position: absolute; top: 8px; left: 16px; z-index: 1; display: flex; align-items: center; gap: 4px; color: var(--header-title); opacity: 0.7; pointer-events: none; } /* on the sky under the plant name; out of the flow, so the house stays put */
 .home-sync svg { width: 16px; height: 16px; }
+.home-sky-weather { position: absolute; top: -2px; right: 16px; z-index: 1; } /* on the partner's page: level with Last Sync, which is 16px tall from 8px */
+.home .home-sky-weather .home-weather { background: rgb(0 0 0 / 0.35); color: #ffffff; } /* dark: the sun passes behind it */
 .app-viewport:has(.home[data-night]) { --status-bar-fg: #ffffff; }
 .story-ring { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-right: 4px; } /* +4 on the gap: avatar 8px from the name, as Figma */
 .home__plant .story-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -228,6 +230,15 @@
 .impact--trees .impact__icon { color: #17a939; }
 .impact--co2 { box-shadow: inset -5px -7px 23.9px -5px #d3dfd6; }
 .impact--co2 .impact__icon { color: var(--texts-primary); }
+
+/* ---- Small cards (#/home?cards=small): every text in a KPI card one step down the type scale, Home Used and You Saved shorter ---- */
+.home[data-cards="small"] :is(.home-card, .impact) [class*="t-32-"] { font-size: var(--font-size-27); line-height: var(--line-height-27); letter-spacing: var(--letter-spacing-27); }
+.home[data-cards="small"] :is(.home-card, .impact) [class*="t-27-"] { font-size: var(--font-size-23); line-height: var(--line-height-23); letter-spacing: var(--letter-spacing-23); }
+.home[data-cards="small"] :is(.home-card, .impact) [class*="t-23-"] { font-size: var(--font-size-19); line-height: var(--line-height-19); letter-spacing: var(--letter-spacing-19); }
+.home[data-cards="small"] :is(.home-card, .impact) [class*="t-17-"] { font-size: var(--font-size-14); line-height: var(--line-height-14); letter-spacing: var(--letter-spacing-14); }
+.home[data-cards="small"] :is(.home-card, .impact) [class*="t-14-"] { font-size: var(--font-size-12); line-height: var(--line-height-12); letter-spacing: var(--letter-spacing-12); }
+.home[data-cards="small"] :is(.home-card, .impact) [class*="t-12-"] { font-size: var(--font-size-10); line-height: var(--line-height-10); letter-spacing: var(--letter-spacing-10); }
+.home[data-cards="small"] .home-tile { gap: 16px; padding-block: 16px; }
 
 /* Weather: pill on the sky under the header; it opens the forecast sheet. */
 /* Weather button: the menu button's fill and icon colour, widened to a pill for the temperature. */

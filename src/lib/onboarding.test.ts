@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { withoutLogger, hasLuminous, loggerTypeOf, hasInverter, hasLiveData, inverterErrors, nextStep, readScan, supportsBattery, batteriesOf, batteryErrors, canCreate, fileError, luminousBattery, inverterCategoryOf, otherSerials, plantDetailsErrors, plantFrom, classifySerial, serialListError, solarErrors, solarsOf, solarTotals, capacityWarning, luminousPanel, panelWorks, addSerials, wrongKindError } from './onboarding'
+import { withoutLogger, hasLuminous, loggerTypeOf, hasInverter, hasLiveData, inverterErrors, nextStep, readScan, supportsBattery, batteriesOf, batteryErrors, canCreate, fileError, luminousBattery, inverterCategoryOf, otherSerials, plantDetailsErrors, plantFrom, classifySerial, serialListError, solarErrors, solarsOf, solarTotals, capacityWarning, stringsWarning, luminousPanel, panelWorks, addSerials, wrongKindError } from './onboarding'
 import { DEMO_SERIAL, type BatteryInfo, type SolarInfo } from './plant'
 
 const BAT: BatteryInfo = { brand: 'Luminous', type: 'Lithium', count: 2, capacity: 150, serials: [], images: [] }
@@ -83,6 +83,9 @@ test('solarErrors: count and capacity required; more than 20 panels is fine', ()
   expect(solarErrors({ count: 1, capacityKwp: 0.5, serials: ['A', 'B'] }).serials).toMatch(/more serial numbers than panels/i)
   expect(solarErrors({ count: 10, capacityKwp: 5.4, serials: [], specs: { wp: '0' } }).wp).toMatch(/above 0/)
   expect(solarErrors({ count: 10, capacityKwp: 5.4, serials: [], specs: { wp: '540' } })).toEqual({})
+  const tilt = (x?: number) => solarErrors({ count: 10, capacityKwp: 5.4, serials: [], tilt: x }).tilt
+  expect([undefined, 0, 12.5, 90].map(tilt)).toEqual([undefined, undefined, undefined, undefined]) // optional; 0 lies flat
+  for (const x of [-1, 91, NaN]) expect(tilt(x)).toBe('Enter a tilt angle from 0 to 90 degrees')
 })
 
 test('capacityWarning: count x Wp more than 10% off the total kWp', () => {
@@ -292,4 +295,16 @@ test('live data needs a data logger; older plants have one', () => {
   expect(hasLiveData({})).toBe(true)
   expect(hasLiveData(undefined)).toBe(true)
   expect(hasLiveData({ deactivated: true })).toBe(false)
+})
+
+test('stringsWarning: panels in series x strings in parallel should make the number of panels', () => {
+  expect(stringsWarning(10, 5, 2)).toBeUndefined()
+  expect(stringsWarning(10, 5, undefined)).toBeUndefined()
+  expect(stringsWarning(undefined, 5, 2)).toBeUndefined()
+  expect(stringsWarning(10, 4, 3)).toBe('3 strings of 4 panels make 12 panels, not 10. Check the numbers.')
+  expect(stringsWarning(10, 1, 1)).toBe('1 string of 1 panel makes 1 panel, not 10. Check the numbers.')
+})
+
+test('saving a customer\'s device keeps the draft\'s own fields off the plant', () => {
+  expect(plantFrom({ startIdx: 0, edit: -1, managed: 'si-1', inverter: 'X' })).not.toHaveProperty('managed')
 })

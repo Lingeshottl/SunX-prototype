@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import { ArrowRightUpIcon } from '@solar-icons/react/linear'
+import { ArrowRightUpIcon, StarIcon } from '@solar-icons/react/linear'
+import { StarIcon as StarFilledIcon } from '@solar-icons/react/bold'
 import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Textarea } from '../../components/Field'
 import { Button } from '../../../components/Button'
 import { useToast } from '../../components/Overlay'
+import { haptic } from '../../../lib/haptics'
 import '../onboarding/onboarding.css'
 import '../profile/profile.css'
 import './about.css'
@@ -78,17 +80,30 @@ export function Blogs() {
 export function Feedback() {
   const nav = useNavigate()
   const toast = useToast()
+  const [rating, setRating] = useState(0) // 0 = not rated yet
   const [text, setText] = useState('')
   // No backend: the feedback is acknowledged and dropped.
   const send = () => { toast({ tone: 'success', message: 'Thanks for your feedback' }); nav(-1) }
   return (
     <div className="screen feedback">
       <Header center title="Feedback" onBack={() => nav(-1)} />
-      <div className="screen__body">
+      <div className="screen__body feedback__body">
+        <fieldset className="stars">
+          <legend className="field__label t-14-semibold">How Would You Rate SunX?</legend>
+          {[1, 2, 3, 4, 5].map((n) => {
+            const Star = n <= rating ? StarFilledIcon : StarIcon
+            return (
+              <label key={n} className="stars__item" data-on={n <= rating || undefined}>
+                <input type="radio" name="rating" aria-label={n === 1 ? '1 Star' : `${n} Stars`} checked={n === rating} onChange={() => { haptic('tap'); setRating(n) }} />
+                <Star size={36} aria-hidden />
+              </label>
+            )
+          })}
+        </fieldset>
         <Textarea label="How Could We Improve Your Experience?" placeholder="Share Your Feedback" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
       </div>
       <div className="screen__footer">
-        <Button block disabled={!text.trim()} onClick={send}>Send Feedback</Button>
+        <Button block disabled={!rating && !text.trim()} onClick={send}>Send Feedback</Button>
       </div>
     </div>
   )

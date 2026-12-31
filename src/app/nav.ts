@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import { BatteryChargeIcon, BoltIcon, ChatRoundDotsIcon, ClipboardListIcon, DocumentTextIcon, HistoryIcon, HomeIcon, QuestionCircleIcon, SunIcon, UsersGroupRoundedIcon } from '@solar-icons/react/linear'
+import { BatteryChargeIcon, BellIcon, BoltIcon, ChatRoundDotsIcon, ClipboardListIcon, DocumentTextIcon, HistoryIcon, HomeIcon, InfoCircleIcon, QuestionCircleIcon, SettingsIcon, SunIcon, UserCircleIcon, UsersGroupRoundedIcon } from '@solar-icons/react/linear'
 import type { IconType } from '../components/Button'
 
 /** Where everything lives in the web app: the top navigation's links, and the breadcrumb above a page that sits under another one. */
@@ -12,12 +12,31 @@ const PLANT: NavItem[] = [
 export const OWNER_NAV: NavGroup[] = [
   { items: [...PLANT, { label: 'LumiAI', to: '/ai' }] },
 ]
-/** Homeowners' other pages, under More. */
-export const OWNER_MORE = [{ label: 'Reports', to: '/report', icon: DocumentTextIcon }, { label: 'Family Sharing', to: '/family', icon: UsersGroupRoundedIcon }]
+/** The Settings dialog's sections, in groups. `holds`: what's on each one, so its search finds "theme" as well as "Preferences". */
+export type SettingsItem = NavItem & { icon: IconType; holds: string }
+const PREFS = 'language english hindi appearance theme light dark auto haptic feedback vibration app sound', ALERTS = 'push notifications alerts general tips', LEGAL = 'blogs feedback rate terms conditions privacy cookie policy version'
+export const OWNER_SETTINGS: SettingsItem[][] = [
+  [{ label: 'Account', to: '/account', icon: UserCircleIcon, holds: 'profile picture photo name date of birth mobile number email address security signed-in devices delete account' },
+    { label: 'Family Sharing', to: '/family', icon: UsersGroupRoundedIcon, holds: 'members invite invitations access' }],
+  [{ label: 'Preferences', to: '/profile', icon: SettingsIcon, holds: `${PREFS} home screen widget` }, { label: 'Notifications', to: '/notifications/settings', icon: BellIcon, holds: ALERTS }],
+  [{ label: 'Reports', to: '/report', icon: DocumentTextIcon, holds: 'generate schedule plant duration format pdf' }, { label: 'About', to: '/about', icon: InfoCircleIcon, holds: LEGAL }],
+]
+export const PARTNER_SETTINGS: SettingsItem[][] = [
+  [{ label: 'Profile', to: '/si/profile', icon: UserCircleIcon, holds: 'name partner id mobile number email address channel certification' }],
+  [{ label: 'Preferences', to: '/si/menu', icon: SettingsIcon, holds: PREFS }, { label: 'Notifications', to: '/notifications/settings', icon: BellIcon, holds: ALERTS }],
+  [{ label: 'About', to: '/about', icon: InfoCircleIcon, holds: LEGAL }],
+]
+/** The sections that match what's typed in the Settings search. */
+export function findSettings(groups: SettingsItem[][], query: string) {
+  const q = query.trim().toLowerCase()
+  return groups.map((g) => g.filter((x) => `${x.label} ${x.holds}`.toLowerCase().includes(q))).filter((g) => g.length)
+}
+/** Does this page open in the Settings dialog, over the page before it? */
+export const isSettings = (pathname: string) => /^\/(profile|account(?!\/restore)|family|report|about|notifications\/settings|si\/(menu|profile))(\/|$)/.test(pathname)
 /** viewing: the customer's plant an installer has open (SX-072); its pages sit in a group of their own. */
 export const partnerNav = (viewing?: string): NavGroup[] => [
   { items: [{ label: 'Plants', to: '/si/dashboard', icon: SunIcon }, { label: 'Customers', to: '/si/dashboard?tab=customers', icon: UsersGroupRoundedIcon },
-    { label: 'Invites', to: '/si/dashboard?tab=invites', icon: ClipboardListIcon }] },
+    { label: 'Invites', to: '/si/dashboard?tab=invites', icon: ClipboardListIcon }, { label: 'LumiAI', to: '/ai' }] },
   ...(viewing ? [{ title: viewing, items: PLANT }] : []),
 ]
 /** Help pages, in the avatar's menu. Installers only have the first. */

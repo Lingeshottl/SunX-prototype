@@ -16,11 +16,21 @@
   padding: var(--padding-y-16) var(--padding-x-16); color: var(--texts-primary);
 }
 .option:not(:last-child) { border-bottom: var(--divider-thickness) solid var(--divider-default); }
-.option:active { background: var(--list-item-bg-selected); }
+.option:active:not(:disabled) { background: var(--list-item-bg-selected); }
+.option:disabled { color: var(--texts-secondary); }
 .option > svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); color: var(--menu-item-icon); flex-shrink: 0; }
 .option__label { flex: 1; }
 .option__check { display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--checkbox-bg-checked); color: var(--checkbox-check); }
 .option__check svg { width: 16px; height: 16px; }
+/* With pictures (Home Type): a card for each option, its name bottom left and the tick top left */
+.option-list:has(.option__preview) { gap: var(--gap-12); background: none; border-radius: 0; }
+.option:has(.option__preview) { position: relative; align-items: flex-end; min-height: 136px; border: 0; border-radius: var(--radius-16); background: var(--bg-surface); }
+.option__preview { display: grid; place-items: center; width: min(124px, 36%); flex-shrink: 0; color: var(--icon-tertiary); }
+.option__preview .house { width: 100%; margin: 0; }
+.option__preview .house__shadow { display: none; }
+.option__preview ~ .option__check { position: absolute; top: var(--padding-y-16); left: var(--padding-x-16); }
+.option:has(.option__preview) .option__label { flex: 0 1 auto; }
+.option__preview { margin-left: auto; }
 
 /* Delete account */
 .delete__type { margin-top: var(--gap-16); } /* the type-DELETE box in the confirmation */

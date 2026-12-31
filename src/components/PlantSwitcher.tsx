@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { AddCircleIcon, AltArrowDownIcon, CheckIcon } from '@solar-icons/react/linear'
+import { AddIcon } from '@solar-icons/react/linear'
 import { WiFiIcon } from '@solar-icons/react/bold'
 import inverterImg from '../assets/device-inverter.png'
-import { Badge, Banner } from './Display'
-import { MenuPopover, PopoverItem, useToast } from './Overlay'
+import { Banner } from './Display'
+import { useToast } from './Overlay'
 import { saveUser, useSession } from '../app/session'
 import { haptic } from '../lib/haptics'
 import { batteriesOf, hasInverter, isHelios, type PlantSetup } from '../lib/onboarding'
@@ -29,7 +29,7 @@ export function useAddDevice() {
   const nav = useNavigate()
   return (own: number, route: string, draft?: Partial<PlantSetup>) => {
     const idx = (window.history.state?.idx as number | undefined) ?? 0
-    s.update({ setup: { ...s.user!.plants![own]!, startIdx: idx, listIdx: idx, edit: own, ...draft } })
+    s.update({ setup: { ...s.user!.plants?.[own], startIdx: idx, listIdx: idx, edit: own, ...draft } })
     nav(route)
   }
 }
@@ -80,33 +80,34 @@ export function useAddPlant() {
   }
 }
 
-/** The selected plant, opening a menu of owned plants, then shared ones marked Guest. Picking one selects it app-wide. */
-export function PlantSwitcher() {
+/** The plants, always in view on the left like a chat app's channels: the user's own, then the ones shared with them. Picking one selects it app-wide.
+ *  Only pictures show, each with its data logger's Wi-Fi as a badge; pointing at one or focusing it names it at once. */
+export function PlantSidebar() {
   const { list, current, choose } = usePlants()
   const addPlant = useAddPlant()
-  const [open, setOpen] = useState(false)
-  const button = useRef<HTMLButtonElement>(null)
-  const pic = (photo?: string) => <img src={photo ?? inverterImg} alt="" className="plant-btn__img" data-device={photo ? undefined : true} />
-  return <>
-    <button ref={button} type="button" className="plant-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Plant: ${current?.name ?? 'None'}. Switch Plant`}
-      title={current?.name} onClick={() => { haptic('tap'); setOpen(!open) }}>
-      {pic(current?.photo)}
-      <span className="plant-btn__text"><span className="t-14-semibold">{current?.name ?? 'No Plant Yet'}</span></span>
-      <AltArrowDownIcon className="plant-btn__chevron" />
-    </button>
-    <MenuPopover open={open} onClose={() => setOpen(false)} anchor={button} label="Your Plants" className="plant-menu">
-      {list.map((x) => (
-        <button key={x.key} type="button" role="menuitemradio" aria-checked={x.key === current?.key} className="popover__item" onClick={() => { choose(x.key); setOpen(false) }}>
-          {pic(x.photo)}
-          <span className="plant-btn__text"><span className="t-14-medium">{x.name}</span>{x.sub && <span className="t-12-regular text-secondary">{x.sub}</span>}</span>
-          {x.guest && <Badge showIcon={false}>Guest</Badge>}
-          {!x.online && <Badge showIcon={false}>Deactivated</Badge>}
-          <WiFiIcon className="plant-menu__wifi" data-online={x.online || undefined} role="img" aria-label={x.online ? 'Data Logger Connected' : 'Data Logger Not Connected'} />
-          {x.key === current?.key && <CheckIcon />}
-        </button>
+  const [tip, setTip] = useState<{ y: number; lines: string[] } | null>(null)
+  const hide = () => setTip(null)
+  const groups = [{ title: 'Your Plants', plants: list.filter((x) => !x.guest) }, { title: 'Shared With You', plants: list.filter((x) => x.guest) }].filter((g) => g.plants.length)
+  const item = (lines: string[]) => {
+    const show = (e: SyntheticEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ y: r.top + r.height / 2, lines }) }
+    return { type: 'button', className: 'plants__item', 'aria-label': lines.join(', '), onPointerEnter: show, onPointerLeave: hide, onFocus: show, onBlur: hide } as const
+  }
+  return (
+    <nav className="plants" aria-label="Plants" onScroll={hide}>
+      {groups.map((g) => (
+        <section key={g.title} className="plants__group" aria-label={g.title}>
+          {g.plants.map((x) => (
+            <button key={x.key} {...item([x.name, ...(x.sub ? [x.sub] : []), x.online ? 'Data Logger Connected' : 'Deactivated'])} aria-current={x.key === current?.key || undefined} onClick={() => choose(x.key)}>
+              <img src={x.photo ?? inverterImg} alt="" className="plant-pic" data-device={x.photo ? undefined : true} />
+              <span className="plants__wifi" data-online={x.online || undefined}><WiFiIcon /></span>
+            </button>
+          ))}
+        </section>
       ))}
-      {list.length > 0 && <hr className="popover__sep" />}
-      <PopoverItem icon={AddCircleIcon} label="Add Plant" onClick={() => { setOpen(false); addPlant() }} />
-    </MenuPopover>
-  </>
+      <button {...item(['Add Plant'])} onClick={() => { haptic('tap'); addPlant() }}><span className="plant-pic plants__add"><AddIcon /></span></button>
+      {tip && <div className="plants__tip" style={{ top: tip.y }} aria-hidden> {/* the button's own label says the same */}
+        {tip.lines.map((l, i) => <span key={l} className={i ? 't-12-regular' : 't-14-semibold'}>{l}</span>)}
+      </div>}
+    </nav>
+  )
 }

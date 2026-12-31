@@ -9,7 +9,8 @@ import { PANEL_DARK, PANEL_LIGHT } from './House'
 /** A point in the drawing: x runs down to the right, y down to the left, z up. */
 const at = (x: number, y: number, z = 0): Pt => [500 + x - y, (x + y) / 2 - z]
 type Spot = [x: number, y: number, z?: number]
-const shape = (...spots: Spot[]) => `M${spots.map((s) => at(...s).map((n) => +n.toFixed(1)).join(' ')).join(' L')} Z`
+export const outlineOf = (...points: Pt[]) => `M${points.map((p) => p.map((n) => +n.toFixed(1)).join(' ')).join(' L')} Z`
+const shape = (...spots: Spot[]) => outlineOf(...spots.map((s) => at(...s)))
 const seg = (a: Spot, b: Spot) => `M${at(...a).join(' ')} L${at(...b).join(' ')}`
 /** An upright rectangle facing down-left (at a fixed y) or down-right (at a fixed x). */
 const facingLeft = (y: number, x0: number, x1: number, z0: number, z1: number) => shape([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1])
@@ -66,13 +67,14 @@ const OUTLINES = [
 
 type Look = typeof PANEL_LIGHT
 const COLS = 5, PANEL_ROWS = 2, CELLS = 4 // each table is 2 rows of 5 panels, each of 4 × 4 cells
-/** One table of solar panels, detailed as on House: `spot` places a point of it, a and b running from 0 to 1 along and up it. */
-function Sheet({ spot, look, glass, sheen }: { spot: (a: number, b: number) => Spot; look: Look; glass: string; sheen: string }) {
-  const outline = shape(spot(0, 0), spot(1, 0), spot(1, 1), spot(0, 1))
+/** One table of solar panels, detailed as on House: `spot` places a point of it on the drawing, a and b running from 0 to 1 along and up it. */
+export function Sheet({ spot, look, glass, sheen }: { spot: (a: number, b: number) => Pt; look: Look; glass: string; sheen: string }) {
+  const outline = outlineOf(spot(0, 0), spot(1, 0), spot(1, 1), spot(0, 1))
+  const seg = (p: Pt, q: Pt) => `M${p.join(' ')} L${q.join(' ')}`
   const c = COLS * CELLS, r = PANEL_ROWS * CELLS
   const grid = (c: number, r: number) => [...count(c - 1).map((i) => seg(spot((i + 1) / c, 0), spot((i + 1) / c, 1))), ...count(r - 1).map((i) => seg(spot(0, (i + 1) / r), spot(1, (i + 1) / r)))].join(' ')
   // The gap where the cut corners of four cells meet
-  const corners = count(c).flatMap((i) => count(r).filter((k) => i % CELLS && k % CELLS).map((k) => shape(spot((i - 0.17) / c, k / r), spot(i / c, (k - 0.17) / r), spot((i + 0.17) / c, k / r), spot(i / c, (k + 0.17) / r)))).join(' ')
+  const corners = count(c).flatMap((i) => count(r).filter((k) => i % CELLS && k % CELLS).map((k) => outlineOf(spot((i - 0.17) / c, k / r), spot(i / c, (k - 0.17) / r), spot((i + 0.17) / c, k / r), spot(i / c, (k + 0.17) / r)))).join(' ')
   return <>
     <path d={outline} fill={glass} />
     <path d={grid(c, r)} stroke={look.cells} strokeOpacity="0.22" strokeWidth="0.6" />
@@ -198,7 +200,7 @@ export function IsoHouse({ hour, charge, powered, broken, children }: { hour: nu
                 )))}
                 <path d={shape([x, y1, high], [front, y1, low], [front, y1, low - 4], [x, y1, high - 4])} fill={panel.front} />
                 <path d={facingRight(front, y0, y1, low - 4, low)} fill={panel.side} />
-                <Sheet {...sheet} spot={onTable(x)} />
+                <Sheet {...sheet} spot={(a, b) => at(...onTable(x)(a, b))} />
               </g>
             )
           })}

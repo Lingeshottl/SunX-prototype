@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { RefreshIcon } from '@solar-icons/react/linear'
 import { Header, MenuItem, MenuList } from '../../components/Display'
 import { Button, Spinner } from '../../../components/Button'
@@ -17,6 +17,7 @@ const IDS = Object.keys(MODELS) as ModelId[]
 /** LumiAI › Manage Models: on-device models (simulated). Download and delete them here; the chat's model picker chooses which one answers. */
 export function Models() {
   const nav = useNavigate()
+  const { state } = useLocation()
   const s = useSession()
   const toast = useToast()
   const { model, installed } = s.lumi
@@ -72,7 +73,7 @@ export function Models() {
             <div className="ai__hero ai__hero--sm"><LumiMascot /></div>
             <p className="t-17-semibold">No Model Installed</p>
             <p className="t-14-regular text-secondary">Lumi needs a model on your phone to answer questions.</p>
-            <Button onClick={() => nav('/ai?step=install')}>Download a Model</Button>
+            <Button onClick={() => nav('/ai?step=install', { state })}>Download a Model</Button>
           </div>
         )}
       </div>

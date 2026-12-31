@@ -24,9 +24,9 @@ export function Header({ title, sub, onBack, onClose, actions = [], variant = 'p
   onBack?: () => void; onClose?: () => void; actions?: Action[]; variant?: 'page' | 'modal'
   end?: ReactNode // buttons after the icon actions
 }) {
-  const { pathname, search } = useLocation()
+  const { pathname, search, key } = useLocation()
   const page = variant === 'page', up = page && !onClose ? trail(pathname) : undefined
-  useEffect(() => { if (page && typeof title === 'string') document.title = `${title} · SunX` }, [page, title])
+  useEffect(() => { if (page && typeof title === 'string') document.title = `${title} · SunX` }, [page, title, key]) // key: closing Settings gives the page under it its title back
   const Title = page ? 'h1' : 'h2'
   if (page && !title && !up?.length && !(onBack && !up) && !actions.length && !end) return null // the page's heading is in its body
   return (

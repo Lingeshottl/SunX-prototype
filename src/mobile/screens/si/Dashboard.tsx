@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { useNavigate, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  CalendarMarkIcon, CheckCircleIcon, ClipboardCheckIcon, CloseIcon, CloudCrossIcon, CupStarIcon,
+  CheckCircleIcon, CloseIcon, CloudCrossIcon,
   AltArrowDownIcon, CopyIcon, DangerTriangleIcon, HamburgerMenuIcon, MagnifierIcon, MenuDotsIcon,
   LetterIcon as LetterLineIcon, PhoneIcon, SortVerticalIcon, TrashBinMinimalisticIcon,
 } from '@solar-icons/react/linear'
@@ -11,12 +11,14 @@ import { Avatar, Badge, HeaderAction, MenuItem, MenuList } from '../../component
 import { Input } from '../../components/Field'
 import { Button, type IconType } from '../../../components/Button'
 import { BottomSheet, PickSheet, Dialog, useToast } from '../../components/Overlay'
-import { saveUser, useSession } from '../../../app/session'
+import { LumiMascot } from '../../../components/LumiMascot'
+import { Nudges } from '../../../components/Nudges'
+import { openCustomerPlant, saveUser, useSession } from '../../../app/session'
 import { Chip, LineTabs } from '../../components/Controls'
 import { haptic } from '../../../lib/haptics'
 import { useNow } from '../../../lib/useNow'
 import { na } from '../../../lib/devices'
-import { SI_ID, SI_PLANTS, searchPlants, sortPlants, type Insight, type SiPlant, type SortKey } from '../../../lib/siPlants'
+import { SI_ID, SI_PLANTS, searchPlants, sortPlants, type SiPlant, type SortKey } from '../../../lib/siPlants'
 import { activeCustomers, expiresIn, isInvited, isWaiting, searchCustomers, type ActiveCustomer } from '../../../lib/customers'
 import { InviteActions } from './Requests'
 import photo from '../../../assets/rooftop-solar.png'
@@ -29,7 +31,6 @@ const SORTS: { value: SortKey; label: string }[] = [
 ]
 const TONE = { Normal: 'success', Fault: 'error', Offline: 'neutral' } as const
 const STATUS_ICON = { Normal: CheckCircleIcon, Fault: DangerTriangleIcon, Offline: CloudCrossIcon }
-const INSIGHT_ICON: Record<Insight['kind'], IconType> = { service: CalendarMarkIcon, amc: ClipboardCheckIcon, goal: CupStarIcon }
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const phone = (n: string) => `+91 ${n.slice(0, 5)} ${n.slice(5)}`
 
@@ -61,9 +62,8 @@ export function Dashboard() {
   const photoOf = (phone: string) => s.users.find((u) => u.phone === phone)?.photo
   // SX-072: open the customer's plant as a monitoring-only view (the guest path, flagged as a partner).
   const view = (p: SiPlant) => {
-    const u = s.user!, guestOf = [...(u.guestOf ?? []).filter((g) => !g.partner), { name: p.name, owner: p.customer, partner: true }]
-    s.update(saveUser(s, { ...u, guestOf, current: `guest:${guestOf.length - 1}` }))
-    nav('/home')
+    s.update(saveUser(s, openCustomerPlant(s.user!, p)))
+    nav('/si/plant')
   }
   const copyId = () => { navigator.clipboard?.writeText(SI_ID); toast({ tone: 'success', message: 'ID Copied' }) }
 
@@ -76,6 +76,7 @@ export function Dashboard() {
             ID: <span className="t-12-semibold">{SI_ID}</span><CopyIcon aria-hidden />
           </button>
         </div>
+        <HeaderAction filled icon={LumiMascot} label="LumiAI" onClick={() => nav('/ai', { state: { partner: true } })} />
         <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/si/menu')} />
       </div>
       <LineTabs label="Dashboard" value={tab} onChange={(t) => { setQuery(''); setParams(t === 'plants' ? {} : { tab: t }, { replace: true }) }}
@@ -195,7 +196,6 @@ function CustomerInfo({ c, photo, onPlant }: { c: ActiveCustomer; photo?: string
 
 function PlantCard({ p, onOpen }: { p: SiPlant; onOpen: () => void }) {
   const sizes = [`Panels ${p.capacityKwp} kWp`, `Inverter ${p.inverterKw} kW`, p.batteryKwh !== null && `Battery ${p.batteryKwh} kWh`].filter(Boolean).join(' · ')
-  const Nudge = p.insight && INSIGHT_ICON[p.insight.kind]
   return (
     <button type="button" className="si-item" onClick={() => { haptic('tap'); onOpen() }}>
       <span className="si-card">
@@ -215,8 +215,8 @@ function PlantCard({ p, onOpen }: { p: SiPlant; onOpen: () => void }) {
           ))}
         </span>
       </span>
-      {/* The nudge: a ledge peeking out under the card with one heads-up, only when there is one. */}
-      {p.insight && Nudge && <span className="si-nudge t-12-medium" data-kind={p.insight.kind}><Nudge aria-hidden />{p.insight.text}</span>}
+      {/* The nudge: a ledge peeking out under the card with its heads-ups, only when there are any. */}
+      <Nudges p={p} />
     </button>
   )
 }
@@ -308,8 +308,7 @@ function PlantInfo({ p, onClose, onDelete }: { p: SiPlant; onClose: () => void; 
           </AnimatePresence>
         </div>
 
-        {p.insight && <span className="si-nudge si-nudge--flat t-12-medium" data-kind={p.insight.kind}>
-          {(() => { const I = INSIGHT_ICON[p.insight.kind]; return <I aria-hidden /> })()}{p.insight.text}</span>}
+        <Nudges p={p} flat />
       </div>
     </>
   )

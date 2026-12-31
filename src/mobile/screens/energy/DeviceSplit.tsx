@@ -3,7 +3,7 @@ import { BathIcon, FridgeIcon, InfoCircleIcon, LightbulbIcon, PlugIcon, Snowflak
 import { haptic } from '../../../lib/haptics'
 import { deviceSplit, type DeviceId } from '../../../lib/energy'
 import { useSize } from './charts'
-import { MoneySaved } from './MoneySaved'
+import { MoneySaved } from '../../../components/MoneySaved'
 import { fitRing, slicePath, sliceTip, type Ring } from '../../../screens/energy/halfPie'
 
 const ICON: Record<DeviceId, typeof PlugIcon> = { ac: SnowflakeIcon, geyser: BathIcon, lights: LightbulbIcon, fridge: FridgeIcon, pump: WaterdropsIcon, other: PlugIcon }

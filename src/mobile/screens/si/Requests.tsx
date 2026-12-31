@@ -47,7 +47,7 @@ export function InviteAlert() {
   const now = useNow()
   const accept = useAccept(), decline = useDecline()
   const [later, setLater] = useState<number[]>([])
-  const r = pathname.startsWith('/si/') ? s.siRequests.find((x) => isWaiting(x, now) && !later.includes(x.id)) : undefined
+  const r = pathname.startsWith('/si/') && pathname !== '/si/plant' ? s.siRequests.find((x) => isWaiting(x, now) && !later.includes(x.id)) : undefined
   return (
     <Dialog open={!!r} onClose={() => setLater([...later, r!.id])} title="New Plant Invitation"
       actions={<><Button block size={40} onClick={() => { accept(r!); nav('/si/dashboard?tab=invites') }}>Accept</Button>

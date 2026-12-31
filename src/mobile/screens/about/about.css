@@ -1,3 +1,14 @@
 /* About: blog card */
 .blog { display: flex; flex-direction: column; gap: var(--gap-12); padding: var(--padding-y-16) var(--padding-x-16); background: var(--bg-surface); border-radius: var(--radius-16); }
 .feedback .field__textarea { min-height: 180px; } /* Figma field height */
+.feedback__body { display: flex; flex-direction: column; gap: var(--gap-24); }
+/* Star rating: real radios under the stars, so arrow keys and screen readers work. */
+.stars { display: flex; margin: 0; padding: 0; border: 0; min-width: 0; }
+.stars legend { padding: 0; margin-bottom: var(--input-label-gap); }
+.stars__item { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-12); color: var(--icon-tertiary); cursor: pointer; transition: transform 160ms var(--ease-out); }
+.stars__item:first-of-type { margin-left: -6px; } /* the 36px star, not its 48px tap area, lines up with the label */
+.stars__item[data-on] { color: var(--icon-warning); }
+.stars__item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.stars__item:has(:focus-visible) { outline: 2px solid var(--border-brand); outline-offset: -2px; }
+.stars__item:active { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) { .stars__item:active { transform: none; } }

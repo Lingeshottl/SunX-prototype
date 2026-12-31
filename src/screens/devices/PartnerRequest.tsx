@@ -9,7 +9,7 @@ import '../onboarding/onboarding.css'
 import '../profile/profile.css'
 
 // shortcut: one demo request; the partner's request arrives from the server (and as a notification) once there is one.
-const RIGHTS = ['Change inverter and battery settings', 'Edit the panel layout', 'Update data logger Wi-Fi']
+const RIGHTS = ['Edit device details', 'Change inverter and battery settings', 'Update data logger Wi-Fi']
 
 /** SX-064, opened over General Information: a partner asks to make changes to one plant. Being assigned isn't enough;
  *  only the owner's approval, confirmed by code, grants it. */
@@ -29,8 +29,8 @@ export function PartnerRequestSheet({ open, onClose, partner, plant }: { open: b
         ? <CodeStep title={<>Enter the 6-digit code sent to +91 {phoneField(phone)}</>} onDone={() => setStep('done')} />
         : <div className="request">
           <p className="t-14-regular text-secondary">{step === 'done'
-            ? `${partner} can now make these changes to ${plant}. You can remove their access at any time.`
-            : `${partner} can already see ${plant}. They're asking to also make these changes:`}</p>
+            ? `${partner} can make these changes to ${plant} for the next 24 hours. You can remove their access at any time.`
+            : `${partner} can already see ${plant}. They're asking to also make these changes for 24 hours:`}</p>
           <ul>{RIGHTS.map((r) => <li key={r} className="t-14-medium"><CheckCircleIcon aria-hidden />{r}</li>)}</ul>
         </div>}
     </Modal>

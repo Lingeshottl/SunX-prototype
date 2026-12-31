@@ -10,7 +10,7 @@ import '../onboarding/onboarding.css'
 import '../profile/profile.css'
 
 // shortcut: one demo request; the partner's request arrives from the server (and as a notification) once there is one.
-const RIGHTS = ['Change inverter and battery settings', 'Edit the panel layout', 'Update data logger Wi-Fi']
+const RIGHTS = ['Edit device details', 'Change inverter and battery settings', 'Update data logger Wi-Fi']
 
 /** SX-078. shortcut: demo partner (the installer) until the plant API sends the real association. */
 export function partnerOf(d: ReturnType<typeof useDevices>) {
@@ -31,7 +31,7 @@ export function PartnerRequestBanner({ d }: { d: ReturnType<typeof useDevices> }
       <InfoCircleIcon className="banner__icon" aria-hidden />
       <div className="banner__content">
         <p className="banner__title t-14-semibold">{partner.name} Wants to Make Changes</p>
-        <p className="banner__text t-12-regular">They're asking for permission to change settings on this plant.</p>
+        <p className="banner__text t-12-regular">They're asking for permission to edit this plant's devices and settings.</p>
         <Button size={32} variant="secondary" className="banner__btn" onClick={() => setOpen(true)}>Review Request</Button>
       </div>
     </div>}
@@ -57,8 +57,8 @@ function PartnerRequestSheet({ open, onClose, onAnswer, partner, plant }: { open
         ? <CodeStep title={<>Enter the 6-digit code sent to +91 {phoneField(phone)}</>} onDone={() => { onAnswer(); setStep('done') }} />
         : <div className="request">
           <p className="t-14-regular text-secondary">{step === 'done'
-            ? `${partner} can now make these changes to ${plant}. You can remove their access at any time.`
-            : `${partner} can already see ${plant}. They're asking to also make these changes:`}</p>
+            ? `${partner} can make these changes to ${plant} for the next 24 hours. You can remove their access at any time.`
+            : `${partner} can already see ${plant}. They're asking to also make these changes for 24 hours:`}</p>
           <ul>{RIGHTS.map((r) => <li key={r} className="t-14-medium"><CheckCircleIcon aria-hidden />{r}</li>)}</ul>
         </div>}
     </BottomSheet>

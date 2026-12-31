@@ -9,9 +9,10 @@ import { Modal, Select } from '../../components/Overlay'
 import { useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
 import type { SolarInfo } from '../../lib/plant'
-import { capacityWarning, luminousPanel, otherSerials, serialListError, solarErrors, solarsOf, wrongKindError, type SolarField } from '../../lib/onboarding'
-import { countPanels, newGrid, serialsOf, stringsNote, type Grid } from '../../lib/siteLayout'
+import { capacityWarning, luminousPanel, otherSerials, serialListError, solarErrors, solarsOf, stringsWarning, wrongKindError, type SolarField } from '../../lib/onboarding'
+import { SHOW_LAYOUT, countPanels, fitLayout, newGrid, serialsOf, stringsNote, type Grid } from '../../lib/siteLayout'
 import { SiteLayoutEditor } from '../../components/SiteLayoutEditor'
+import { Counter } from '../../components/Counter'
 import { useCreatePlant, useDeviceDone, useLeave } from './finish'
 import { Attachments, PanelSerial, SerialList, SetupProgress, demoSerial } from './parts'
 import '../onboarding/onboarding.css'
@@ -22,7 +23,7 @@ const opts = (xs: string[]) => xs.map((x) => ({ value: x, label: x }))
 const PICKERS = {
   tech: { label: 'Technology', options: opts(['Mono PERC', 'TOPCon', 'Bifacial', 'Polycrystalline', 'Thin Film', 'Other']) },
   orientation: { label: 'Orientation', options: opts(['South', 'South-East', 'South-West', 'East', 'West', 'East-West', 'Other']) },
-  installation: { label: 'Installation', options: opts(['Rooftop (RCC)', 'Rooftop (Metal Sheet)', 'Ground Mounted', 'Carport', 'Other']) },
+  installation: { label: 'Installation Place', options: opts(['Rooftop (RCC)', 'Rooftop (Metal Sheet)', 'Ground Mounted', 'Carport', 'Other']) },
   tracking: { label: 'Solar Tracking', options: opts(['None', 'Single-Axis', 'Dual-Axis']) },
 }
 type Picker = keyof typeof PICKERS
@@ -47,13 +48,14 @@ function SolarForm() {
   const scanned: string | undefined = useLocation().state?.serial || undefined // from the scanner
   const read = scanned && !p?.specs ? luminousPanel(scanned) : null
   const form = useRef<HTMLFormElement>(null)
-  const [v, setV] = useState({ count: p ? String(p.count) : '', capacity: p ? String(p.capacityKwp) : '',
+  const [v, setV] = useState({ count: p ? String(p.count) : '', capacity: p ? String(p.capacityKwp) : '', tilt: String(p?.tilt ?? ''),
     brand: p?.specs?.brand ?? read?.brand ?? '', model: p?.specs?.model ?? read?.model ?? '', wp: p?.specs?.wp ?? read?.wp ?? '' })
   const [pick, setPick] = useState<Record<Picker, string>>({ tech: p?.specs?.tech ?? read?.tech ?? '', orientation: p?.orientation ?? '', installation: p?.installation ?? '',
     tracking: (Object.keys(TRACKING) as (keyof typeof TRACKING)[]).find((k) => TRACKING[k] === p?.tracking) ?? '' })
   const [has, setHas] = useState({ earthing: p?.earthing, arresters: p?.arresters }) // undefined until switched: not answered, rather than a No
   const [layout, setLayout] = useState<Grid | undefined>(p?.layout)
-  const inLayout = layout ? serialsOf(layout) : [] // scanned from a cell
+  const [strings, setStrings] = useState({ series: p?.series, parallel: p?.parallel })
+  const inLayout = layout && SHOW_LAYOUT ? serialsOf(layout) : [] // scanned from a cell
   const [serials, setSerials] = useState<string[]>(() => { const own = (p?.serials ?? []).filter((x) => !inLayout.includes(x)); return scanned && !own.includes(scanned) ? [...own, scanned] : own })
   const [bill, setBill] = useState(p?.bill ? { name: p.bill, url: p.billUrl } : undefined)
   const [photos, setPhotos] = useState<string[]>(p?.images ?? [])
@@ -62,7 +64,7 @@ function SolarForm() {
   const [counted, setCounted] = useState(false) // Number of Panels came from the layout, so it keeps following it
   const [errors, setErrors] = useState<Partial<Record<SolarField, string>>>({})
   const clear = (k: SolarField) => setErrors((e) => ({ ...e, [k]: undefined }))
-  const set = (k: keyof typeof v, val: string) => { setV((x) => ({ ...x, [k]: val })); if (k === 'count' || k === 'capacity' || k === 'wp') clear(k) }
+  const set = (k: keyof typeof v, val: string) => { setV((x) => ({ ...x, [k]: val })); if (k === 'count' || k === 'capacity' || k === 'wp' || k === 'tilt') clear(k) }
   const draw = (g: Grid) => {
     setLayout(g)
     if (!counted && v.count.trim()) return // typed by hand: left alone, a mismatch is pointed out under the field
@@ -73,13 +75,15 @@ function SolarForm() {
 
   const placed = layout ? countPanels(layout) : 0
   const specs = { brand: text(v.brand), model: text(v.model), wp: text(v.wp), tech: text(pick.tech) }
-  const info: Partial<SolarInfo> = { count: num(v.count), capacityKwp: num(v.capacity), serials: allSerials,
-    specs: Object.values(specs).some(Boolean) ? specs : undefined, orientation: text(pick.orientation), installation: text(pick.installation),
+  const info: Partial<SolarInfo> = { count: num(v.count), capacityKwp: num(v.capacity), ...strings, serials: allSerials,
+    specs: Object.values(specs).some(Boolean) ? specs : undefined, orientation: text(pick.orientation), tilt: num(v.tilt), installation: text(pick.installation),
     ...has, tracking: pick.tracking ? TRACKING[pick.tracking as keyof typeof TRACKING] : undefined,
-    layout: placed ? layout : undefined, bill: bill?.name, billUrl: bill?.url, images: photos }
+    layout: SHOW_LAYOUT ? (placed ? layout : undefined) : fitLayout(layout, num(v.count), strings.parallel, allSerials), bill: bill?.name, billUrl: bill?.url, images: photos }
   const warning = capacityWarning(info.count, num(v.wp), info.capacityKwp)
 
-  const mismatch = placed && info.count && placed !== info.count ? `Your site layout has ${placed} ${placed === 1 ? 'panel' : 'panels'}, not ${info.count}. Check the numbers.` : undefined
+  const mismatch = SHOW_LAYOUT && placed && info.count && placed !== info.count ? `Your site layout has ${placed} ${placed === 1 ? 'panel' : 'panels'}, not ${info.count}. Check the numbers.` : undefined
+
+  const wiring = stringsWarning(info.count, strings.series, strings.parallel)
 
   const save = () => {
     const errs = solarErrors(info)
@@ -131,10 +135,14 @@ function SolarForm() {
             <Input label="Total Installed Capacity" placeholder="e.g. 5.4" inputMode="decimal" value={v.capacity} error={errors.capacity} helper={warning}
               trailing={<span className="t-14-regular text-secondary">kWp</span>} onChange={(e) => set('capacity', e.target.value)} />
           </div>
-          <MenuList title="Site Layout (Optional)">
+          <MenuList title="Panel Connections (Optional)">
+            <Counter label="Panels in Series" value={strings.series} onChange={(series) => setStrings((x) => ({ ...x, series }))} />
+            <Counter label="Strings in Parallel" value={strings.parallel} onChange={(parallel) => setStrings((x) => ({ ...x, parallel }))} note={wiring} />
+          </MenuList>
+          {SHOW_LAYOUT && <MenuList title="Site Layout (Optional)">
             <MenuItem icon={Widget4Icon} label="Panel Layout" value={placed ? undefined : 'Add'} onClick={() => setDrawing(true)}
               subtext={placed ? `${placed} ${placed === 1 ? 'panel' : 'panels'} placed${stringsNote(layout!)}${inLayout.length ? ` · ${inLayout.length} scanned` : ''}` : 'Mark where each panel sits and which string it is in'} />
-          </MenuList>
+          </MenuList>}
           <MenuList title="Panel Specifications (Optional)">
             <div className="form-row solar__specs">
               <Input label="Brand" disabled={locked} placeholder="e.g. Luminous" value={v.brand} onChange={(e) => set('brand', e.target.value)} />
@@ -146,10 +154,12 @@ function SolarForm() {
           </MenuList>
           <div className="form-row">
             {picker('orientation')}
+            <Input label="Tilt Angle (Optional)" placeholder="e.g. 15" inputMode="decimal" value={v.tilt} error={errors.tilt}
+              trailing={<span className="t-14-regular text-secondary">°</span>} onChange={(e) => set('tilt', e.target.value)} />
             {picker('installation')}
+            {picker('tracking')}
             <Toggle label="Earthing System Installed" checked={!!has.earthing} onChange={(x) => setHas((h) => ({ ...h, earthing: x }))} />
             <Toggle label="Lightning Arrester Installed" checked={!!has.arresters} onChange={(x) => setHas((h) => ({ ...h, arresters: x }))} />
-            {picker('tracking')}
           </div>
           <SerialList title="Serial Numbers (Optional)" device="Solar Panel" serials={serials} onChange={setSerials}
             hint="Find the serial number on the label on the back of each panel. Luminous panels fill in their specifications." check={check} onAdded={onAdded} error={errors.serials} demo={demoSerial('LMP')} />

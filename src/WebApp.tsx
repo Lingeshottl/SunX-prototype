@@ -1,7 +1,10 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { useRef } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate, type Location } from 'react-router'
 import { AppShell } from './app/AppShell'
 import './screens/addplant/parts' // first: a few equal-strength style rules rely on this load order
 import { ToastProvider } from './components/Overlay'
+import { isBare, isSettings } from './app/nav'
+import { useSession } from './app/session'
 import { Splash } from './screens/onboarding/Splash'
 import { SignIn } from './screens/onboarding/SignIn'
 import { Verify } from './screens/onboarding/Verify'
@@ -39,6 +42,7 @@ import { InviteAlert } from './screens/si/Requests'
 import { Notifications } from './screens/notifications/Notifications'
 import { NotificationSettings } from './screens/notifications/NotificationSettings'
 import { About, Blogs, Feedback, Policy } from './screens/about/About'
+import { SettingsDialog } from './screens/settings/SettingsDialog'
 import { Report } from './screens/report/Report'
 import { Faq, FaqAnswer } from './screens/faq/Faq'
 import { ServiceHistory } from './screens/service/ServiceHistory'
@@ -52,12 +56,42 @@ import { Battery } from './screens/addplant/Battery'
 import { Solar } from './screens/addplant/Solar'
 import { WifiList, WifiOther, WifiPassword, WifiScan } from './screens/addplant/Wifi'
 
-/** The web app: top navigation, tables and side panels. */
+// Signed in, these open in the Settings dialog, over the page before them.
+const SETTINGS = <>
+  <Route path="/profile" element={<Profile />} />
+  <Route path="/family" element={<Family />} />
+  <Route path="/family/invite" element={<FamilyInvite />} />
+  <Route path="/account" element={<Account />} />
+  <Route path="/account/mobile" element={<ContactUpdate key="phone" kind="phone" />} />
+  <Route path="/account/email" element={<ContactUpdate key="email" kind="email" />} />
+  <Route path="/account/verify" element={<Verify mode="update" />} />
+  <Route path="/account/delete" element={<DeleteAccount />} />
+  <Route path="/account/devices" element={<SignedInDevices />} />
+  {/* hidden: <Route path="/account/privacy" element={<Consent />} /> */}
+  <Route path="/notifications/settings" element={<NotificationSettings />} />
+  <Route path="/about" element={<About />} />
+  <Route path="/about/blogs" element={<Blogs />} />
+  <Route path="/about/feedback" element={<Feedback />} />
+  <Route path="/about/:policy" element={<Policy />} />
+  <Route path="/report" element={<Report />} />
+  <Route path="/si/profile" element={<SiProfile />} />
+  <Route path="/si/menu" element={<Profile />} />
+</>
+
+/** The web app: top navigation, plants on the left, tables and side panels. */
 export function WebApp() {
+  const nav = useNavigate()
+  const location = useLocation()
+  const { user } = useSession()
+  const inSettings = !!user && isSettings(location.pathname)
+  const under = useRef<Location | string>(null)
+  if (!inSettings) under.current = isBare(location.pathname, !!user) ? null : location
+  const page = under.current ?? (location.pathname.startsWith('/si/') ? '/si/dashboard' : '/home') // Settings opened straight away, or after a page with no navigation
   return (
     <ToastProvider>
       <AppShell>
-        <Routes>
+        <Routes location={inSettings ? page : location}>
+          {SETTINGS}
           <Route path="/" element={<Splash />} />
           <Route path="/sign-in" element={<SignIn />} />
           <Route path="/verify" element={<Verify mode="signin" />} />
@@ -74,26 +108,10 @@ export function WebApp() {
           <Route path="/devices/:kind" element={<DeviceDetail />} />
           <Route path="/devices/:kind/info" element={<DeviceInfo />} />
           <Route path="/devices/battery/power-cuts" element={<PowerCutHistory />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/family" element={<Family />} />
-          <Route path="/family/invite" element={<FamilyInvite />} />
           <Route path="/invite" element={<AcceptInvite />} />
           <Route path="/invited" element={<Invited />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/account/mobile" element={<ContactUpdate key="phone" kind="phone" />} />
-          <Route path="/account/email" element={<ContactUpdate key="email" kind="email" />} />
-          <Route path="/account/verify" element={<Verify mode="update" />} />
-          <Route path="/account/delete" element={<DeleteAccount />} />
-          <Route path="/account/devices" element={<SignedInDevices />} />
           <Route path="/account/restore" element={<RestoreAccount />} />
-          {/* hidden: <Route path="/account/privacy" element={<Consent />} /> */}
           <Route path="/notifications" element={<Notifications />} />
-          <Route path="/notifications/settings" element={<NotificationSettings />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/about/blogs" element={<Blogs />} />
-          <Route path="/about/feedback" element={<Feedback />} />
-          <Route path="/about/:policy" element={<Policy />} />
-          <Route path="/report" element={<Report />} />
           <Route path="/support" element={<Navigate to="/faq" replace />} /> {/* the phone version's help page */}
           <Route path="/faq" element={<Faq />} />
           <Route path="/service-history" element={<ServiceHistory />} />
@@ -113,14 +131,14 @@ export function WebApp() {
           <Route path="/add/wifi/scan" element={<WifiScan />} />
           <Route path="/add/:device" element={<Scan />} />
           <Route path="/si/dashboard" element={<Dashboard />} />
-          <Route path="/si/profile" element={<SiProfile />} />
-          <Route path="/si/menu" element={<Profile />} />
+          <Route path="/si/plant" element={<Navigate to="/home" replace />} /> {/* mobile's page; here the top bar already is the partner's own */}
           <Route path="/kit" element={<Kit />} />
           <Route path="/lumi" element={<LumiOrb />} />
           <Route path="/ai" element={<Assistant />} />
           <Route path="/ai/models" element={<Models />} />
           <Route path="/ai/history" element={<AiHistory />} />
         </Routes>
+        <SettingsDialog open={inSettings} onClose={() => nav(page, { replace: true })}><Routes location={location}>{SETTINGS}</Routes></SettingsDialog>
         <InviteAlert />
       </AppShell>
     </ToastProvider>

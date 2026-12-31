@@ -56,13 +56,14 @@ export function Assistant() {
 function AssistantView() {
   const nav = useNavigate()
   const s = useSession()
+  const { state } = useLocation() // { partner: true } when a partner opened LumiAI from their dashboard; passed on, so Home leads back there
   const [params] = useSearchParams()
   const [phase, setPhase] = useState(s.lumi.model ? 'chat' : params.get('step') === 'install' ? 'install' : 'onboarding')
   return (
     <div className="ai">
       <LumiNight />
-      <Header center title={<span className="ai__title"><LumiMascot />LumiAI</span>} start={{ icon: Home2Icon, label: 'Home', onClick: () => nav('/home'), filled: true }}
-        actions={phase === 'chat' ? [{ icon: HistoryIcon, label: 'Chat History', onClick: () => nav('/ai/history') }, { icon: SettingsIcon, label: 'LumiAI Settings', onClick: () => nav('/ai/models') }] : []} />
+      <Header center title={<span className="ai__title"><LumiMascot />LumiAI</span>} start={{ icon: Home2Icon, label: state?.partner ? 'Dashboard' : 'Home', onClick: () => nav(state?.partner ? '/si/dashboard' : '/home'), filled: true }}
+        actions={phase === 'chat' ? [{ icon: HistoryIcon, label: 'Chat History', onClick: () => nav('/ai/history', { state }) }, { icon: SettingsIcon, label: 'LumiAI Settings', onClick: () => nav('/ai/models', { state }) }] : []} />
       {phase === 'onboarding' && <Onboarding onDone={() => setPhase('install')} />}
       {phase === 'install' && <Install onDone={() => setPhase('chat')} />}
       {phase === 'chat' && <Chat first={params.get('ask') ?? FLOWS[params.get('flow') ?? '']} chatId={Number(params.get('chat')) || null} />}
@@ -161,6 +162,7 @@ const FOLLOW_UPS = { generation: ['Run a health check', 'Book a panel cleaning']
 function Chat({ first, chatId }: { first?: string; chatId: number | null }) {
   const s = useSession()
   const nav = useNavigate()
+  const { state } = useLocation()
   const d = useDevices()
   const { current } = usePlants()
   const saved = s.lumi.chats.find((c) => c.id === chatId) // reopened from History
@@ -333,7 +335,7 @@ function Chat({ first, chatId }: { first?: string; chatId: number | null }) {
                       </button>
                     </li>
                   ))}
-                  <li role="none"><button type="button" role="menuitem" className="select__option ai__model-more t-14-medium" onClick={() => nav('/ai/models')}><DownloadMinimalisticIcon />Download More Models</button></li>
+                  <li role="none"><button type="button" role="menuitem" className="select__option ai__model-more t-14-medium" onClick={() => nav('/ai/models', { state })}><DownloadMinimalisticIcon />Download More Models</button></li>
                 </motion.ul>}
               </AnimatePresence>
             </span>

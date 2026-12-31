@@ -100,7 +100,7 @@ export function PlantInfo() {
             <InfoCircleIcon className="banner__icon" aria-hidden />
             <div className="banner__content">
               <p className="banner__title t-14-semibold">{partner.name} Wants to Make Changes</p>
-              <p className="banner__text t-12-regular">They're asking for permission to change settings on this plant.</p>
+              <p className="banner__text t-12-regular">They're asking for permission to edit this plant's devices and settings.</p>
               <Button size={32} variant="secondary" className="banner__btn" onClick={() => setRequest(true)}>Review Request</Button>
             </div>
           </div>}

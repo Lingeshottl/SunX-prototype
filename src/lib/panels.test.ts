@@ -131,3 +131,10 @@ test("a panel's serial number is saved, replaced and removed", () => {
   const drawn = setPanelSerial(setPanelSerial({ ...plant, solars: [sol] }, 0, 1, 'LMP2'), 0, 1, 'LMP3')
   expect(drawn.solars![0]).toMatchObject({ serials: ['LMP5', 'LMP3'], layout: [[null, {}], [{ flat: true, serial: 'LMP3' }, null]] })
 })
+
+test('the panels are split into the strings entered in Add Plant, never more than there are panels', () => {
+  const split = (count: number, parallel: number) => demoPanelSet({ ...base, layout: undefined, count, parallel }).strings.map((x) => x.panels.length)
+  expect(split(10, 5)).toEqual([2, 2, 2, 2, 2])
+  expect(split(10, 1)).toEqual([10])
+  expect(split(3, 9)).toEqual([1, 1, 1])
+})

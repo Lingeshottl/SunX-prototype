@@ -1,8 +1,9 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { haptic } from '../../../lib/haptics'
-import { clock, cutMin, hm, type Cut } from '../../../lib/devices'
-import { type Period, type Range } from '../../../lib/energy'
-import { cutBars, type CutBar } from '../../../lib/powerCuts'
+import { haptic } from '../lib/haptics'
+import { clock, cutMin, hm, type Cut } from '../lib/devices'
+import { type Period, type Range } from '../lib/energy'
+import { cutBars, type CutBar } from '../lib/powerCuts'
+import './power-cuts.css'
 
 const HOURS = ['12 AM', '6 AM', '12 PM', '6 PM', '12 AM']
 const count = (n: number) => (n ? `${n} Power Cut${n > 1 ? 's' : ''}` : 'No Power Cuts')
@@ -12,7 +13,7 @@ const pct = (min: number) => `${(min / 1440) * 100}%`
 
 /** When the grid was out. Day: one 24-hour strip. Week and month: a 24-hour bar per day, starting from midnight at the bottom, red where the power was out.
  *  Year and lifetime: hours lost per month or year, written on the bars. Tapping a bar shows its figures. */
-export function PowerCuts({ period, range }: { period: Period; range: Range }) {
+export function PowerCuts({ period, range, tap = 'Tap' }: { period: Period; range: Range; tap?: string /* the web version says Choose */ }) {
   const [now] = useState(() => new Date())
   const bars = useMemo(() => cutBars(period, range, now), [range.label]) // eslint-disable-line react-hooks/exhaustive-deps
   const [sel, setSel] = useState<number | null>(null)
@@ -80,7 +81,7 @@ export function PowerCuts({ period, range }: { period: Period; range: Range }) {
           </ul>
         )}
         {totals && <p className="t-12-regular text-secondary">Hours without power each {period === 'year' ? 'month' : 'year'}.</p>}
-        {period !== 'day' && !totals && !picked && n > 0 && <p className="t-12-regular text-secondary">Tap a day to see its power cut times.</p>}
+        {period !== 'day' && !totals && !picked && n > 0 && <p className="t-12-regular text-secondary">{tap} a day to see its power cut times.</p>}
       </div>
     </section>
   )

@@ -4,7 +4,7 @@ import type { Plugin } from 'postcss'
 
 // The web and mobile versions use the same class names, so each stylesheet only applies while its version shows (<html data-view>).
 // :where() adds no specificity: the rules beat each other exactly as written. Styles both versions use are left alone.
-const BOTH = /\/src\/(styles\/|app\/(view|dev-fab)\.css|components\/(lumi-|heartbeat\.css|battery-day\.css|cut-list\.css|photos\.css|panels-view\.css)|screens\/lumi\/lumi-orb\.css|screens\/settings\/widget\.css)/
+const BOTH = /\/src\/(styles\/|app\/(view|dev-fab)\.css|components\/(lumi-|heartbeat\.css|battery-day\.css|cut-list\.css|photos\.css|money-saved\.css|power-cuts\.css|panels-view\.css)|screens\/lumi\/lumi-orb\.css|screens\/settings\/widget\.css)/
 const viewScope: Plugin = {
   postcssPlugin: 'view-scope',
   Once(root) {

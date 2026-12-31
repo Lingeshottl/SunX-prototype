@@ -1,0 +1,6 @@
+/* Several heads-ups on one plant share a line: one shows at a time, and they slide or can be swiped. */
+.si-nudges { display: flex; width: 0; min-width: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } /* width 0: the long texts don't widen a table column */
+.si-nudges::-webkit-scrollbar { display: none; }
+.si-nudges > .si-nudge { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.si-nudge[data-kind="asked"] svg { color: var(--badge-subtle-warning-text); }
+.si-nudge[data-kind="allowed"] svg { color: var(--badge-subtle-success-text); }

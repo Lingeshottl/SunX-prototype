@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { CalendarIcon, DevicesIcon, LetterIcon, PhoneIcon, TrashBinMinimalisticIcon, UserIcon } from '@solar-icons/react/linear'
 import { EditPhoto } from '../profile/EditPhoto'
-import { Avatar, MenuItem, MenuList } from '../../components/Display'
+import { Avatar, Header, MenuItem, MenuList } from '../../components/Display'
 import { DateInput, Input } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Overlay'
@@ -12,7 +12,7 @@ import { formatDate } from '../../lib/date'
 import { demoSessions } from '../../lib/sessions'
 import { haptic } from '../../lib/haptics'
 import '../onboarding/onboarding.css'
-import { SettingsHeader } from '../settings/Settings'
+import '../settings/settings.css'
 import './account.css'
 
 type Sheet = 'name' | 'dob' | null
@@ -48,7 +48,7 @@ export function Account() {
 
   return (
     <div className="screen">
-      <SettingsHeader />
+      <Header title="Account" />
       <div className="screen__body settings">
         <div className="account__who">
           <Avatar name={name} size={56} src={u.photo} />

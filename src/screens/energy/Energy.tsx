@@ -9,11 +9,12 @@ import { Header } from '../../components/Display'
 import { SegmentedControl, SplitButton } from '../../components/Controls'
 import { partnerView, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { breakdown, energyFor, gridCost, periodRange, savings, startOfDay, step, type Period, type Series } from '../../lib/energy'
+import { breakdown, energyFor, periodRange, savings, startOfDay, step, type Period, type Series } from '../../lib/energy'
 import { rateOf } from '../../lib/tariff'
 import { EnergyBars, ORDER, PowerLines, SERIES, SeriesCards, StackedShare, bucketReadout, clock, readingFlows, totalsReadout, type Readout } from './charts'
 import { ChartFullscreen } from './ChartFullscreen'
 import { DeviceSplit } from './DeviceSplit'
+import { PowerCuts } from '../../components/PowerCuts'
 import '../onboarding/onboarding.css'
 import '../home/home.css' // .home-card
 import './energy.css'
@@ -54,7 +55,6 @@ export function Energy() {
   const b = breakdown(t)
   const rate = rateOf(plant?.tariff)
   const saved = savings(t, rate)
-  const cost = gridCost(t, rate)
   const keys = ORDER.filter((k) => battery || k !== 'battery')
   const shown = new Set([...on].filter((k) => keys.includes(k)))
   const toggle = (k: Series) => setOn((cur) => { const n = new Set([...cur].filter((x) => keys.includes(x))); if (n.has(k)) { if (n.size === 1) return cur; n.delete(k) } else n.add(k); return n }) // last one stays on, even on rapid taps
@@ -96,6 +96,7 @@ export function Energy() {
         </section>
 
         <div className="energy__split">
+        <div className="energy__col">
         {/* §5 Breakdown */}
         <section className="energy__section" aria-labelledby="energy-split">
           <h2 id="energy-split" className="t-19-semibold">Energy Summary</h2>
@@ -113,17 +114,16 @@ export function Energy() {
           </div>
         </section>
 
-        {/* Appliance breakdown: needs a tariff for ₹ (the savings card below asks for one) */}
-        {cost !== null && saved !== null && (
-          <section className="energy__section" aria-labelledby="energy-devices">
-            <h2 id="energy-devices" className="t-19-semibold">By Appliance</h2>
-            <DeviceSplit cost={cost} saved={saved} />
-          </section>
-        )}
-
+        <PowerCuts key={range.label} period={period} range={range} tap="Choose" /> {/* re-keyed: a new period or date clears the picked bar */}
         </div>
 
-        {/* §6 Savings: the ₹ saved now shows in "By appliance"; only the no-tariff prompt remains here */}
+        {/* Savings, total then by appliance: needs a tariff for ₹ (the card below asks for one) */}
+        {saved !== null && (
+          <section className="energy__section" aria-labelledby="energy-devices">
+            <h2 id="energy-devices" className="t-19-semibold">Savings</h2>
+            <DeviceSplit total={saved} saved={saved - t.exported * rate!.sell} /> {/* export credits belong to no appliance */}
+          </section>
+        )}
         {saved === null && !partnerView(user) && (
           <section className="home-card energy__savings" aria-labelledby="energy-savings">
             <h2 id="energy-savings" className="t-17-semibold">Add Your Tariff to See Savings</h2>
@@ -131,6 +131,7 @@ export function Energy() {
             <Button variant="tertiary" size={40} onClick={() => nav('/devices/tariff')}>Add Tariff</Button>
           </section>
         )}
+        </div>
       </div>
 
       {fs && <ChartFullscreen origin={fs} onClosed={() => { setFs(null); expandBtn.current?.focus() }}

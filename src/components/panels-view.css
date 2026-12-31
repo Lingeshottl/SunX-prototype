@@ -79,7 +79,7 @@ button.pv-now:focus-visible::after { outline: 2px solid var(--border-brand); out
 .roof__facts .btn { margin: -4px -8px -4px 0; } /* its label lines up with the values, and the row stays as tall as the others */
 .pv-today { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap-8); }
 .pv-today .badge { flex-shrink: 0; }
-.pv-legend { display: flex; justify-content: center; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.pv-legend { display: flex; justify-content: center; align-items: center; gap: 6px; font-family: var(--font-family-figures); font-variant-numeric: tabular-nums; }
 .pv-legend i { width: 14px; border-top: 2px solid var(--icon-brand); }
 .pv-legend i:not(:first-child) { margin-left: var(--gap-8); }
 .pv-legend i[data-expected] { border-top: 2px dashed var(--texts-secondary); }

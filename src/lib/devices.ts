@@ -168,7 +168,7 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
   const sp = sol?.specs, model = sp?.model || [sp?.brand, sp?.wp && `${sp.wp} Wp`].filter(Boolean).join(' ') || (sol ? DEFAULT_NAME.panels : 'Mono PERC 540 Wp')
   // shortcut: demo figures for 5.4 kWp, scaled to what was entered so each panel's share stays believable.
   const scale = sol ? sol.capacityKwp / 5.4 : 1, round = (v: number) => Math.round(v * scale * 10) / 10, powerKw = night || fault ? 0 : round(3.2), todayKwh = round(14.2)
-  const panels = demoPanelSet({ layout: sol?.layout, serials: (k) => plant?.panelSerials?.[`${i}:${k}`], count: sol ? sol.count : null, powerKw, todayKwh, night })
+  const panels = demoPanelSet({ layout: sol?.layout, serials: (k) => plant?.panelSerials?.[`${i}:${k}`], count: sol ? sol.count : null, parallel: sol?.parallel, powerKw, todayKwh, night })
   return { kind: 'panels', ...titled('panels', i, n, model), installedOn,
     model,
     count: sol ? sol.count : 10, capacityKwp: sol ? sol.capacityKwp : 5.4,

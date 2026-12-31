@@ -7,18 +7,20 @@ const sub = (p: Pt, q: Pt): Pt => [p[0] - q[0], p[1] - q[1]]
 const pts = (...spots: Spot[]) => spots.map((s) => ground(...s).map((n) => n.toFixed(1)).join()).join(' ')
 
 /**
- * A case against the house's side wall: from v0 to v1 along it, bottom to top up it, standing `out` from it.
+ * A case against a wall. `corner` places its corners on the drawing: right or left, top or bottom, at the front or against the wall.
  * Its front is then drawn flat, w × h, and laid onto the drawing by `front`; `back` is the way to the wall in the same units. `outline` is its shape on the drawing.
  */
-function box({ v0, v1, bottom, top, out }: Record<'v0' | 'v1' | 'bottom' | 'top' | 'out', number>) {
-  const w = (v1 - v0) * 400, h = top - bottom
-  const o = ground(-out, v0, top), z = sub(ground(0, v0, top), o)
-  const x = sub(ground(-out, v1, top), o).map((n) => n / w), y = sub(ground(-out, v0, bottom), o).map((n) => n / h)
+export function boxOf(w: number, h: number, corner: (right: boolean, top: boolean, front: boolean) => Pt) {
+  const o = corner(false, true, true), z = sub(corner(false, true, false), o)
+  const x = sub(corner(true, true, true), o).map((n) => n / w), y = sub(corner(false, false, true), o).map((n) => n / h)
   const det = x[0] * y[1] - x[1] * y[0]
   const back: Pt = [(z[0] * y[1] - z[1] * y[0]) / det, (x[0] * z[1] - x[1] * z[0]) / det]
-  const outline = pts([0, v0, bottom], [0, v0, top], [0, v1, top], [-out, v1, top], [-out, v1, bottom], [-out, v0, bottom])
+  const outline = [corner(false, false, false), corner(false, true, false), corner(true, true, false), corner(true, true, true), corner(true, false, true), corner(false, false, true)].map((p) => p.map((n) => n.toFixed(1)).join()).join(' ')
   return { w, h, back, outline, front: `matrix(${[...x, ...y, ...o].map((n) => n.toFixed(4)).join(' ')})` }
 }
+/** A case against the house's side wall: from v0 to v1 along it, bottom to top up it, standing `out` from it. */
+const box = ({ v0, v1, bottom, top, out }: Record<'v0' | 'v1' | 'bottom' | 'top' | 'out', number>) =>
+  boxOf((v1 - v0) * 400, top - bottom, (right, up, front) => ground(front ? -out : 0, right ? v1 : v0, up ? top : bottom))
 const INVERTER = box({ v0: 0.12, v1: 0.37, bottom: 96, top: 180, out: 0.045 }) // the two tops line up
 const BATTERY = box({ v0: 0.55, v1: 0.78, bottom: 0, top: 180, out: 0.05 })
 
@@ -30,7 +32,7 @@ export const route = (points: Pt[]) => points.map((p, i) => {
 }).join(' ')
 
 /** A wire, red when it is `broken`, with a soft shadow on the wall behind it (none where it hangs in the air). */
-function Wire({ along, inAir, broken }: { along: Pt[]; inAir?: boolean; broken: boolean }) {
+export function Wire({ along, inAir, broken }: { along: Pt[]; inAir?: boolean; broken: boolean }) {
   const d = route(along)
   return <g fill="none" strokeWidth="3.2">{!inAir && <path d={d} stroke="#1c2740" strokeOpacity="0.22" transform="translate(2 3)" />}<path className="house__wire" data-broken={broken || undefined} d={d} /></g>
 }
@@ -45,7 +47,7 @@ const Sides = ({ of: { w, h, back: [bx, by] } }: { of: ReturnType<typeof box> })
   </>
 }
 /** A whole case's shape on the drawing, for FaultBlink. */
-const Silhouette = ({ of }: { of: ReturnType<typeof box> }) => <g transform={of.front}><Sides of={of} /><rect width={of.w} height={of.h} rx={CORNER} /></g>
+export const Silhouette = ({ of }: { of: ReturnType<typeof box> }) => <g transform={of.front}><Sides of={of} /><rect width={of.w} height={of.h} rx={CORNER} /></g>
 
 /** A plain case with rounded corners, the finish both devices share: its shadow on the wall, the sides swept back to the wall (lit top, shaded left), then the front. */
 function Case({ of, children }: { of: ReturnType<typeof box>; children?: ReactNode }) {
@@ -78,17 +80,33 @@ export const InverterFace = ({ powered }: { powered: boolean }) => <>
   <path d="M0.5 63.3 H99.5" stroke="#8b95c8" strokeOpacity="0.45" />
 </>
 
-const BAR = { x: BATTERY.w / 2 - 6, y: 30, w: 12, h: BATTERY.h - 60 }
+/** The inverter and the battery, whose light bar fills up to its charge (0 to 100; null leaves it dark). */
+export function DeviceCases({ inverter, battery, charge, powered }: Record<'inverter' | 'battery', ReturnType<typeof boxOf>> & { charge: number | null; powered: boolean }) {
+  const id = useId()
+  const bar = { x: battery.w / 2 - 6, y: 30, w: 12, h: battery.h - 60 }, lit = (bar.h * (charge ?? 0)) / 100
+  return <>
+    <defs>
+      <linearGradient id={id + 'charge'} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#5be59a" /><stop offset="1" stopColor="#1fbf66" /></linearGradient>
+      <clipPath id={id + 'bar'}><rect x={bar.x} y={bar.y} width={bar.w} height={bar.h} rx={bar.w / 2} /></clipPath>
+    </defs>
+    <Case of={battery}>
+      <g clipPath={`url(#${id}bar)`}>
+        <rect x={bar.x} y={bar.y} width={bar.w} height={bar.h} fill="#1b2146" />
+        <rect x={bar.x} y={bar.y + bar.h - lit} width={bar.w} height={lit} fill={`url(#${id}charge)`} />
+      </g>
+    </Case>
+    <Case of={inverter}>
+      <InverterFace powered={powered} />
+    </Case>
+  </>
+}
 
-/** The inverter and battery side by side on the side wall, wired to each other, the grid and the home. The battery's light bar fills up to its charge (0 to 100; null leaves it dark). */
+/** The inverter and battery side by side on the side wall, wired to each other, the grid and the home. */
 export function HouseDevices({ charge, powered, broken }: { charge: number | null; powered: boolean; broken: Broken['wires'] }) {
   const id = useId()
-  const lit = (BAR.h * (charge ?? 0)) / 100
   return (
     <>
       <defs>
-        <linearGradient id={id + 'charge'} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#5be59a" /><stop offset="1" stopColor="#1fbf66" /></linearGradient>
-        <clipPath id={id + 'bar'}><rect x={BAR.x} y={BAR.y} width={BAR.w} height={BAR.h} rx={BAR.w / 2} /></clipPath>
         <filter id={id + 'soft'} x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="4" /></filter>
       </defs>
       {/* The wires go in behind the cases, so none ends short of its device */}
@@ -97,15 +115,7 @@ export function HouseDevices({ charge, powered, broken }: { charge: number | nul
       <Wire along={WIRES.battery} broken={broken.includes('battery')} />
       <Wire along={WIRES.home} broken={broken.includes('home')} />
       <polygon points={pts([0, 0.53, 0], [-0.065, 0.53, 0], [-0.065, 0.8, 0], [0, 0.8, 0])} fill="#1c2740" opacity="0.4" filter={`url(#${id}soft)`} />
-      <Case of={BATTERY}>
-        <g clipPath={`url(#${id}bar)`}>
-          <rect x={BAR.x} y={BAR.y} width={BAR.w} height={BAR.h} fill="#1b2146" />
-          <rect x={BAR.x} y={BAR.y + BAR.h - lit} width={BAR.w} height={lit} fill={`url(#${id}charge)`} />
-        </g>
-      </Case>
-      <Case of={INVERTER}>
-        <InverterFace powered={powered} />
-      </Case>
+      <DeviceCases inverter={INVERTER} battery={BATTERY} charge={charge} powered={powered} />
     </>
   )
 }

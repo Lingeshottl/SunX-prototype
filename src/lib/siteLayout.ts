@@ -33,6 +33,15 @@ export const setString = (g: Grid, s: Span, string: number | undefined): Grid =>
 /** The strings marked on the layout, in order. */
 export const stringsOf = (g: Grid) => [...new Set(g.flat().flatMap((p) => p?.string ?? []))].sort((a, b) => a - b)
 export const withoutString = (g: Grid) => g.flat().filter((p) => p && !p.string).length
+/** The Panel Layout step in Solar Panel Details, hidden for now (user decision, 2026-12-31): the strings are counted instead. */
+export const SHOW_LAYOUT: boolean = false
+/** A layout saved earlier, while it can't be edited: kept as long as it fits the panels and strings now entered, without the serials since removed. */
+export function fitLayout(g: Grid | undefined, count: number | undefined, parallel: number | undefined, serials: string[]): Grid | undefined {
+  if (!g || countPanels(g) !== count) return undefined
+  const marked = stringsOf(g).length
+  if (marked && parallel && marked !== parallel) return undefined
+  return g.map((row) => row.map((p) => p && { ...p, serial: p.serial && serials.includes(p.serial) ? p.serial : undefined }))
+}
 /** Said where the layout is opened from; nothing until a string is marked. */
 export function stringsNote(g: Grid) {
   const n = stringsOf(g).length, left = withoutString(g)

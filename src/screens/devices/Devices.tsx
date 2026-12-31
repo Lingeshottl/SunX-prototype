@@ -35,9 +35,13 @@ export function useDevices() {
   const state = (params.get('state') ?? 'normal') as DemoState
   const own = current?.key.startsWith('own:') ? Number(current.key.slice(4)) : -1
   const plant = own >= 0 ? s.user?.plants?.[own] : undefined
+  const id = current?.key.startsWith('guest:') ? s.user?.guestOf?.[Number(current.key.slice(6))]?.partner : undefined
+  const saved = id ? s.user?.managed?.[id] : undefined
+  const customer = id && saved ? { id, ...saved } : undefined // a partner looking at this customer's plant
   const now = useMemo(() => new Date(), [])
-  const data = useMemo(() => demoDevices(plant, state, now), [plant, state, now])
-  return { ...data, now, state, plant, own, guest: !!current?.guest, phoneOffline: state === 'phone-offline' || !online, loading: state === 'loading' }
+  const shown = plant ?? customer?.plant
+  const data = useMemo(() => demoDevices(shown, state, now), [shown, state, now])
+  return { ...data, now, state, plant, customer, own, guest: !!current?.guest, phoneOffline: state === 'phone-offline' || !online, loading: state === 'loading' }
 }
 
 /** How fresh a Helios battery's readings are: from its data logger, or picked up by the phone itself when it's near, so there is nothing to tap. */

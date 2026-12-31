@@ -42,6 +42,15 @@ button { background: none; border: 0; cursor: pointer; }
 .t-27-semibold { font: var(--font-weight-semibold) var(--font-size-27)/var(--line-height-27) var(--font-family-display); letter-spacing: var(--letter-spacing-27); }
 .t-32-semibold { font: var(--font-weight-semibold) var(--font-size-32)/var(--line-height-32) var(--font-family-display); letter-spacing: var(--letter-spacing-32); }
 
+/* Mona Sans's tabular 0 is slashed, with no plain one to pick. This is its everyday 0 alone, set as wide as the other tabular digits (600 units). */
+@font-face { font-family: "SunX Plain Zero"; font-weight: 400; src: url('../assets/fonts/plain-zero-400.woff2') format('woff2'); unicode-range: U+30; }
+@font-face { font-family: "SunX Plain Zero"; font-weight: 500; src: url('../assets/fonts/plain-zero-500.woff2') format('woff2'); unicode-range: U+30; }
+@font-face { font-family: "SunX Plain Zero"; font-weight: 600; src: url('../assets/fonts/plain-zero-600.woff2') format('woff2'); unicode-range: U+30; }
+:root { --font-family-figures: "SunX Plain Zero", var(--font-family-body), system-ui, sans-serif; } /* use with tabular-nums */
+/* KPI figures: every digit the same width, so a number doesn't shift as it changes. Set on the text itself (*), because the `font` shorthand above resets it. */
+.t-27-semibold, .t-32-semibold, .goal__note, .dev-hero .dev-hero__pct,
+:is(.stat, .home-battery__center, .goal__note, .series-card__value, .share__val, .devices__item-val, .si-card__stats) * { font-family: var(--font-family-figures); font-variant-numeric: tabular-nums; }
+
 .text-secondary { color: var(--texts-secondary); }
 .text-brand { color: var(--texts-brand); }
 .text-danger { color: var(--texts-danger); }

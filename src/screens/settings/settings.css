@@ -1,3 +1,38 @@
 .settings { display: flex; flex-direction: column; gap: var(--gap-24); }
 .settings__control { display: block; width: 180px; flex-shrink: 0; }
 .settings__control--wide { width: 280px; }
+
+/* The dialog: sections on the left, the open one on the right. Its pages are ordinary ones (.screen) on the dialog's own surface. */
+.modal--settings { max-width: 1120px; height: 100%; }
+.modal--settings > div:first-child { flex-shrink: 0; border-bottom: 1px solid var(--border-default); }
+.modal--settings .header--modal { padding-block: var(--padding-y-12); }
+.modal--settings > .modal__content { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.settings-nav { display: flex; flex-direction: column; gap: var(--gap-16); min-height: 0; padding: var(--padding-y-16) var(--padding-x-12); overflow-y: auto; border-right: 1px solid var(--border-default); }
+.settings-nav__list, .settings-nav__group { display: flex; flex-direction: column; gap: var(--gap-4); }
+.settings-nav__group + .settings-nav__group { margin-top: var(--gap-8); padding-top: var(--padding-y-12); border-top: 1px solid var(--border-default); }
+.settings-nav__item { display: flex; align-items: center; gap: var(--gap-12); flex-shrink: 0; min-height: var(--icon-button-size-40); padding-inline: var(--padding-x-12); border-radius: var(--radius-8); color: var(--texts-primary); text-decoration: none; white-space: nowrap; transition: background-color var(--motion-fast) ease; }
+.settings-nav__item svg { width: var(--menu-item-icon-size); height: var(--menu-item-icon-size); flex-shrink: 0; }
+.settings-nav__item:hover { background: var(--bg-surface-secondary); }
+.settings-nav__item[aria-current] { background: var(--bg-muted); }
+.settings-nav__none { margin: 0; padding-inline: var(--padding-x-12); overflow-wrap: anywhere; }
+.settings-page { position: relative; min-width: 0; --float-space: var(--padding-y-8); }
+.settings-page .screen { --page-pad: 24px; background: transparent; }
+.settings-page .screen > .header { min-height: 0; padding-top: var(--padding-y-20); }
+.settings-page .header__title { font-size: var(--font-size-19); line-height: var(--line-height-19); }
+/* Rows sit straight on the dialog, across its width, a line between them. */
+.settings-page .screen > .settings > * { max-width: none; }
+.settings-page .menu-section__title { padding: 0; font: var(--font-weight-semibold) var(--font-size-17)/var(--line-height-17) var(--font-family-body); color: var(--texts-primary); }
+.settings-page .menu-list { background: none; border: 0; border-radius: 0; }
+.settings-page .menu-item { padding-inline: 0; }
+.settings-page button.menu-item:hover { background: none; }
+.settings-page button.menu-item:hover :is(.menu-item__label, .menu-item__chevron) { color: var(--texts-brand); }
+/* A narrow window: the sections become a row above the page. */
+@media (max-width: 767.98px) {
+  .modal--settings > .modal__content { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .settings-nav { padding-block: var(--padding-y-8); border-right: 0; border-bottom: 1px solid var(--border-default); }
+  .settings-nav > .field { display: none; }
+  .settings-nav__list, .settings-nav__group { flex-direction: row; }
+  .settings-nav__list { overflow-x: auto; scrollbar-width: none; }
+  .settings-nav__group + .settings-nav__group { margin: 0; padding: 0; border: 0; }
+  .settings-page .screen { --page-pad: 16px; }
+}

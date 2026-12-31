@@ -137,16 +137,6 @@
 
 .energy__pick-error { color: var(--input-text-error); text-align: center; padding-top: 8px; }
 
-/* Money Saved: a still scene bleeding to the card's edges, closed by a curve the piggy bank sits behind. The art scales with the card; the text doesn't. */
-.money { --money-base: #fffbf0; --money-glow: #ffdb78; position: relative; align-self: stretch; margin: -20px -20px 24px; }
-[data-theme="dark"] .money { --money-base: #1f1c14; --money-glow: #80590c; }
-.money > svg { display: block; width: 100%; height: auto; overflow: visible; }
-.money__text { position: absolute; left: 20px; top: 36%; translate: 0 -50%; display: flex; flex-direction: column; gap: 2px; }
-.money__text > :first-child { color: color-mix(in srgb, var(--texts-primary) 75%, transparent); } /* secondary grey is too faint on the yellow */
-.money__amount { font-size: var(--font-size-38); line-height: var(--line-height-38); }
-.money__amount[data-long] { font-size: 32px; } /* ₹10 lakh and up would run into the coins */
-@media (max-width: 359px) { .money__amount { font-size: 28px; line-height: 40px; } .money__amount[data-long] { font-size: 25px; } }
-
 /* Appliance breakdown (Figma 1964:34385): the list sits on the right; a right-half ring hangs off the card's left edge,
    sized from the list (see fitRing). Each appliance has its own colour on its slice, list icon and connector; slices are solid. */
 .devices { position: relative; align-items: flex-end; overflow: clip visible; } /* trimmed at the sides (the ring) but open above, for the money */
@@ -173,32 +163,3 @@
 .chart__legend { display: flex; justify-content: center; gap: var(--gap-16); margin-top: var(--gap-8); }
 .chart__legend span { display: inline-flex; align-items: center; gap: var(--gap-8); }
 .chart__legend line { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-
-/* Power cuts: a day is 24 hours long, along the strip (Day) or up a bar (Week, Month); red marks when the grid was out. */
-.cuts { gap: 20px; }
-.cuts__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; } /* 32 from the figure to the chart */
-.cuts__sum { display: flex; flex-direction: column; gap: 2px; }
-.cuts__legend { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; white-space: nowrap; }
-.cuts__legend span { display: flex; align-items: center; gap: 6px; }
-.cuts__legend i { width: 8px; height: 8px; border-radius: 2px; background: var(--bg-muted); }
-.cuts__legend i[data-off] { background: var(--bg-error); }
-.cuts__on { background: var(--bg-muted); }
-.cuts__off { background: var(--bg-error); }
-.cuts__strip { position: relative; height: 40px; border-radius: 8px; overflow: hidden; background: var(--bg-surface-secondary); }
-.cuts__strip i { position: absolute; inset: 0 auto 0 var(--from); width: var(--len); min-width: 3px; }
-.cuts__hours { display: flex; justify-content: space-between; margin-top: 6px; }
-.cuts__chart { display: flex; gap: 8px; }
-.cuts__axis { display: flex; flex-direction: column-reverse; justify-content: space-between; height: 172px; margin-top: -6px; text-align: right; white-space: nowrap; line-height: 12px; } /* 160 plot + half a label over each end */
-.cuts__bars { flex: 1; min-width: 0; display: flex; }
-.cuts__bar { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 6px; }
-.cuts__bar:focus-visible { outline: 2px solid var(--link-text-default); outline-offset: 2px; }
-.cuts__track { position: relative; width: 70%; max-width: 24px; height: 160px; border-radius: 4px; overflow: hidden; background: var(--bg-surface-secondary); transition: opacity 150ms ease; }
-.cuts__track i { position: absolute; inset: auto 0 var(--from); height: var(--len); min-height: 3px; }
-.cuts__total { width: 100%; height: 160px; padding-top: 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; transition: opacity 150ms ease; } /* the label sits on the bar; 18px keeps it clear above the tallest */
-.cuts__total span { height: 18px; flex-shrink: 0; white-space: nowrap; }
-.cuts__total i { flex-shrink: 0; width: 60%; max-width: 32px; border-radius: 4px 4px 0 0; }
-.cuts__bars:has([aria-pressed="true"]) .cuts__bar:not([aria-pressed="true"]) :is(.cuts__track, .cuts__total) { opacity: 0.4; }
-.cuts__x { height: 12px; line-height: 12px; white-space: nowrap; }
-.cuts__bar[aria-pressed="true"] .cuts__x { color: var(--texts-primary); }
-.cuts__list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.cuts__list li { display: flex; justify-content: space-between; gap: 8px; }

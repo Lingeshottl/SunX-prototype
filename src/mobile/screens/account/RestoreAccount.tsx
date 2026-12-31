@@ -4,6 +4,7 @@ import { Avatar } from '../../components/Display'
 import { Button } from '../../../components/Button'
 import { saveUser, useSession } from '../../../app/session'
 import { deletionDate, graceDaysLeft } from '../../../lib/account'
+import { thisDevice } from '../../../lib/sessions'
 import { phoneTitle } from '../../../lib/validate'
 import '../onboarding/onboarding.css'
 import '../profile/profile.css'
@@ -21,7 +22,7 @@ export function RestoreAccount() {
   const days = graceDaysLeft(u.deletedAt)
   const name = `${u.firstName} ${u.lastName}`
 
-  const restore = () => { s.update(saveUser(s, { ...u, deletedAt: undefined })); nav('/home', { replace: true }) }
+  const restore = () => { s.update(saveUser(s, { ...u, deletedAt: undefined, ...(u.sessions?.length === 0 && { sessions: [thisDevice(new Date(), 1)] }) })); nav('/home', { replace: true }) }
   // The old account is let go for good; registration starts with the contact they just signed in with.
   const startOver = () => {
     setLeaving(true)
