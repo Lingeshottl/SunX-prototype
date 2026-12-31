@@ -50,10 +50,12 @@
 /* The percentage sits outside the bar, its triangle pointing at the level and riding up with it. */
 .dev-hero__pct { position: absolute; left: calc(100% + 16px); bottom: calc(var(--charge) * 100%); translate: 0 50%; display: flex; align-items: baseline;
   color: var(--texts-primary); white-space: nowrap;
-  font: var(--font-weight-semibold) var(--font-size-19)/1 var(--font-family-display); }
+  font: var(--font-weight-semibold) var(--font-size-17)/1 var(--font-family-display); }
 .dev-hero__pct::before { content: ''; position: absolute; left: -12px; top: 50%; translate: 0 -50%;
   border-block: 6px solid transparent; border-right: 7px solid #25D967; } /* the battery green, pointing left */
 .dev-hero__pct small { font-size: 0.55em; }
+.dev-hero__temp { position: absolute; left: 0; top: 100%; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.dev-hero__temp svg { color: #f07c1f; }
 
 /* Loading: placeholder blocks with a gentle opacity pulse (composited); still under reduced motion. */
 .dev-skel { border-radius: 14px; background: var(--bg-surface); animation: dev-pulse 1.2s ease-in-out infinite alternate; }

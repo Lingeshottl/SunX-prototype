@@ -13,6 +13,15 @@
 /* Square spots, so a panel fits either way round, as in the layout editor. They shrink to fit a home's roof but stay readable; a bigger one scrolls. --z: the zoom. */
 .roof__scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .roof__grid { --u: calc(var(--z) * 1px); display: grid; grid-template-columns: calc(24 * var(--u)) repeat(var(--cols), minmax(calc(52 * var(--u)), calc(80 * var(--u)))) calc(24 * var(--u)); gap: calc(6 * var(--u)); justify-content: safe center; width: calc(100% * var(--z)); padding: 4px; box-sizing: border-box; }
+/* A straight row for each string: its name in front, then its panels, all the same size and colour. */
+.roof__rows { --u: calc(var(--z) * 1px); display: flex; flex-direction: column; gap: calc(8 * var(--u)); width: calc(100% * var(--z)); min-width: min-content; box-sizing: border-box; }
+.roof__row { --fill: #1f4a8a; display: grid; grid-template-columns: calc(56 * var(--u)) repeat(var(--cols), minmax(calc(22 * var(--u)), calc(48 * var(--u)))); align-items: center; justify-content: safe center; gap: calc(6 * var(--u)); padding: calc(8 * var(--u)); border: 0; border-radius: 12px; background: none; color: var(--texts-primary); text-align: left; cursor: pointer; }
+.roof__row[aria-pressed='true'] { background: var(--bg-surface); box-shadow: inset 0 0 0 1px var(--border-brand); }
+.roof__row:focus-visible { outline: 2px solid var(--border-brand); }
+.roof__row .roof__panel { width: 100%; }
+.roof__row .roof__panel:active { transform: none; }
+.roof__name { display: flex; flex-direction: column; font: var(--font-weight-semibold) calc(14 * var(--u))/1.4 var(--font-family-body); }
+.roof__name small { font-size: calc(12 * var(--u)); font-weight: var(--font-weight-regular); color: var(--texts-secondary); white-space: nowrap; }
 /* What a panel's colour means; the legend uses the same ones. The blue is the layout editor's. */
 .roof [data-status] { --fill: #1f4a8a; }
 .roof [data-status='Low Output'] { --fill: #8a4000; }
@@ -26,8 +35,6 @@
   background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 25% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat, linear-gradient(var(--line), var(--line)) 75% 0 / 1px 100% no-repeat, var(--fill); }
 .roof__panel:active { transform: scale(0.97); }
 .roof__panel[aria-pressed='true'], .roof__panel:focus-visible { outline: 2px solid var(--border-brand); outline-offset: 2px; }
-.roof__panel[data-in] { outline: 2px solid var(--border-brand); outline-offset: 2px; }
-.roof__panel[data-in][aria-pressed='true'] { outline: 3px solid var(--texts-primary); } /* the tapped one, among its string's */
 .roof__panel small { font-size: calc(10 * var(--u)); }
 /* Active: a green dot. Inactive: a ring, so it doesn't rest on colour alone. Both sit on the panel's dark fill in both themes. */
 .roof__panel i { position: absolute; top: calc(4 * var(--u)); right: calc(4 * var(--u)); width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; background: #4ade80; }
@@ -41,12 +48,6 @@
 .roof__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap-4) var(--gap-16); list-style: none; }
 .roof__legend li { display: inline-flex; align-items: center; gap: 6px; }
 .roof__legend li::before { content: ''; width: 8px; height: 8px; background: var(--fill); }
-.roof__string { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--gap-8); border: 0; border-radius: 8px; background: none; color: var(--texts-primary); font: inherit; cursor: pointer; }
-.roof__string[data-mapped]::before { content: ''; width: 8px; height: 8px; background: var(--fill); }
-.roof__string > span { color: var(--texts-secondary); }
-.roof__string[aria-pressed='true'] { background: var(--bg-surface); }
-.roof__string:focus-visible { outline: 2px solid var(--border-brand); }
-.roof__legend li:has(.roof__string)::before { content: none; }
 .home-card.roof__detail { gap: var(--gap-8); }
 .roof__status { color: var(--badge-subtle-success-text); }
 .roof__status[data-status='Low Output'] { color: var(--badge-subtle-warning-text); }

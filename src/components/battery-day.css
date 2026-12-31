@@ -1,19 +1,29 @@
 /* Battery level today: 24 hour-wide places, filled up to now. */
 .home-card.bat-day { gap: var(--gap-12); }
-.bat-day__totals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-12); margin-bottom: var(--gap-8); }
+.bat-day__totals { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: var(--gap-12); margin-bottom: var(--gap-8); }
 .bat-day__totals > span { display: flex; flex-direction: column; gap: 2px; }
 .bat-day__chart { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--gap-8); padding-top: 8px; } /* room for the bolts and the 100% */
+/* Battery Health: the ring, then the figures beside it. */
+.bat-health { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: var(--gap-12); }
+.bat-health .bat-day__totals { grid-template-columns: 1fr; gap: var(--gap-20); margin: 0; }
+.bat-health__ring { --ring: #1fbf66; position: relative; display: grid; place-items: center; justify-self: center; width: 100%; max-width: 160px; aspect-ratio: 1; margin-bottom: -16px; } /* the open bottom takes no room */
+.bat-health__ring[data-tone='warning'] { --ring: #f8963a; }
+.bat-health__ring::before { content: ''; position: absolute; inset: -16px; background: radial-gradient(closest-side, color-mix(in srgb, var(--ring) 18%, transparent), transparent); } /* the soft glow */
+.bat-health__ring svg { position: absolute; inset: 0; rotate: 125deg; fill: none; stroke: color-mix(in srgb, var(--texts-secondary) 25%, transparent); stroke-width: 7; stroke-linecap: round; }
+.bat-health__ring [data-level] { stroke: var(--ring); }
+.bat-health__ring > span { position: relative; }
+.bat-health__value { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* The lines run under the numbers too, to the edge of the card's content. */
 .bat-day__chart::before { content: ''; position: absolute; inset: 8px 0 auto; height: 112px;
   background: linear-gradient(var(--border-default) 1px, transparent 1px) 0 0 / 100% 50%, linear-gradient(var(--border-default), var(--border-default)) 0 100% / 100% 1px no-repeat; }
 .bat-day__plot { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; height: 112px; touch-action: pan-y; cursor: crosshair; }
 .bat-day__plot > i { position: relative; margin: 0 1px; border-radius: 2px 2px 0 0; }
 .bat-day__plot > i, .bat-day__key i { background: color-mix(in srgb, var(--texts-secondary) 45%, var(--bg-surface)); }
-.bat-day__plot > i[data-charging], .bat-day__key i[data-charging] { background: linear-gradient(#5be59a, #1fbf66); } /* the battery bar's green */
+.bat-day__plot > i[data-charging], .bat-day__key i[data-charging] { background: linear-gradient(color-mix(in srgb, var(--icon-brand) 65%, #fff), var(--icon-brand)); }
 .bat-day__plot > i[data-at] { box-shadow: 0 0 0 1px var(--texts-primary); }
 /* A stretch of charging: a pale band to the top of the chart, capped by a line with a bolt on it. */
-.bat-day__run { position: absolute; top: 0; bottom: 0; left: calc(var(--from) / 24 * 100%); width: calc(var(--n) / 24 * 100%); border-top: 3px solid #1fbf66; background: color-mix(in srgb, #1fbf66 22%, transparent); }
-.bat-day__run svg { position: absolute; top: -10px; left: 50%; translate: -50% 0; width: 16px; height: 16px; color: #1fbf66; stroke: var(--bg-surface); stroke-width: 3px; paint-order: stroke; }
+.bat-day__run { position: absolute; top: 0; bottom: 0; left: calc(var(--from) / 24 * 100%); width: calc(var(--n) / 24 * 100%); border-top: 3px solid var(--icon-brand); background: color-mix(in srgb, var(--icon-brand) 22%, transparent); }
+.bat-day__run svg { position: absolute; top: -10px; left: 50%; translate: -50% 0; width: 16px; height: 16px; color: var(--icon-brand); stroke: var(--bg-surface); stroke-width: 3px; paint-order: stroke; }
 .bat-day__scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin-top: -18px; height: 128px; } /* each number sits just above its line */
 .bat-day__axis { display: grid; grid-template-columns: repeat(4, 1fr); }
 .bat-day__key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap-4) var(--gap-16); }

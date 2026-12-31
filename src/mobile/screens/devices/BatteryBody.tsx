@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ConditionerIcon, FridgeIcon, LightbulbIcon, ShieldCheckIcon, SunIcon, TransmissionIcon, WaterdropIcon, WiFiRouterMinimalisticIcon } from '@solar-icons/react/linear'
 import type { IconType } from '../../../components/Button'
-import { BatteryDay } from '../../../components/BatteryDay'
+import { BatteryDay, BatteryHealth } from '../../../components/BatteryDay'
 import { CutList } from '../../../components/CutList'
 import { Header, MenuItem } from '../../components/Display'
 import { SegmentedControl, Toggle } from '../../components/Controls'
@@ -44,19 +44,14 @@ export function BatteryBody({ d, data }: { d: Battery; data: ReturnType<typeof u
   const mode = MODES.find((m) => m.value === set.mode)!
 
   return <>
-    {/* The cards sit 8px apart every way, like Home's. */}
-    <div className="dev-stack">
-    <div className="home-card dev-card__body">
-      {'time' in est ? <span className="t-32-semibold">{est.time.replace('~', '')}</span> : <span className="t-17-semibold">{est.note}</span>}
-      <span className="t-14-regular text-secondary">Backup Available</span>
-    </div>
     <BatteryDay d={d}>
       <div className="bat-day__totals">
+        <span>{'time' in est ? <span className="t-27-semibold">{est.time.replace('~', '')}</span> : <span className="t-17-semibold">{est.note}</span>}<span className="t-14-regular text-secondary">Backup Available</span></span>
         <span><Stat value={na(d.chargedKwh)} unit={d.chargedKwh === null ? undefined : 'kWh'} /><span className="t-14-regular text-secondary">Charged Today</span></span>
         <span><Stat value={na(d.dischargedKwh)} unit={d.dischargedKwh === null ? undefined : 'kWh'} /><span className="t-14-regular text-secondary">Used Today</span></span>
       </div>
     </BatteryDay>
-    </div>
+    {data.live && <BatteryHealth d={d} />}
 
     {controls && <>
       {lock && <p className="dev-lock t-12-regular text-secondary">{lock}</p>}

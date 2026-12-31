@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ago, backup, chargeRuns, coverage, covered, demoDevices, fullInMin, hm, DEFAULT_SETTINGS, loadKw, na, reserveFor, sortDevices } from './devices'
+import { ago, backup, chargeRuns, coverage, covered, demoDevices, fullInMin, healthRating, hm, DEFAULT_SETTINGS, loadKw, na, reserveFor, sortDevices } from './devices'
 
 const NOW = new Date(2026, 11, 10, 11, 0)
 const plant = { inverter: 'INV', datalogger: 'DL', ssid: 'Home Wifi', battery: true }
@@ -127,4 +127,8 @@ test('a Helios battery is read by a phone nearby, with or without a data logger;
   expect(logged.map((d) => [d.kind, d.status])).toEqual([['panels', 'No Live Data'], ['battery', 'Charging'], ['battery', 'No Live Data'], ['logger', 'Connected']])
   // With a data logger the battery stays live when the phone is away.
   expect(demoDevices({ ...plant, sections: {}, batteries: [helios] }, 'away', NOW).list.find((d) => d.kind === 'battery')!.status).toBe('Charging')
+})
+
+test('battery health in a word', () => {
+  expect([100, 90, 89, 80, 79].map((v) => healthRating(v).label)).toEqual(['Excellent', 'Excellent', 'Good', 'Good', 'Check Needed'])
 })

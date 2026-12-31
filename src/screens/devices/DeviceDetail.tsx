@@ -58,7 +58,7 @@ export function DeviceDetail() {
           <PanelsView d={d} data={data} onService={data.own >= 0 ? () => nav('/report-issue', { state: { draft: cleaningDraft(d.panels.dust.pct) } }) : undefined}><MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info()} /></PanelsView>
         ) : <div className="dev-split">
           <div className="dev-split__side">
-            {d.kind !== 'panels' && <div className="home-card"><DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} /></div>}
+            {d.kind !== 'panels' && <div className="home-card"><DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} tempC={data.live && d.kind === 'battery' ? d.tempC : null} /></div>}
             <div className="menu-list">
               {data.live && d.kind === 'battery' && <MenuItem icon={HistoryIcon} label="Power Cut History" onClick={() => nav(`/devices/battery/power-cuts${loc.search}`, { state: { fromDetail: true } })} />}
               <MenuItem icon={InfoCircleIcon} label="Device Information" onClick={() => info()} />

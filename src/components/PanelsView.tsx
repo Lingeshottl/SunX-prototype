@@ -3,13 +3,11 @@ import { useInView } from 'motion/react'
 import { AddIcon, AltArrowDownIcon, ArrowDownIcon, ArrowUpIcon, BroomIcon, CheckCircleIcon, MinusIcon, WaterdropIcon } from '@solar-icons/react/linear'
 import { Button, IconButton } from './Button'
 import { DAY_END, DAY_START, DUST_LIMIT, hourLabel, panelsIn, type Dust, type PanelDay, type PanelSet } from '../lib/panels'
-import { stringFill } from '../lib/siteLayout'
 import { haptic } from '../lib/haptics'
 import './panels-view.css' // used by both versions
 
 const kw = (w: number) => `${(w / 1000).toFixed(2)} kW`
-/** The string by its own name, or the one a panel is in when we know that. */
-const stringOf = (set: PanelSet, name: string | null) => set.strings.find((g) => g.name === name || (set.mapped && name !== null && g.panels.includes(name)))
+const stringOf = (set: PanelSet, name: string | null) => set.strings.find((g) => g.name === name)
 /** What the cards show: the picked string alone, or the whole roof. */
 export function partOf<T extends { panels: PanelSet; todayKwh: number | null }>(d: T, picked: string | null) {
   const g = stringOf(d.panels, picked)
@@ -70,37 +68,29 @@ export function useZoom() {
   return { z, zoom, box, grid, pan }
 }
 
-/** The roof as it's laid out, coloured by string: without a microinverter on every panel, a string is the smallest part the inverter measures. Tapping a panel picks it with its string; an empty spot lets go. View only. */
-// shortcut: every panel is a real button, fine for homes; draw it on a canvas like SiteLayoutEditor if sites with 500+ panels need it.
+/** The panels in a straight row for each string, its name and power in front: without a microinverter on every panel, a string is the smallest part the inverter measures.
+ *  Tapping a row picks its string; an empty spot lets go. View only. */
 export function StringRoof({ set, picked, onPick }: { set: PanelSet; picked: string | null; onPick: (picked: string | null) => void }) {
-  const { z, zoom, box, grid, pan } = useZoom(), on = stringOf(set, picked)
+  const { z, zoom, box, grid, pan } = useZoom()
   const unmarked = panelsIn(set.grid, {}).filter((x) => !set.strings.some((g) => g.panels.includes(x.name))).length
   if (!set.strings.length) return <p className="roof t-14-regular text-secondary">Panel details are not available.</p>
-  const pick = (name: string) => ({ 'aria-pressed': picked === name, onClick: () => onPick(picked === name ? null : name) })
   return (
     <section className="roof" aria-label="Your Panels" onClick={(e) => { if (!(e.target as Element).closest('button')) onPick(null) }}>
       <div ref={box} className="roof__scroll" {...pan}>
-        <div ref={grid} className="roof__grid" style={{ '--z': z, '--cols': set.grid[0]!.length } as CSSProperties}>
-          {set.grid.flatMap((row, r) => row.map((x, c) => {
-            if (!x) return null
-            const g = set.mapped ? set.strings.find((q) => q.panels.includes(x.name)) : undefined
-            return (
-              <button key={x.name} type="button" className="roof__panel" style={{ gridRow: r + 1, gridColumn: c + 2, '--fill': stringFill(g?.no) } as CSSProperties} data-flat={x.flat || undefined}
-                data-in={(g && g === on) || undefined} aria-label={g ? `${x.name}, ${g.name}` : x.name} {...pick(x.name)}>{g?.name}</button>
-            )
-          }))}
+        <div ref={grid} className="roof__rows" style={{ '--z': z, '--cols': Math.max(...set.strings.map((g) => g.panels.length)) } as CSSProperties}>
+          {set.strings.map((g) => (
+            <button key={g.name} type="button" className="roof__row" aria-pressed={picked === g.name} aria-label={`${g.name}, ${g.panels.length} ${g.panels.length === 1 ? 'panel' : 'panels'}, ${kw(g.watts)}`}
+              onClick={() => onPick(picked === g.name ? null : g.name)}>
+              <span className="roof__name">{g.name}<small>{kw(g.watts)}</small></span>
+              {g.panels.map((x) => <span key={x} className="roof__panel" />)}
+            </button>
+          ))}
         </div>
       </div>
-      <ul className="roof__legend t-14-regular">
-        {set.strings.map((g) => <li key={g.name}><button type="button" className="roof__string" data-mapped={set.mapped || undefined} style={{ '--fill': stringFill(g.no) } as CSSProperties} {...pick(g.name)}>
-          {g.name}<span>{kw(g.watts)}</span></button></li>)}
-      </ul>
       <div className="roof__zoom">
         <IconButton size={32} icon={MinusIcon} label="Zoom Out" disabled={z <= 1} onClick={() => zoom(z / 1.4)} />
         <IconButton size={32} icon={AddIcon} label="Zoom In" disabled={z >= MAX_ZOOM} onClick={() => zoom(z * 1.4)} />
       </div>
-      {!set.arranged && <p className="t-12-regular text-secondary">Your panel layout isn't saved, so the panels are shown in order.</p>}
-      {!set.mapped && set.strings.length > 1 && <p className="t-12-regular text-secondary">We don't know which panels are in which string yet.</p>}
       {set.mapped && unmarked > 0 && <p className="t-12-regular text-secondary">{unmarked} {unmarked === 1 ? "panel isn't" : "panels aren't"} marked with a string yet.</p>}
     </section>
   )

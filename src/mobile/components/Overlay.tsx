@@ -10,10 +10,10 @@ import { Input } from './Field'
 export const DRAWER = [0.32, 0.72, 0, 1] as const // iOS-like drawer curve
 const EASE_OUT = [0.23, 1, 0.32, 1] as const // matches --ease-out
 // overlay-root lives inside PhoneFrame's viewport; it exists after first commit, and overlays only open after that.
-const portal = (node: ReactNode) => { const el = document.getElementById('overlay-root'); return el ? createPortal(node, el) : null }
+export const portal = (node: ReactNode) => { const el = document.getElementById('overlay-root'); return el ? createPortal(node, el) : null }
 
 // Shared modal behaviour: portal into the phone viewport, Escape closes, focus moves in and returns on close.
-function useModal(open: boolean, onClose: () => void) {
+export function useModal(open: boolean, onClose: () => void) {
   const panel = useRef<HTMLDivElement>(null)
   // Callers pass inline onClose; reading it through a ref keeps the effect to open/close, so a re-render never steals focus.
   const close = useRef(onClose)

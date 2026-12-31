@@ -91,6 +91,7 @@ export type Battery = Base & { kind: 'battery'; pct: number | null; kw: number |
   /** Today's level at each hour from midnight until the last reading, in %, and whether it was charging. */
   levels: { pct: number; charging: boolean }[]
   installedOn: Date; healthPct: number | null; tempC: number | null; cuts: Cut[]
+  cycles: number | null; warrantyUntil: Date | null // cycles: full charges and discharges so far
   /** Helios only: when the phone last read it over Bluetooth. */
   readAt: Date | null }
 export type Logger = Base & { kind: 'logger'; serial: string; firmware: string | null; lastData: Date
@@ -109,6 +110,9 @@ export const coverage = (cuts: Cut[], now: Date) => ({
   covered: cuts.reduce((s, c) => s + Math.min(c.coveredMin ?? 0, cutMin(c, now)), 0),
   total: cuts.reduce((s, c) => s + cutMin(c, now), 0),
 })
+/** Battery health in a word. shortcut: assumed limits; use Luminous's own once confirmed. */
+export const healthRating = (pct: number): { label: string; tone: Tone } =>
+  pct >= 90 ? { label: 'Excellent', tone: 'success' } : pct >= 80 ? { label: 'Good', tone: 'success' } : { label: 'Check Needed', tone: 'warning' }
 /** 145 → "2h 25m", 40 → "40m". */
 export const hm = (min: number) => { const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m` }
 
@@ -181,7 +185,8 @@ export function demoDevices(plant: Pick<Plant, 'inverter' | 'datalogger' | 'ssid
   return { kind: 'battery', ...titled('battery', i, n, model), model,
     status: offline ? 'Offline' : night ? 'Discharging' : 'Charging', reason: offline ? `Not sending data ${since}` : undefined,
     pct: night ? 62 : 78, kw: night ? 0.6 : 1.1, capacityKwh: bat ? bat.capacity : 5, chargedKwh: 3.2, dischargedKwh: night ? 2.1 : 1.4, levels: night ? NIGHT_LEVELS : DAY_LEVELS, reservePct: 20, loadKw: 0.6, installedOn,
-    healthPct: 97, tempC: null, failed: failed ? 'cuts' : undefined,
+    // shortcut: made-up health readings and warranty date; use the battery's own readings and Luminous's warranty record once the API sends them.
+    healthPct: 98, tempC: 31, cycles: 312, warrantyUntil: new Date(2033, 7, 31), failed: failed ? 'cuts' : undefined,
     // shortcut: made-up Bluetooth readings; use the battery's real response (and one set per battery) once its query is known.
     readAt: helios ? (state === 'away' ? new Date(now.getTime() - 3 * 3_600_000) : now) : null,
     cuts: [...(night ? [{ start: at(now, 20, 20), end: null, coveredMin: Math.max(0, Math.round((now.getTime() - at(now, 20, 20).getTime()) / 60_000)) }] : []), ...recentCuts(now)] }

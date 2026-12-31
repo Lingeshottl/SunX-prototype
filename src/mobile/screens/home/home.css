@@ -58,8 +58,10 @@
 .home-sky-weather { position: absolute; top: -2px; right: 16px; z-index: 1; } /* on the partner's page: level with Last Sync, which is 16px tall from 8px */
 .home .home-sky-weather .home-weather { background: rgb(0 0 0 / 0.35); color: #ffffff; } /* dark: the sun passes behind it */
 .app-viewport:has(.home[data-night]) { --status-bar-fg: #ffffff; }
-.story-ring { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin-right: 4px; } /* +4 on the gap: avatar 8px from the name, as Figma */
-.home__plant .story-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.story-ring { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; }
+.home__lead { align-self: stretch; display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.home__ring { flex: none; border-radius: 50%; }
+.story-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .story-ring circle { fill: none; stroke-width: 2; stroke-linecap: round; }
 .story-ring__lead { stroke-dasharray: 2.4 2.2; stroke-linecap: butt; }
 .story-ring__lead-mask { stroke: #fff; stroke-dasharray: 100 0; }
@@ -69,6 +71,43 @@
   .story-ring[data-play] .story-ring__lead { animation: ring-lead-out 200ms ease 1500ms both; }
   .story-ring[data-play] .story-ring__arc { animation: ring-draw 1100ms var(--ease-in-out) 480ms both; }
 }
+/* Stories: over the space the page leaves when it moves down (Stories.tsx). */
+.stories { position: relative; z-index: 1; display: flex; gap: 12px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: none; } /* 12: each ring is 4px inside its label, so the first lines up with the name */
+.stories::-webkit-scrollbar { display: none; }
+.story { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; height: max-content; color: var(--header-title); white-space: nowrap; }
+.story .story-ring { width: 56px; height: 56px; }
+.home[data-night] .story { color: #ffffff; }
+.home__ring .story-ring, .story .story-ring { transition: scale 100ms var(--ease-out); }
+:is(.home__ring, .story):active .story-ring { scale: 0.94; }
+/* A story over the whole phone (StoryView.tsx). Always dark, whatever the theme: --tint is the story's colour. */
+.story-view { position: absolute; inset: 0; overflow: hidden; }
+.story-view__page { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; padding: calc(var(--safe-top) + 8px) 16px calc(var(--safe-bottom) + 16px); color: #ffffff; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  background: linear-gradient(in oklab, color-mix(in oklab, var(--tint) 85%, #0a0f1c), color-mix(in oklab, var(--tint) 25%, #0a0f1c) 60%, #0a0f1c); }
+.app-viewport:has(.story-view) { --status-bar-fg: #ffffff; }
+.app-viewport:has(.story-view) .status-bar { z-index: 61; } /* over the story, which is part of the overlays */
+.story-view__tap { position: absolute; inset: 0 66% 0 0; } /* the left third goes back, the rest goes on */
+.story-view__tap--next { inset: 0 0 0 34%; }
+.story-view__tap:focus-visible { outline: 2px solid #ffffff; outline-offset: -8px; border-radius: 24px; }
+.story-view__page > :not(.story-view__tap) { position: relative; } /* above the tap areas; only the buttons take taps */
+.story-view__bars, .story-view__top, .story-view__body { pointer-events: none; }
+.story-view__top button { pointer-events: auto; }
+.story-view__bars { display: flex; gap: 4px; }
+.story-view__bars > i { flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / 0.3); }
+.story-view__bars b { display: block; height: 100%; background: #ffffff; transform-origin: left; }
+.story-view__bars b[data-on] { animation: story-fill 6s linear both; } /* its end moves on to the next story */
+.story-view__page[data-held] b[data-on] { animation-play-state: paused; }
+@keyframes story-fill { from { transform: scaleX(0); } }
+.story-view__top { display: flex; align-items: center; justify-content: space-between; }
+.story-view__top .header__action { color: #ffffff; margin-right: -6px; }
+.story-view__body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 32px; animation: story-in 200ms var(--ease-out); }
+@keyframes story-in { from { opacity: 0; } }
+.story-view__art { flex: 1; min-height: 0; display: grid; place-items: center; }
+.story-view__art img { width: 100%; height: 100%; max-height: 320px; object-fit: contain; -webkit-user-drag: none; }
+.story-view__art .story-view__roof { width: calc(100% + 16px); margin-left: -16px; object-position: left; mask: linear-gradient(#000 60%, transparent 78%); } /* the photo is cut off on its left and bottom: run it off the screen and fade it out */
+.story-view__art .story-view__notes { scale: 1.7; translate: -42% 25%; } /* drawn for the Money Saved card, with its notes in the top right */
+.story-view__art svg { width: 144px; height: 144px; opacity: 0.9; }
+.story-view__text { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; }
+.story-view__value { font: var(--font-weight-semibold) 56px/1.05 var(--font-family-display); letter-spacing: -0.02em; }
 @keyframes ring-draw { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
 @keyframes ring-lead-out { to { opacity: 0; } }
 
@@ -87,8 +126,7 @@
 .home-gen__head { display: flex; justify-content: space-between; gap: 24px; }
 .sun-solar-icon { width: 24px; height: 24px; flex-shrink: 0; background: currentColor; mask: url('../../../assets/sun-solar.svg') center / contain no-repeat; }
 
-.home-tile { gap: 38px; } /* Figma: 24px icon, value block at y=62 */
-.home .home-tile { gap: 16px; padding-block: 16px; } /* shorter on Home; the Inverter page keeps Figma's */
+.home-tile { gap: 16px; padding-block: 16px; }
 
 .home-battery { /* equal halves, like the row above (Figma's 180px at 412px wide) */ align-items: center; justify-content: space-between; gap: 15px; text-align: center; }
 .home-battery__ring { position: relative; width: 100%; max-width: 140px; aspect-ratio: 1; }

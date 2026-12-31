@@ -67,7 +67,7 @@ export function DeviceDetail() {
         {banners}
 
         {data.loading ? <Skeleton heights={[180, 72, 120, 200]} /> : <>
-          {d.kind !== 'panels' && <DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} />}
+          {d.kind !== 'panels' && <DeviceHero image={IMAGE[d.kind]} charge={live && d.kind === 'battery' && d.pct !== null ? d.pct / 100 : null} tempC={data.live && d.kind === 'battery' ? d.tempC : null} />}
 
           {!live && <NoLiveData own={data.own} />}
           {!data.live && d.kind === 'battery' && d.readAt && <NearbyNote readAt={d.readAt} data={data} />}

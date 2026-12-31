@@ -100,7 +100,6 @@ export function deviceInfo(d: Device, p?: Plant): InfoGroup[] {
       const readings: InfoRow[] = [
         ...((!p || hasLiveData(p)) && d.healthPct !== null ? [{ label: 'Battery Health', subtext: 'Capacity it still holds vs. new', value: `${d.healthPct}%` }] : []),
         ...(!p || hasLiveData(p) ? [{ label: 'Reserve Level', subtext: 'Kept for power cuts', value: na(d.reservePct, '%', 0).replace(' %', '%') }] : []),
-        ...(d.tempC !== null ? [{ label: 'Temperature', value: `${d.tempC} °C` }] : []),
       ]
       if (!p) return [{ rows: [{ label: 'Model', value: d.model }, capacity, ...readings, on] }]
       const x = batteryEntry(p, d)

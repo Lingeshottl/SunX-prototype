@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { motion } from 'motion/react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { HamburgerMenuIcon, Home2Icon, PiggyBankIcon, BatteryChargeIcon, ArrowRightUpIcon, ArrowLeftDownIcon, TreeIcon, WindIcon, CloudCheckIcon, CloudCrossIcon } from '@solar-icons/react/linear'
 import { AltArrowDownIcon } from '@solar-icons/react/bold'
@@ -22,6 +23,7 @@ import { HouseReadings, type Power } from './HouseReadings'
 import { WeatherPill, WeatherSheet } from './Weather'
 import { demoForecast } from '../../../lib/weather'
 import { MonthDial } from './MonthDial'
+import { Stories, STORIES_H, StoryRing, useStoriesMotion } from './Stories'
 import { energyFor, INSTALLED, periodRange } from '../../../lib/energy'
 import goalFlag from '../../../assets/goal-flag.svg'
 import sprout from '../../../assets/sprout.svg'
@@ -50,34 +52,6 @@ const MONTHS = (() => {
   return out
 })()
 
-// The story ring draws itself once per app launch (first Home visit), then stays still.
-let ringPlayed = false
-
-/** Avatar in a gradient story ring (Figma header 2003:36429). On launch a dashed lead races round and the solid ring fills in behind it. */
-function StoryRing({ name, photo }: { name: string; photo?: string }) {
-  const [play] = useState(() => !ringPlayed)
-  useEffect(() => { ringPlayed = true }, [])
-  const id = useId(), grad = `${id}g`, lead = `${id}m`
-  return (
-    <span className="story-ring" data-play={play || undefined}>
-      <svg className="story-ring__svg" viewBox="0 0 40 40" aria-hidden>
-        <defs>
-          {/* Drawn mirrored (starts at 3 o'clock, runs anticlockwise), so these coordinates are flipped: yellow bottom-left, orange top-right on screen. */}
-          <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="38" y2="38">
-            {/* Brand yellow into brand orange (the LumiAI orb's colours). */}
-            <stop offset="0" stopColor="var(--energy-solar)" /><stop offset="0.5" stopColor="#ffc21f" /><stop offset="1" stopColor="var(--energy-home)" />
-          </linearGradient>
-          <mask id={lead}><circle className="story-ring__lead-mask" cx="20" cy="20" r="19" pathLength="100" /></mask>
-        </defs>
-        <g transform="translate(0 40) scale(1 -1)">
-          {play && <circle className="story-ring__lead" cx="20" cy="20" r="19" pathLength="100" stroke={`url(#${grad})`} mask={`url(#${lead})`} />}
-          <circle className="story-ring__arc" cx="20" cy="20" r="19" pathLength="100" stroke={`url(#${grad})`} />
-        </g>
-      </svg>
-      <Avatar name={name} src={photo} size={32} />
-    </span>
-  )
-}
 const SunSolarIcon = () => <span className="sun-solar-icon" />
 
 export function Stat({ value, unit, size = 't-27-semibold', unitSize = 't-14-regular' }: { value: string; unit?: string; size?: string; unitSize?: string }) {
@@ -214,28 +188,43 @@ export function Home({ header }: { header?: ReactNode }) {
   const monthKwh = useMemo(() => Math.round(energyFor(overall ? periodRange('lifetime', new Date()) : periodRange('month', MONTHS[monthIdx]), battery).totals.generated), [overall, monthIdx, battery])
   const thisMonth = monthIdx === MONTHS.length - 1
   const [pastSky, setPastSky] = useState(false) // status bar goes back to dark text once the sky has scrolled off
+  const [stories, setStories] = useState(false), openedAt = useRef(0), ring = useRef<HTMLButtonElement>(null), move = useStoriesMotion()
+  const closeStories = () => { setStories(false); if (document.activeElement?.closest('.stories')) requestAnimationFrame(() => ring.current?.focus({ preventScroll: true })) } // the ring can take the focus again once it's back
   const user = s.user
   if (!user) return <Navigate to="/sign-in" replace />
   if (!list.length) return <NoPlant menu>Add your solar plant to see the power it makes and the money it saves.</NoPlant>
 
+  const name = current?.name ?? `${user.firstName}'s Home`, photo = current?.photo ?? inverterImg // the plant photo from General Information; the inverter until one is added
   const weatherPill = <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
   return (
     <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
       {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
-      <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
+      <div className="home__scroll" onScroll={(e) => {
+        const top = e.currentTarget.scrollTop
+        setPastSky(top > 300)
+        if (stories && Math.abs(top - openedAt.current) > 8) closeStories()
+      }}>
       <HomeSky hour={hour} live={live} />
       {header ?? <header className="header header--home">
-        <button type="button" className="home__plant" aria-haspopup="dialog" onClick={() => { haptic('tap'); setPicking(true) }}>
-          <StoryRing name={current?.name ?? `${user.firstName}'s Home`} photo={current?.photo ?? inverterImg} /> {/* the plant photo from General Information; the inverter until one is added */}
-          <span className="header__title t-19-semibold">{current?.name ?? `${user.firstName}'s Home`}</span><AltArrowDownIcon />
-        </button>
+        <div className="home__lead">
+          <motion.button ref={ring} type="button" className="home__ring" aria-label="Stories" aria-expanded={stories} aria-controls="home-stories" inert={stories} initial={false}
+            animate={{ opacity: stories ? 0 : 1, scale: stories ? 0.7 : 1 }} transition={move}
+            onClick={(e) => { haptic('tap'); openedAt.current = e.currentTarget.closest('.home__scroll')!.scrollTop; setStories(true) }}>
+            <StoryRing><Avatar name={name} src={photo} size={32} /></StoryRing>
+          </motion.button>
+          <motion.button type="button" className="home__plant" aria-haspopup="dialog" initial={false} animate={{ x: stories ? -48 : 0 }} transition={move} /* 48: the ring and its gap */
+            onClick={() => { haptic('tap'); setPicking(true) }}>
+            <span className="header__title t-19-semibold">{name}</span><AltArrowDownIcon />
+          </motion.button>
+        </div>
         <div className="header__actions">
           {weatherPill}
           <HeaderAction filled icon={HamburgerMenuIcon} label="Menu" onClick={() => nav('/profile')} />
         </div>
       </header>}
+      {!header && <Stories open={stories} onClose={closeStories} photo={photo} data={devices} live={readings} />}
 
-      <div className="home__body" data-no-data={!readings || undefined}>
+      <motion.div className="home__body" data-no-data={!readings || undefined} initial={false} animate={{ y: stories ? STORIES_H : 0 }} transition={move}>
         {readings && <div className="home-sync t-12-regular">
           {stale ? <CloudCrossIcon role="img" aria-label="Not Syncing" aria-hidden={false} /> : <CloudCheckIcon role="img" aria-label="Synced" aria-hidden={false} />}
           Last Sync {clock(devices.updated)}
@@ -316,7 +305,7 @@ export function Home({ header }: { header?: ReactNode }) {
           <MonthDial months={MONTHS} value={monthIdx} onChange={setMonthIdx} />
         </section>}
         </>}
-      </div>
+      </motion.div>
       </div>
 
       <BottomNav />
