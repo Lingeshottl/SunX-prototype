@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { AltArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CheckIcon, DownloadMinimalisticIcon, CloseIcon, DangerCircleIcon, DangerTriangleIcon, MicrophoneIcon, PaperclipIcon, HistoryIcon, SettingsIcon } from '@solar-icons/react/linear'
 import { Badge, Header } from '../../components/Display'
 import { Button, Spinner } from '../../components/Button'
@@ -8,6 +8,7 @@ import { Chip, Toggle } from '../../components/Controls'
 import { MenuPopover, PopoverItem, useToast } from '../../components/Overlay'
 import { usePlants } from '../../components/PlantSwitcher'
 import { LumiMascot } from '../../components/LumiMascot'
+import { LumiComet } from '../../components/LumiComet'
 import { LumiNight } from '../../components/LumiNight'
 import { LumiActions, LumiText, LumiThinking } from '../../components/LumiReply'
 import { saveUser, useSession } from '../../app/session'
@@ -77,22 +78,14 @@ const INTRO = [
   ['Here to Help', 'Check your system, understand your savings and book a service visit, all in one chat.'],
 ] as const
 
+const POWER = [0.4, 0.8, 1.8] // the star's trail starts low, then grows and speeds up with each step
+
 function Onboarding({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0)
   const last = i === INTRO.length - 1
-  const [star, animate] = useAnimate<HTMLDivElement>()
-  const reduce = useReducedMotion()
-  const next = () => {
-    if (last) return onDone()
-    setI(i + 1)
-    if (reduce) return
-    // The star hops and turns once per step. Both start from where it is now, so quick taps don't make it jump.
-    animate(star.current, { y: [null, -14, 0] }, { duration: 0.6, times: [0, 0.4, 1], ease: 'easeInOut' })
-    animate(star.current, { rotateY: (i + 1) * 360 }, { duration: 0.6, ease: 'easeInOut' })
-  }
   return (
     <div className="ai__intro">
-      <div ref={star} className="ai__hero"><LumiMascot /></div>
+      <div className="ai__hero"><LumiComet power={POWER[i]} /></div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={i} className="ai__intro-text" {...enter} exit={{ opacity: 0, y: -8, transition: { duration: 0.15, ease: EASE } }}>
           <h2 className="t-23-semibold">{INTRO[i][0]}</h2>
@@ -101,8 +94,8 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       </AnimatePresence>
       <div className="ai__dots" role="img" aria-label={`Step ${i + 1} of ${INTRO.length}`}>{INTRO.map((_, k) => <span key={k} data-on={k === i || undefined} />)}</div>
       <div className="ai__actions">
-        <Button block onClick={next}>{last ? 'Get Started' : 'Next'}</Button>
-        {!last && <Button block variant="ghost" onClick={onDone}>Skip</Button>}
+        <Button block onClick={() => (last ? onDone() : setI(i + 1))}>{last ? 'Get Started' : 'Next'}</Button>
+        <Button block variant="ghost" onClick={onDone} style={last ? { visibility: 'hidden' } : undefined}>Skip</Button>{/* keeps its space on the last step, so the star doesn't move */}
       </div>
     </div>
   )
@@ -121,7 +114,7 @@ function Install({ onDone }: { onDone: () => void }) {
   })
   return (
     <div className="ai__intro">
-      <div className="ai__hero ai__hero--sm"><LumiMascot /></div>
+      <div className="ai__hero ai__hero--sm"><LumiComet /></div>
       <div className="ai__intro-text">
         <h2 className="t-23-semibold">Download Lumi</h2>
         <p className="t-14-regular text-secondary">Lumi works on your device, even offline. Choose a model to download.</p>

@@ -6,7 +6,7 @@ import logoWhite from '../assets/luminous-logo-white.png'
 import { Avatar } from '../components/Display'
 import { Button } from '../components/Button'
 import { Dialog, MenuPopover, PopoverItem } from '../components/Overlay'
-import { LumiMascot } from '../components/LumiMascot'
+import { LumiComet } from '../components/LumiComet'
 import { PlantSidebar, useAddPlant, usePlants } from '../components/PlantSwitcher'
 import { partnerView, useSession } from './session'
 import { isBare, isCurrent, isSettings, OWNER_NAV, Partner, partnerNav, SUPPORT } from './nav'
@@ -71,7 +71,7 @@ function TopNav({ partner }: { partner: boolean }) {
           {g.title && <span className="topnav__title t-12-medium">{g.title}</span>}
           {g.items.map((x) => (
             <Link key={x.to} to={x.to} className="topnav__link t-14-medium" aria-current={isCurrent(x.to, pathname, search) ? 'page' : undefined}>
-              {x.icon ? <x.icon /> : <LumiMascot />}{x.label}
+              {x.icon ? <x.icon /> : <LumiComet />}{x.label}
             </Link>
           ))}
         </div>)}

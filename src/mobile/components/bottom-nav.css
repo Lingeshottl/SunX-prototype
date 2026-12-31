@@ -23,5 +23,5 @@
 .bottom-nav__tab[aria-current] { background: var(--bottom-nav-bg); color: var(--bottom-nav-item-label-active); }
 .bottom-nav__tab[aria-current] svg { color: var(--bottom-nav-item-icon-active); }
 .bottom-nav__tab:active { transform: scale(0.97); }
-.bottom-nav__tab .lumi__star { --lumi-s: 0.1px; } /* 20px, same size as the other tabs' icons */
+.bottom-nav__tab .lumi__star { --lumi-s: 0.12px; margin: -2px; } /* 24px: its thin points look smaller than the other tabs' 20px icons, whose space it keeps */
 @media (prefers-reduced-motion: reduce) { .bottom-nav__tab:active { transform: none; } }

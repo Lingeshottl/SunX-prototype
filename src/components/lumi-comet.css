@@ -1,0 +1,13 @@
+/* LumiAI comet: the star with its light trail. The trail's square is 4.2x the star, with the star's centre 20% in from its left and bottom. */
+.lumi-comet { position: relative; display: block; flex-shrink: 0; }
+.lumi-comet__tail { position: absolute; left: -34%; bottom: -34%; width: 420%; height: 420%; transform-origin: 20% 80%; pointer-events: none; }
+.lumi-comet__tail canvas { display: block; width: 100%; height: 100%; }
+/* A steady turn every 4s, as in the reference. */
+.lumi-comet .lumi__star { animation: lumi-spin 4s linear infinite; }
+:is(.bottom-nav__tab, .topnav__link, .ai__hero) .lumi-comet .lumi__star { animation: none; } /* still in the navigation, onboarding and download: only the trail moves */
+@keyframes lumi-spin { to { rotate: 360deg; } }
+/* In the navigation it streams right and slightly up, behind the label (web), and never outside the bar. */
+:is(.bottom-nav__tab, .topnav__link):has(.lumi-comet) { isolation: isolate; }
+:is(.bottom-nav__tab, .topnav__link) .lumi-comet__tail { z-index: -1; }
+.bottom-nav__tab .lumi-comet__tail { rotate: 30deg; }
+@media (prefers-reduced-motion: reduce) { .lumi-comet .lumi__star { animation: none; } }

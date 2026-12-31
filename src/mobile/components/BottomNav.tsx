@@ -2,7 +2,8 @@ import { useLocation, useNavigate } from 'react-router'
 import { BatteryChargeIcon, BoltIcon, HomeIcon } from '@solar-icons/react/bold'
 import { partnerView, useSession } from '../../app/session'
 import { haptic } from '../../lib/haptics'
-import { LumiMascot } from '../../components/LumiMascot'
+import { LumiComet } from '../../components/LumiComet'
+import { startFlight } from '../../components/LumiFlight'
 import './bottom-nav.css'
 
 const TABS = [
@@ -33,8 +34,8 @@ export function BottomNav() {
             </button>
           )
         })}
-      {!partner && <button type="button" className="bottom-nav__tab t-14-medium" onClick={() => { haptic('tap'); nav('/ai') }}>
-        <LumiMascot />
+      {!partner && <button type="button" className="bottom-nav__tab t-14-medium" onClick={() => { haptic('tap'); startFlight(); nav('/ai') }}>
+        <LumiComet />
         LumiAI
       </button>}
       </div>

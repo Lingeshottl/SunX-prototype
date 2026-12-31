@@ -1,29 +1,10 @@
 /* LumiAI mascot, drawn on a 200-unit grid: --lumi-s is one unit (1px at 200px wide, 0.1px at 20px).
-   A rounded four-point star: brand yellows drift slowly inside it, with a darker side and a light rim so it has some thickness. */
-.lumi__star { --lumi-s: 1px; --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M100 18Q114 86 182 100Q114 114 100 182Q86 114 18 100Q86 86 100 18Z' stroke='%23000' stroke-width='28' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --star-rim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cmask id='m'%3E%3Cpath d='M100 18Q114 86 182 100Q114 114 100 182Q86 114 18 100Q86 86 100 18Z' fill='%23fff' stroke='%23fff' stroke-width='28' stroke-linejoin='round'/%3E%3Cpath d='M100 18Q114 86 182 100Q114 114 100 182Q86 114 18 100Q86 86 100 18Z' stroke='%23000' stroke-width='20' stroke-linejoin='round'/%3E%3C/mask%3E%3Cpath d='M0 0H200V200H0z' mask='url(%23m)'/%3E%3C/svg%3E");
-  position: relative; display: block; width: calc(200 * var(--lumi-s)); height: calc(200 * var(--lumi-s)); }
-.lumi__star::before { content: ''; position: absolute; inset: 0; translate: calc(5 * var(--lumi-s)) calc(7 * var(--lumi-s)); background: linear-gradient(135deg, #ffd04a 35%, #e3a200 75%); mask: var(--star) center / 100% 100%; }
-.lumi__face { position: absolute; inset: 0; overflow: hidden; mask: var(--star) center / 100% 100%;
-  background: radial-gradient(circle at 42% 38%, #ffe680, var(--energy-solar) 40%, #f9bf00 85%); }
-.lumi__face::after { content: ''; position: absolute; inset: 0; mask: var(--star-rim) center / 100% 100%; background: linear-gradient(135deg, rgb(255 255 255 / 0.75) 20%, rgb(255 255 255 / 0.15) 65%); }
-.lumi__swirl { position: absolute; inset: -20%; filter: blur(calc(16 * var(--lumi-s)));
-  background:
-    radial-gradient(circle at 32% 32%, #fff3b0 0%, transparent 30%),
-    radial-gradient(circle at 74% 30%, var(--energy-solar) 0%, transparent 38%),
-    radial-gradient(circle at 70% 76%, #ffc400 0%, transparent 40%);
-  animation: lumi-swirl 9s linear infinite; }
-
-@keyframes lumi-swirl { to { transform: rotate(360deg); } }
-/* In the navigation the star jumps, turns once around its upright axis in the air and lands, every 15s (the last 0.75s of each cycle). */
-:is(.bottom-nav__tab, .topnav__link) .lumi__star { animation: lumi-hop 15s infinite, lumi-turn 15s infinite; }
-@keyframes lumi-hop {
-  0%, 95% { translate: 0 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-  97.5% { translate: 0 -6px; animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
-  100% { translate: 0 0; }
-}
-@keyframes lumi-turn {
-  0%, 95% { rotate: y 0deg; animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
-  100% { rotate: y 360deg; }
-}
-@media (prefers-reduced-motion: reduce) { .lumi__swirl, :is(.bottom-nav__tab, .topnav__link) .lumi__star { animation: none; } }
+   A slender four-point star with needle points: white, turning yellow towards the tips, with a yellow edge and glow. */
+.lumi__star { --lumi-s: 1px; --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M101.5 6C105 45 112 74 119 81C126 88 155 95 194 98.5L194 101.5C155 105 126 112 119 119C112 126 105 155 101.5 194L98.5 194C95 155 88 126 81 119C74 112 45 105 6 101.5L6 98.5C45 95 74 88 81 81C88 74 95 45 98.5 6Z' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --star-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M101.5 6C105 45 112 74 119 81C126 88 155 95 194 98.5L194 101.5C155 105 126 112 119 119C112 126 105 155 101.5 194L98.5 194C95 155 88 126 81 119C74 112 45 105 6 101.5L6 98.5C45 95 74 88 81 81C88 74 95 45 98.5 6Z' stroke='%23000' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E");
+  position: relative; display: block; width: calc(200 * var(--lumi-s)); height: calc(200 * var(--lumi-s));
+  filter: drop-shadow(0 0 calc(7 * var(--lumi-s)) rgb(255 190 0 / 0.45)) drop-shadow(0 0 calc(22 * var(--lumi-s)) rgb(255 190 0 / 0.25)); }
+.lumi__star::before, .lumi__star::after { content: ''; position: absolute; inset: 0; }
+.lumi__star::before { background: #ffbf00; mask: var(--star-edge) center / 100% 100%; }
+.lumi__star::after { background: radial-gradient(closest-side, #fff 12%, #ffdd4d 42%, #ffb800); mask: var(--star) center / 100% 100%; } /* light theme: white only at the heart, or it vanishes into the page */
+[data-theme='dark'] .lumi__star::after { background: radial-gradient(closest-side, #fff 60%, #fff0b3 85%, #ffd966); }

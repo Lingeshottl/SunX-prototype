@@ -11,17 +11,19 @@
 @keyframes ai-rise { from { opacity: 0; translate: 0 12px; } }
 .ai .header { background: transparent; }
 
-/* Mascot sizes: 140 on onboarding, 100 on the download step, 26 in the header. */
+/* Mascot sizes: 100 on onboarding, 80 on the download step, 26 in the header. */
 .ai__hero { display: flex; justify-content: center; }
-.ai__hero .lumi__star { --lumi-s: 0.7px; }
-.ai__hero--sm .lumi__star { --lumi-s: 0.5px; }
+.ai__hero .lumi__star { --lumi-s: 0.5px; }
+.ai__hero--sm .lumi__star { --lumi-s: 0.4px; }
+.ai__hero .lumi-comet__tail { rotate: 22deg; } /* flatter: little room above the star here */
 .ai__title { display: flex; align-items: center; gap: var(--gap-8); }
 .ai__title .lumi__star { --lumi-s: 0.13px; }
 .ai__thread:not([data-empty]) { padding-top: var(--padding-y-16); mask-image: linear-gradient(transparent, #000 16px); } /* messages fade out under the header */
 
 /* Onboarding and download: star and copy centred, actions under it. */
-.ai__intro { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: var(--gap-24);
+.ai__intro { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; align-items: center; gap: var(--gap-24);
   padding: var(--padding-y-20) max(var(--page-pad), calc((100% - 480px) / 2)) calc(var(--safe-bottom) + var(--float-space)); text-align: center; }
+.ai__intro { mask-image: linear-gradient(transparent, #000 32px); } /* the star's trail fades out under the header */
 .ai__intro > .ai__hero { margin-top: auto; }
 .ai__intro-text { display: flex; flex-direction: column; gap: var(--gap-8); max-width: 320px; }
 .ai__actions { margin-bottom: auto; width: 100%; display: flex; flex-direction: column; gap: var(--gap-8); }

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { Header } from '../../components/Display'
-import { LumiMascot } from '../../components/LumiMascot'
+import { LumiComet } from '../../components/LumiComet'
 import { LumiEyes } from '../../components/LumiEyes'
 import { haptic } from '../../lib/haptics'
 import './lumi-orb.css'
@@ -16,7 +16,7 @@ export function LumiOrb() {
       <div className="lumi__stage">
         <motion.button type="button" className="lumi__float" aria-label="LumiAI" whileTap={{ scale: 0.94 }}
           onClick={() => haptic('tap')}>
-          <LumiMascot />
+          <LumiComet />
         </motion.button>
         <p className="lumi__hint t-14-medium text-secondary">Move around it, hover or tap it</p>
         <div className="lumi__saved">

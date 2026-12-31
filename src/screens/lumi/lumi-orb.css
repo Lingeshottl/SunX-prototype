@@ -1,8 +1,9 @@
 .lumi { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); background: #0d0e1c; }
 .lumi__stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-32); }
 
-.lumi__float { position: relative; width: 200px; height: 200px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
+.lumi__float { position: relative; width: 120px; height: 120px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
   animation: lumi-float 4.5s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.lumi__float .lumi__star { --lumi-s: 0.6px; }
 .lumi__float:focus-visible { outline: 2px solid var(--energy-solar); outline-offset: 8px; }
 
 .lumi__saved { display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); }

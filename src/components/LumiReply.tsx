@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { CheckIcon, CopyIcon, DislikeIcon, LikeIcon, ReplyIcon, RestartIcon } from '@solar-icons/react/linear'
-import { LumiMascot } from './LumiMascot'
+import { LumiComet } from './LumiComet'
 import { haptic } from '../lib/haptics'
 import './lumi-reply.css'
 
 const WORD_MS = 40
 
-/** Shown while Lumi works out a reply: the star and a shimmering "Thinking". */
+/** Shown while Lumi works out a reply: the star with its light trail and a shimmering "Thinking". */
 export function LumiThinking() {
-  return <div className="lumi-thinking" role="status"><LumiMascot /><span className="lumi-thinking__text t-14-medium">Thinking</span></div>
+  return <div className="lumi-thinking" role="status"><LumiComet /><span className="lumi-thinking__text t-14-medium">Thinking</span></div>
 }
 
 /** Lumi's words, fading in as one continuous wave. The browser runs the whole wave from CSS delays, so nothing re-renders per word

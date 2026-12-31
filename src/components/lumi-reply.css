@@ -1,10 +1,10 @@
 /* LumiAI replies, shared by the web and mobile chats: the thinking line, the streamed text, and the actions under an answer. */
 .lumi-thinking { align-self: flex-start; display: flex; align-items: center; gap: var(--gap-6); padding: 6px 0; }
-.lumi-thinking .lumi__star { --lumi-s: 0.08px; flex-shrink: 0; animation: lumi-think 1.4s ease-in-out infinite; }
-.lumi-thinking .lumi__swirl { animation-duration: 1.6s; }
+.lumi-thinking .lumi__star { --lumi-s: 0.08px; }
+.lumi-thinking .lumi-comet { margin-left: 30px; } /* room for the trail */
+.lumi-thinking .lumi-comet__tail { rotate: -135deg; } /* streams out behind the star, away from the text */
 .lumi-thinking__text { --_dim: color-mix(in srgb, var(--texts-secondary) 65%, transparent); color: transparent; background: linear-gradient(90deg, var(--_dim) 35%, var(--texts-primary) 50%, var(--_dim) 65%) 0 0 / 200% 100%;
   background-clip: text; -webkit-background-clip: text; animation: lumi-shimmer 1.4s linear infinite; }
-@keyframes lumi-think { 50% { transform: scale(1.12); } }
 @keyframes lumi-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
 .lumi-text { margin: 0; }
@@ -29,6 +29,6 @@
 @keyframes lumi-show { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .lumi-thinking .lumi__star, .lumi-thinking__text, .lumi-text span { animation: none; }
+  .lumi-thinking__text, .lumi-text span { animation: none; }
   .lumi-thinking__text { color: var(--texts-secondary); background: none; }
 }
