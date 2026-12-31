@@ -88,24 +88,23 @@
 .sun-solar-icon { width: 24px; height: 24px; flex-shrink: 0; background: currentColor; mask: url('../../../assets/sun-solar.svg') center / contain no-repeat; }
 
 .home-tile { gap: 38px; } /* Figma: 24px icon, value block at y=62 */
+.home .home-tile { gap: 16px; padding-block: 16px; } /* shorter on Home; the Inverter page keeps Figma's */
 
 .home-battery { /* equal halves, like the row above (Figma's 180px at 412px wide) */ align-items: center; justify-content: space-between; gap: 15px; text-align: center; }
 .home-battery__ring { position: relative; width: 100%; max-width: 140px; aspect-ratio: 1; }
 .home-battery__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .home-battery__center > svg { margin-bottom: 8px; }
-.home-flow { position: relative; }
-.home-flow > svg { position: absolute; top: 20px; right: 20px; } /* in the corner, so the value gets the card's full width */
+.home-flow { position: relative; justify-content: center; }
+.home-flow > svg { position: absolute; top: 50%; right: 20px; translate: 0 -50%; } /* out of the flow, so the value gets the card's full width */
 .home__col .home-flow { flex: 1; }
-.home-flow .home-card__text > span:first-child { padding-right: 28px; } /* label wraps before it reaches the corner icon */
+.home-flow .home-card__text > span:first-child { padding-right: 28px; } /* label wraps before it reaches the icon */
 /* Narrow phones (row under ~330px, e.g. 320–360px screens): tighter padding and a smaller ring centre so nothing collides. */
 .home__row { container-type: inline-size; }
 @container (max-width: 330px) {
   .home__row .home-card { padding: 14px; }
-  .home-flow > svg { top: 14px; right: 14px; }
+  .home-flow > svg { right: 14px; }
   .home-battery { gap: 10px; }
   .home-battery__center > svg { width: 20px !important; height: 20px !important; margin-bottom: 2px; }
-  .home-battery__center .t-23-semibold { font-size: 19px; line-height: 24px; }
-  .home-battery__center .t-14-regular { font-size: 12px; line-height: 16px; }
 }
 
 /* ---- Goal bar (Figma 1931:29675) ---- */
@@ -230,15 +229,6 @@
 .impact--trees .impact__icon { color: #17a939; }
 .impact--co2 { box-shadow: inset -5px -7px 23.9px -5px #d3dfd6; }
 .impact--co2 .impact__icon { color: var(--texts-primary); }
-
-/* ---- Small cards (#/home?cards=small): every text in a KPI card one step down the type scale, Home Used and You Saved shorter ---- */
-.home[data-cards="small"] :is(.home-card, .impact) [class*="t-32-"] { font-size: var(--font-size-27); line-height: var(--line-height-27); letter-spacing: var(--letter-spacing-27); }
-.home[data-cards="small"] :is(.home-card, .impact) [class*="t-27-"] { font-size: var(--font-size-23); line-height: var(--line-height-23); letter-spacing: var(--letter-spacing-23); }
-.home[data-cards="small"] :is(.home-card, .impact) [class*="t-23-"] { font-size: var(--font-size-19); line-height: var(--line-height-19); letter-spacing: var(--letter-spacing-19); }
-.home[data-cards="small"] :is(.home-card, .impact) [class*="t-17-"] { font-size: var(--font-size-14); line-height: var(--line-height-14); letter-spacing: var(--letter-spacing-14); }
-.home[data-cards="small"] :is(.home-card, .impact) [class*="t-14-"] { font-size: var(--font-size-12); line-height: var(--line-height-12); letter-spacing: var(--letter-spacing-12); }
-.home[data-cards="small"] :is(.home-card, .impact) [class*="t-12-"] { font-size: var(--font-size-10); line-height: var(--line-height-10); letter-spacing: var(--letter-spacing-10); }
-.home[data-cards="small"] .home-tile { gap: 16px; padding-block: 16px; }
 
 /* Weather: pill on the sky under the header; it opens the forecast sheet. */
 /* Weather button: the menu button's fill and icon colour, widened to a pill for the temperature. */

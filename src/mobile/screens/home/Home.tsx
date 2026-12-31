@@ -155,23 +155,23 @@ export function BatteryReadings() {
       return (
         <div key={d.id} className="home__row">
           <section className="home-card home-battery">
-            {list.length > 1 && <span className="t-14-medium">{d.name}</span>}
+            {list.length > 1 && <span className="t-12-medium">{d.name}</span>}
             <div className="home-battery__ring">
               <BatteryRing pct={d.pct ?? 0} />
               <div className="home-battery__center">
                 <BatteryChargeIcon size={24} />
-                <span className="t-23-semibold">{na(d.pct, '', 0)}{d.pct !== null && '%'}</span>
-                <span className="t-14-regular text-secondary">Charged</span>
+                <span className="t-19-semibold">{na(d.pct, '', 0)}{d.pct !== null && '%'}</span>
+                <span className="t-12-regular text-secondary">Charged</span>
               </div>
             </div>
             <span className="t-12-regular text-secondary">{'time' in est ? `${est.time} Backup Available` : est.note}</span>
           </section>
           <div className="home__col">
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Charged Today</span><Stat value={na(d.chargedKwh)} unit={d.chargedKwh === null ? undefined : 'kWh'} /></div>
+              <div className="home-card__text"><span className="t-12-regular text-secondary">Charged Today</span><Stat value={na(d.chargedKwh)} unit={d.chargedKwh === null ? undefined : 'kWh'} size="t-23-semibold" unitSize="t-12-regular" /></div>
             </section>
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Discharged Today</span><Stat value={na(d.dischargedKwh)} unit={d.dischargedKwh === null ? undefined : 'kWh'} /></div>
+              <div className="home-card__text"><span className="t-12-regular text-secondary">Discharged Today</span><Stat value={na(d.dischargedKwh)} unit={d.dischargedKwh === null ? undefined : 'kWh'} size="t-23-semibold" unitSize="t-12-regular" /></div>
             </section>
           </div>
         </div>
@@ -191,7 +191,6 @@ export function Home({ header }: { header?: ReactNode }) {
   // Dev sidebar's "No Power" state (#/home?power=out): no sun, no grid and an empty battery. ?solar=out has panels that make nothing by day; ?state=fault stops the inverter.
   const out = params.get('power') === 'out'
   const modern = params.get('house') === 'modern' // the contemporary house, to compare with the current one
-  const small = params.get('cards') === 'small' // one text level down in the KPI cards and shorter Home Used / You Saved, to compare with the current one
   const level = out ? 0 : DEMO.battery
   // Weather: the pill on the sky opens the forecast sheet.
   const forecast = useMemo(() => demoForecast(new Date()), [Math.floor(hour)]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -221,7 +220,7 @@ export function Home({ header }: { header?: ReactNode }) {
 
   const weatherPill = <WeatherPill now={forecast[0]} onClick={() => setWeather(true)} />
   return (
-    <div className="screen home" data-cards={small ? 'small' : undefined} data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
+    <div className="screen home" data-night={(skyAt(hour).night > 0.5 && !pastSky) || undefined}>
       {/* Header scrolls away with the sky; the sky fades as it goes (CSS scroll timeline). */}
       <div className="home__scroll" onScroll={(e) => setPastSky(e.currentTarget.scrollTop > 300)}>
       <HomeSky hour={hour} live={live} />
@@ -253,8 +252,8 @@ export function Home({ header }: { header?: ReactNode }) {
         <section className="home-card home-gen">
           <div className="home-gen__head">
             <div className="home-card__text">
-              <Stat value={generated.toFixed(2)} unit="kW" size="t-32-semibold" unitSize="t-17-regular" />
-              <span className="t-17-regular text-secondary">Solar Made</span>
+              <Stat value={generated.toFixed(2)} unit="kW" size="t-27-semibold" unitSize="t-14-regular" />
+              <span className="t-14-regular text-secondary">Solar Made</span>
             </div>
             <SunSolarIcon />
           </div>
@@ -264,11 +263,11 @@ export function Home({ header }: { header?: ReactNode }) {
         <div className="home__row">
           <section className="home-card home-tile">
             <Home2Icon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.used.toFixed(2)} unit="kW" /><span className="t-14-regular text-secondary">Home Used</span></div>
+            <div className="home-card__text"><Stat value={DEMO.used.toFixed(2)} unit="kW" size="t-23-semibold" unitSize="t-12-regular" /><span className="t-12-regular text-secondary">Home Used</span></div>
           </section>
           <section className="home-card home-tile">
             <PiggyBankIcon size={24} />
-            <div className="home-card__text"><Stat value={DEMO.saved.toFixed(2)} unit="INR" /><span className="t-14-regular text-secondary">You Saved</span></div>
+            <div className="home-card__text"><Stat value={DEMO.saved.toFixed(2)} unit="INR" size="t-23-semibold" unitSize="t-12-regular" /><span className="t-12-regular text-secondary">You Saved</span></div>
           </section>
         </div>
 
@@ -278,19 +277,19 @@ export function Home({ header }: { header?: ReactNode }) {
               <BatteryRing pct={level} />
               <div className="home-battery__center">
                 <BatteryChargeIcon size={24} />
-                <span className="t-23-semibold">{level}%</span>
-                <span className="t-14-regular text-secondary">Charged</span>
+                <span className="t-19-semibold">{level}%</span>
+                <span className="t-12-regular text-secondary">Charged</span>
               </div>
             </div>
             <span className="t-12-regular text-secondary">~{out ? 0 : DEMO.backupHours}h Backup Available</span>
           </section>
           <div className="home__col">
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Given to Grid</span><Stat value={DEMO.exported.toFixed(2)} unit="kW" /></div>
+              <div className="home-card__text"><span className="t-12-regular text-secondary">Given to Grid</span><Stat value={DEMO.exported.toFixed(2)} unit="kW" size="t-23-semibold" unitSize="t-12-regular" /></div>
               <ArrowRightUpIcon size={24} />
             </section>
             <section className="home-card home-flow">
-              <div className="home-card__text"><span className="t-14-regular text-secondary">Taken from Grid</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" /></div>
+              <div className="home-card__text"><span className="t-12-regular text-secondary">Taken from Grid</span><Stat value={DEMO.purchased.toFixed(2)} unit="kW" size="t-23-semibold" unitSize="t-12-regular" /></div>
               <ArrowLeftDownIcon size={24} />
             </section>
           </div>
@@ -304,13 +303,13 @@ export function Home({ header }: { header?: ReactNode }) {
             <div className="home-impact__stats">
               <div className="impact impact--trees">
                 <span className="impact__icon"><TreeIcon size={24} /></span>
-                <Stat value={String(Math.round(monthKwh * TREES_PER_KWH))} size="t-23-semibold" />
-                <span className="t-14-regular text-secondary">Trees Planted</span>
+                <Stat value={String(Math.round(monthKwh * TREES_PER_KWH))} size="t-19-semibold" />
+                <span className="t-12-regular text-secondary">Trees Planted</span>
               </div>
               <div className="impact impact--co2">
                 <span className="impact__icon"><WindIcon size={24} /></span>
-                <Stat value={(monthKwh * CO2_PER_KWH).toFixed(1)} unit="kg" size="t-23-semibold" />
-                <span className="t-14-regular text-secondary">CO2 Reduced</span>
+                <Stat value={(monthKwh * CO2_PER_KWH).toFixed(1)} unit="kg" size="t-19-semibold" unitSize="t-12-regular" />
+                <span className="t-12-regular text-secondary">CO2 Reduced</span>
               </div>
             </div>
           </div>
